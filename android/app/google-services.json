@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "774900718953",
+    "project_id": "moneyfliow",
+    "storage_bucket": "moneyfliow.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:774900718953:android:4c9a87140dbc5c04f971f8",
+        "android_client_info": {
+          "package_name": "com.example.moneyflow"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "774900718953-1f4fn5d3bjrhd1md49001okbmopco9id.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHK_pRuHnLqHxoSCg2477dqZHsKleKohA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "774900718953-1f4fn5d3bjrhd1md49001okbmopco9id.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
