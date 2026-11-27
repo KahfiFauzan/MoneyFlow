@@ -28,7 +28,9 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
+  remove_alpha_ios: true
+  image_path_ios: "assets/images/moneyflow_logo.png"
   image_path: "assets/images/moneyflow_logo.png"
   adaptive_icon_background: "#16A34A"
   adaptive_icon_foreground: "assets/images/moneyflow_logo.png"
