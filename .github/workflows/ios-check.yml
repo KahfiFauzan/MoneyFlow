@@ -26,6 +26,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Print toolchain versions
+        run: |
+          flutter --version
+          xcodebuild -version
+          dart --version
+
       - name: Verify iOS project exists
         run: |
           test -f ios/Runner.xcodeproj/project.pbxproj || {
@@ -37,12 +43,54 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee flutter-analyze.log
+
+      - name: Run Flutter tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee flutter-test.log
 
       - name: Build iOS Simulator (no signing needed)
-        run: flutter build ios --simulator --debug
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build ios --simulator --debug 2>&1 | tee flutter-ios-build.log
+
+      - name: Show last errors in job summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## MoneyFlow iOS CI diagnostics"
+            for file in flutter-analyze.log flutter-test.log flutter-ios-build.log; do
+              if test -f "$file"; then
+                echo ""
+                echo "### $file (last 60 lines)"
+                echo '~~~text'
+                tail -n 60 "$file"
+                echo '~~~'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moneyflow-ios-ci-logs
+          path: |
+            flutter-analyze.log
+            flutter-test.log
+            flutter-ios-build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload simulator build for inspection
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: moneyflow-ios-simulator
