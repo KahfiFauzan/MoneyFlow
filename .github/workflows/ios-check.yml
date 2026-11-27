@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -54,6 +56,21 @@ jobs:
         run: |
           set -o pipefail
           flutter test 2>&1 | tee flutter-test.log
+
+      - name: Verify public Firebase package access
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          for attempt in 1 2 3; do
+            if git -c credential.helper= ls-remote https://github.com/google/interop-ios-for-google-sdks.git HEAD; then
+              exit 0
+            fi
+            echo "Public Firebase dependency check failed (attempt $attempt/3)"
+            sleep $((attempt * 5))
+          done
+          echo 'Cannot fetch a public Firebase dependency from GitHub. Check runner network/credential settings.'
+          exit 1
 
       - name: Build iOS Simulator (no signing needed)
         shell: bash
