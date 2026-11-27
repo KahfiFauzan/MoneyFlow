@@ -1,0 +1,87 @@
+name: MoneyFlow iPhone IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'ios/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios-device-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  iphone-ipa:
+    name: Build unsigned iPhone IPA
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show build tools
+        run: |
+          flutter --version
+          xcodebuild -version
+          swift --version
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test MoneyFlow
+        run: flutter test
+
+      - name: Build iPhone app without Apple signing
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build ios --release --no-codesign 2>&1 | tee ios-device-build.log
+
+      - name: Package unsigned IPA for Sideloadly
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="build/ios/iphoneos/Runner.app"
+          test -d "$app" || { echo "iPhone Runner.app was not produced"; exit 1; }
+          mkdir -p build/ios/unsigned-ipa/Payload
+          ditto "$app" build/ios/unsigned-ipa/Payload/Runner.app
+          (
+            cd build/ios/unsigned-ipa
+            /usr/bin/zip -qry MoneyFlow-unsigned.ipa Payload
+          )
+          unzip -t build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa | tail -n 2
+          ls -lh build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa
+
+      - name: Upload iPhone IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyFlow-iPhone-unsigned-IPA
+          path: build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moneyflow-ios-device-build-logs
+          path: ios-device-build.log
+          if-no-files-found: ignore
+          retention-days: 7
