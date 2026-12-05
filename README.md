@@ -2,6 +2,14 @@
 
 A personal finance tracking app built with Flutter and Firebase. The project explores mobile financial record management, authentication, and cloud-backed data.
 
+## Download Android APK
+
+**[Download MoneyFlow v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk)**
+
+[View release notes and assets](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.2.0)
+
+The APK is available for Android installation. This is the published v0.2.0 release, which may differ from the latest source code on `main`. Firebase-backed features require an internet connection.
+
 ## Technology
 - Flutter and Dart for Android/iOS application development
 - Firebase Authentication and Cloud Firestore
