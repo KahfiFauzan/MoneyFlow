@@ -29,7 +29,15 @@ void main() {
       await tester.ensureVisible(key);
       await tester.tap(key);
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Key $digit must not overflow');
     }
+    final optional = find.text('Tambah judul (opsional)');
+    await tester.scrollUntilVisible(optional, 120, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(optional);
+    await tester.pumpAndSettle();
+    expect(find.text('Sembunyikan judul'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('quick-entry-amount')), -180,
       scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();

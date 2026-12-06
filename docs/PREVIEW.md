@@ -44,3 +44,6 @@ From Dompet, press Tambah. Pick Bank, E-wallet, E-money, Tunai or Lainnya, searc
 ## Card system visual review
 
 Run `flutter run -d chrome -t lib/preview_main.dart --web-port=8082`. To open the shared editor directly, navigate to `http://localhost:8082/?gallery=bsi`, `?gallery=mandiri-gold`, `?gallery=bri-tokopedia`, or any valid preset ID (optional `&theme=dark`). This is the actual Flutter editor with local demo storage. Save adds a demo wallet; production accounts are not accessed. Chrome CI captures six wallet viewport/theme images and eleven priority provider editor screenshots. Inspect actual artifacts before claiming visual approval.
+
+## Build regression fixes
+The first card system build failed because Dart parsed a compact ternary followed by a leading decimal point as the null-aware operator. Explicit numeric literals and spaced ternaries fix that syntax error. The 320 px transaction entry overflow was in the ShadButton internal row while secondary actions were visible. Use bounded, wrapping secondary action rows with the shadcn palette; keep the existing ShadButton keypad and primary save action. Test each calculator key and the optional title action before saving. Do not suppress rendering assertions or skip failing tests.

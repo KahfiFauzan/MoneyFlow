@@ -244,24 +244,30 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               const SizedBox(height: 15),
               AmountKeypad(onKey: keyPressed, enabled: !busy),
               if (hasOperators)
-                Align(alignment: Alignment.centerRight, child: ShadButton.ghost(height: 38,
-                  enabled: !busy && amount != null, onPressed: () => setState(() => expression = amount.toString()),
-                  child: const Text('= Gunakan hasil'))),
+                _EntryAction(
+                  label: '= Gunakan hasil',
+                  icon: Icons.calculate_outlined,
+                  onTap: !busy && amount != null
+                    ? () => setState(() => expression = amount.toString()) : null,
+                ),
               const Divider(height: 1),
-              const SizedBox(height: 5),
-              Row(children: [
-                Expanded(child: Text(dateLabel(date), style: const TextStyle(fontSize: 13))),
-                ShadButton.ghost(height: 42, enabled: !busy, leading: const Icon(Icons.calendar_today_outlined, size: 17),
-                  onPressed: () async {
-                    final value = await pickBillingDate(context, date, firstYear: 1970);
-                    if (mounted && value != null) setState(() => date = value);
-                  }, child: const Text('Ubah tanggal')),
-              ]),
+              _EntryAction(
+                label: 'Ubah tanggal',
+                detail: dateLabel(date),
+                icon: Icons.calendar_today_outlined,
+                onTap: busy ? null : () async {
+                  final value = await pickBillingDate(context, date, firstYear: 1970);
+                  if (mounted && value != null) {
+                    setState(() => date = value);
+                  }
+                },
+              ),
               if (!isTransfer) ...[
-                Align(alignment: Alignment.centerLeft, child: ShadButton.ghost(height: 40,
-                  enabled: !busy, onPressed: () => setState(() => details = !details),
-                  leading: Icon(details ? Icons.expand_less : Icons.add_rounded, size: 18),
-                  child: Text(details ? 'Sembunyikan judul' : 'Tambah judul (opsional)'))),
+                _EntryAction(
+                  label: details ? 'Sembunyikan judul' : 'Tambah judul (opsional)',
+                  icon: details ? Icons.expand_less : Icons.add_rounded,
+                  onTap: busy ? null : () => setState(() => details = !details),
+                ),
                 if (details) ShadInput(controller: note, enabled: !busy,
                   placeholder: const Text('Contoh: Makan siang')),
               ] else
@@ -276,10 +282,53 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 child: Semantics(liveRegion: true, child: Text(error!,
                   style: TextStyle(fontSize: 12, color: colors.destructive)))),
               ShadButton(expands: true, height: 48, enabled: !busy && names.isNotEmpty,
-                onPressed: save, child: Text(busy ? 'Menyimpan...' : 'Simpan transaksi')),
+                onPressed: save, child: FittedBox(fit: BoxFit.scaleDown,
+                  child: Text(busy ? 'Menyimpan...' : 'Simpan transaksi', maxLines: 1))),
             ])),
         ]),
       ))),
     ));
+  }
+}
+
+/// Secondary actions have an explicitly bounded row and may grow vertically
+/// for long labels. Shadcn supplies the palette; the primary button and keypad
+/// still use ShadButton. Avoid putting intrinsically wide text inside its
+/// internal unconstrained button row.
+class _EntryAction extends StatelessWidget {
+  const _EntryAction({required this.label, required this.icon, required this.onTap,
+    this.detail});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final foreground = onTap == null ? colors.mutedForeground : colors.foreground;
+    return Semantics(button: true, enabled: onTap != null,
+      child: Material(color: Colors.transparent,
+        child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              child: Row(children: [
+                Icon(icon, color: foreground, size: 18),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, children: [
+                    Text(label, style: TextStyle(color: foreground, fontSize: 14,
+                      fontWeight: FontWeight.w500)),
+                    if (detail != null) Text(detail!, style: TextStyle(
+                      color: colors.mutedForeground, fontSize: 12)),
+                  ])),
+                if (detail != null) Icon(Icons.chevron_right_rounded,
+                  color: colors.mutedForeground, size: 18),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

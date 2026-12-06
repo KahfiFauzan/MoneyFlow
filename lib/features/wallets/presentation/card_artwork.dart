@@ -216,7 +216,8 @@ class CardArtwork extends CustomPainter {
     for(var i=0;i<4;i++) {
       final d=i*28.0;
       stroke(canvas,Path()..moveTo(172,8+d)..cubicTo(232,88+d,265,-22+d,335,39+d),
-        i.isEven?a:b,width:i==1?15:3.5,opacity:i==1?.42:.7);
+        i.isEven ? a : b, width: i == 1 ? 15.0 : 3.5,
+        opacity: i == 1 ? 0.42 : 0.7);
     }
   }
 
