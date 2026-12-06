@@ -56,10 +56,19 @@ class _AssistantPageState extends State<AssistantPage> {
     });
   }
 
-  Future<void> toggleOnline() async {
-    if (busy || checking || widget.previewMode || !client.configured) return;
-    if (online) {
-      setState(() { online = false; connectionError = null; });
+  void chooseLocal() {
+    if (busy || checking) return;
+    setState(() { online = false; connectionError = null; });
+  }
+
+  Future<void> chooseCloud() async {
+    if (busy || checking || online) return;
+    if (widget.previewMode) {
+      setState(() => connectionError = 'Preview tidak memakai Firebase. Buka aplikasi asli, masuk, lalu pilih Cloudflare AI.');
+      return;
+    }
+    if (!client.configured) {
+      setState(() => connectionError = 'URL Cloudflare Worker belum dikonfigurasi.');
       return;
     }
     // The inline disclosure is visible before this explicit opt-in.
@@ -150,30 +159,35 @@ class _AssistantPageState extends State<AssistantPage> {
     final colors = ShadTheme.of(context).colorScheme;
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-        child: Row(children: [
-          Expanded(child: Row(children: [
-            Container(width: 7, height: 7, decoration: BoxDecoration(
-              color: colors.primary, shape: BoxShape.circle)),
-            const SizedBox(width: 7),
-            Flexible(child: Text(widget.previewMode ? 'Demo lokal' : checking ? 'Memeriksa Worker…' : online ? 'Cloudflare AI' : 'Analisis di perangkat',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('Mode asisten', style: TextStyle(
+              color: colors.foreground, fontSize: 13, fontWeight: FontWeight.w600))),
+            Flexible(child: Text(widget.previewMode ? 'Demo lokal' : checking
+              ? 'Memeriksa Worker…' : online ? 'Cloud terpilih' : 'Di perangkat',
               maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.mutedForeground, fontSize: 12))),
-          ])),
-          if (!widget.previewMode && client.configured)
-            ShadButton.outline(height: 32, padding: const EdgeInsets.symmetric(horizontal: 9),
-              enabled: !busy && !checking, onPressed: toggleOnline,
-              child: Text(checking ? 'Memeriksa…' : online ? 'Pakai lokal' : 'Aktifkan Cloud AI', style: const TextStyle(fontSize: 12))),
-          const SizedBox(width: 5),
-          Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
-            padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
-            onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
+              style: TextStyle(color: colors.mutedForeground, fontSize: 11))),
+            const SizedBox(width: 5),
+            Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
+              padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
+              onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
+          ]),
+          FrostedSurface(radius: 12, padding: const EdgeInsets.all(4),
+            child: Row(children: [
+              Expanded(child: _ModeChoice(label: 'Lokal', selected: !online,
+                enabled: !busy && !checking, onTap: chooseLocal)),
+              const SizedBox(width: 5),
+              Expanded(child: _ModeChoice(label: checking ? 'Memeriksa…' : 'Cloudflare AI',
+                selected: online, enabled: !busy && !checking, onTap: chooseCloud)),
+            ])),
+          const SizedBox(height: 7),
+          Text(widget.previewMode
+            ? 'Cloudflare AI memerlukan login di aplikasi asli. Preview tetap menggunakan data contoh.'
+            : online
+              ? 'Cloud dipilih. Pertanyaan umum dikirim ke Worker; perhitungan tertentu tetap lokal.'
+              : 'Pilih Cloudflare AI untuk mengirim pertanyaan, riwayat AI terakhir dan ringkasan nominal ke Worker. Lokal tidak mengirim data tersebut.',
+            style: TextStyle(color: colors.mutedForeground, fontSize: 11, height: 1.35)),
         ])),
-      if (!widget.previewMode && client.configured)
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
-          child: Text(online
-            ? 'Cloud AI aktif. Pertanyaan dan ringkasan nominal dapat dikirim ke Worker; ketuk Pakai lokal untuk berhenti.'
-            : 'Opsional: Aktifkan Cloud AI untuk mengirim pertanyaan, riwayat AI terakhir, dan ringkasan nominal ke Worker. Mode lokal tidak mengirimnya.',
-            style: TextStyle(color: colors.mutedForeground, fontSize: 11, height: 1.35))),
       const Divider(height: 1),
       if (connectionError != null)
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -185,7 +199,7 @@ class _AssistantPageState extends State<AssistantPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)
               ChatWelcome(summary: widget.summary, budget: widget.budget,
-                previewMode: widget.previewMode, accountName: widget.accountName, onPrompt: send),
+                previewMode: widget.previewMode, accountName: widget.accountName, online: online, onPrompt: send),
             for (int i = 0; i < messages.length; i++) ...[
               ChatQuestion(text: messages[i].question),
               const SizedBox(height: 18),
@@ -221,7 +235,7 @@ class _AssistantPageState extends State<AssistantPage> {
             FrostedSurface(radius: 18, padding: const EdgeInsets.all(7),
               child: Row(children: [
                 Expanded(child: ShadInput(controller: input, enabled: !busy,
-                  placeholder: const Text('Tanya tentang keuanganmu'),
+                  placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
                   onChanged: (_) { if (inputError != null) setState(() => inputError = null); },
                   onSubmitted: (_) => send())),
                 const SizedBox(width: 7),
@@ -237,5 +251,29 @@ class _AssistantPageState extends State<AssistantPage> {
           ]),
         ))),
     ]);
+  }
+}
+
+/// Both modes remain discoverable; the selected style describes routing,
+/// not a guarantee that the provider's inference service is healthy.
+class _ModeChoice extends StatelessWidget {
+  const _ModeChoice({required this.label, required this.selected, required this.enabled,
+    required this.onTap});
+  final String label;
+  final bool selected, enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return Semantics(selected: selected, button: true,
+      child: ShadButton.ghost(height: 38, expands: true,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        backgroundColor: selected ? colors.primary : Colors.transparent,
+        foregroundColor: selected ? colors.primaryForeground : colors.foreground,
+        enabled: enabled, onPressed: onTap,
+        child: FittedBox(fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 13,
+            fontWeight: FontWeight.w600)))));
   }
 }

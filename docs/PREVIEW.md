@@ -54,3 +54,6 @@ Preview uses the demo display name Kahfi. From Beranda or Jelajah, see the creat
 
 ## Original identity review
 The demo includes OVO and Superbank. Tap Daftar dompet below the carousel, search a provider, and select the saved demo wallet. In Asisten, adjust Simulasi hemat and use Bahas simulasi di chat to get a local explanation of the exact selected scenario. Direct editor URLs include `?gallery=superbank` and `?gallery=ovo`. These are original illustrative designs, not real linked bank accounts. The Chrome workflow also captures the Superbank editor.
+
+## Assistant mode selection
+Both Lokal and Cloudflare AI are now visible in preview. Cloudflare selection in the isolated demo explains that an authenticated app is required and never sends a request. For real cloud inference run `flutter run -d chrome -t lib/main.dart --web-port=8083`, sign in, select Cloudflare AI, and ask the suggested general financial-literacy question. The selected state means the health check succeeded, not that live inference is guaranteed. Some exact ledger questions and simulations intentionally remain local.

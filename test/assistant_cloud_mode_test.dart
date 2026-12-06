@@ -7,31 +7,66 @@ import 'package:moneyflow/features/finance/domain/finance_summary.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class _FakeWorker extends AssistantClient {
-  int checks = 0;
+  int checks = 0, requests = 0;
   @override
   Future<void> checkHealth() async { checks++; }
+  @override
+  Future<AssistantReply> ask(String question, Map<String, Object?> summary, {
+    List<Map<String, String>> history = const [],
+  }) async {
+    requests++;
+    return const AssistantReply('Jawaban dari Worker uji.', 'generative', 'test-model');
+  }
 }
 
+Widget app(_FakeWorker worker, {bool preview = false}) => ShadApp(
+  theme: AppTheme.light, materialThemeBuilder: AppTheme.material,
+  home: Scaffold(body: AssistantPage(summary: FinanceSummary([]), budget: null,
+    client: worker, previewMode: preview)));
+
 void main() {
-  testWidgets('cloud mode uses explicit inline opt-in without a modal', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  testWidgets('visible cloud choice activates and routes a real request via client', (tester) async {
+    tester.view.physicalSize = const Size(320, 720);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final worker = _FakeWorker();
-    await tester.pumpWidget(ShadApp(theme: AppTheme.light, materialThemeBuilder: AppTheme.material,
-      home: Scaffold(body: AssistantPage(summary: FinanceSummary([]), budget: null, client: worker))));
+    await tester.pumpWidget(app(worker));
     await tester.pumpAndSettle();
     expect(worker.checks, 0);
-    expect(find.textContaining('Opsional: Aktifkan Cloud AI'), findsOneWidget);
-    await tester.tap(find.text('Aktifkan Cloud AI'));
+    expect(find.text('Lokal'), findsOneWidget);
+    expect(find.text('Cloudflare AI'), findsOneWidget);
+    await tester.tap(find.text('Cloudflare AI'));
     await tester.pumpAndSettle();
     expect(worker.checks, 1);
-    expect(find.text('Pakai lokal'), findsOneWidget);
+    expect(find.text('Cloud terpilih'), findsOneWidget);
     expect(find.text('Gunakan AI online?'), findsNothing);
-    await tester.tap(find.text('Pakai lokal'));
+    final prompt = find.text('Tanya Cloudflare AI');
+    await tester.ensureVisible(prompt);
+    await tester.tap(prompt);
     await tester.pumpAndSettle();
-    expect(find.text('Aktifkan Cloud AI'), findsOneWidget);
+    expect(worker.requests, 1);
+    expect(find.text('Jawaban dari Worker uji.'), findsOneWidget);
+    await tester.tap(find.text('Lokal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Di perangkat'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preview shows both choices but never contacts Worker', (tester) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final worker = _FakeWorker();
+    await tester.pumpWidget(app(worker, preview: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo lokal'), findsOneWidget);
+    await tester.tap(find.text('Cloudflare AI'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Preview tidak memakai Firebase'), findsOneWidget);
+    expect(worker.checks, 0);
+    expect(worker.requests, 0);
     expect(tester.takeException(), isNull);
   });
 }

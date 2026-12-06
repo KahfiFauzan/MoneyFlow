@@ -9,10 +9,10 @@ import '../../finance/domain/finance_summary.dart';
 
 class ChatWelcome extends StatelessWidget {
   const ChatWelcome({super.key, required this.summary, required this.budget,
-    required this.previewMode, required this.onPrompt, this.accountName});
+    required this.previewMode, required this.onPrompt, this.accountName, this.online = false});
   final FinanceSummary summary;
   final int? budget;
-  final bool previewMode;
+  final bool previewMode, online;
   final String? accountName;
   final ValueChanged<String> onPrompt;
 
@@ -61,6 +61,11 @@ class ChatWelcome extends StatelessWidget {
       ],
       Text('Mulai dari sini', style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
       const SizedBox(height: 9),
+      if (online) Padding(padding: const EdgeInsets.only(bottom: 7),
+        child: ShadButton.outline(expands: true, height: 48,
+          onPressed: () => onPrompt('Bagaimana membangun dana darurat?'),
+          leading: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: colors.primary),
+          child: const Text('Tanya Cloudflare AI', maxLines: 1, overflow: TextOverflow.ellipsis))),
       for (final (label, question, icon) in suggestions)
         Padding(padding: const EdgeInsets.only(bottom: 7),
           child: ShadButton.outline(width: double.infinity, height: 48,
