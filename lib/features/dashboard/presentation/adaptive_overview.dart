@@ -18,8 +18,8 @@ class AdaptiveOverview extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           header, const SizedBox(height:20),
           if(wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children:[
-            Expanded(flex:5,child:group(primary)),const SizedBox(width:24),
-            Expanded(flex:6,child:group(secondary)),
+            Expanded(flex:6,child:group(primary)),const SizedBox(width:24),
+            Expanded(flex:5,child:group(secondary)),
           ]) else ...[...primary,const SizedBox(height:24),...secondary],
           const SizedBox(height:28),footer,
         ])))]);

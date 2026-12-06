@@ -4,7 +4,7 @@ import 'moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'brand_lockup.dart';
 
-const creatorCredit = 'Created by Kahfi Fauzan';
+const creatorCredit = 'Created by Kahfi Fauzan Habibi';
 const demoAccountName = 'Kahfi';
 
 String accountFirstName(String? displayName) {
@@ -62,7 +62,7 @@ class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingOb
 
 Future<void> openAboutMoneyFlow(BuildContext context) => Navigator.of(context).push<void>(
   MaterialPageRoute(builder: (context) => Scaffold(
-    appBar: AppBar(title: const Text('Tentang MoneyFlow')),
+    appBar: AppBar(title: Text(tr(context,'Tentang MoneyFlow','About MoneyFlow'))),
     body: SafeArea(child: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
@@ -76,7 +76,7 @@ Future<void> openAboutMoneyFlow(BuildContext context) => Navigator.of(context).p
           const SizedBox(height: 22),
           const CreatorCredit(),
           const SizedBox(height: 5),
-          Text('Desain dan pengembangan oleh Kahfi Fauzan.', textAlign: TextAlign.center,
+          Text(tr(context,'Desain dan pengembangan oleh Kahfi Fauzan Habibi.','Designed and developed by Kahfi Fauzan Habibi.'), textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: ShadTheme.of(context).colorScheme.mutedForeground)),
           const SizedBox(height: 28),
           const Text('MoneyFlow mencatat transaksi dan saldo yang kamu masukkan. Aplikasi ini bukan bank atau layanan pembayaran.',

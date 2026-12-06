@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
-import '../../../shared/fintech_surface.dart';
 import '../../../shared/layout.dart';
 import '../domain/financing_plan.dart';
 import 'financing_editor.dart';
@@ -64,8 +63,7 @@ class _FinancingPageState extends State<FinancingPage> {
       _Filter.active => !p.complete, _Filter.overdue => p.overdue(now),
       _Filter.complete => p.complete, _Filter.all => true,
     }).toList();
-    final summary = NavyAtmosphere(radius: 18, child: FrostedSurface(navy: true, radius: 18,
-      padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final summary = DecoratedBox(decoration:BoxDecoration(color:const Color(0xFF172A49),borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFF30496E))),child:Padding(padding:const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr(context,'Sisa angsuran tercatat','Outstanding payments'), style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
@@ -91,6 +89,9 @@ class _FinancingPageState extends State<FinancingPage> {
       ShadButton(expands: true,height: 46,enabled: !busy,onPressed: () =>
         openFinancingEditor(context,onSave: widget.onSave),
         child: Text(tr(context,'+ Tambah tagihan','+ Add installment'))),
+      const SizedBox(height:8),
+      ShadButton.outline(expands:true,height:44,onPressed:()=>openFinancingEditor(context,onSave:widget.onSave,simulationOnly:true),
+        child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[const Icon(Icons.calculate_outlined,size:18),const SizedBox(width:7),Flexible(child:Text(tr(context,'Simulasi cicilan','Installment calculator')))])),
       if (widget.onRecurring != null) ...[
         const SizedBox(height: 8),
         ShadButton.outline(expands:true,height:42,onPressed:widget.onRecurring,

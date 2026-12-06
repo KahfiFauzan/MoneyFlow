@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'fintech_surface.dart';
+import 'moneyflow_language.dart';
 
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,
-    required this.onAdd, required this.onExplore});
+    required this.onAdd, required this.onExplore,this.billsIndex});
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd, onExplore;
+  final int? billsIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -19,10 +21,11 @@ class MobileDock extends StatelessWidget {
           radius: 25, navy: true,
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
           child: Row(children: [
-              _DockItem('Beranda', Icons.home_outlined, selected == 0, () => onSelect(0)),
-              _DockItem('Dompet', Icons.account_balance_wallet_outlined, selected == 2, () => onSelect(2)),
-              _DockItem('Laporan', Icons.pie_chart_outline, selected == 3, () => onSelect(3)),
-              _DockItem('Jelajah', Icons.grid_view_rounded, selected == 1 || selected >= 4, onExplore),
+              _DockItem(tr(context,'Beranda','Home'), Icons.home_outlined, selected == 0, () => onSelect(0)),
+              _DockItem(tr(context,'Dompet','Wallets'), Icons.account_balance_wallet_outlined, selected == 2, () => onSelect(2)),
+              if(billsIndex!=null) _DockItem(tr(context,'Tagihan','Bills'), Icons.receipt_long_outlined, selected==billsIndex,()=>onSelect(billsIndex!))
+              else _DockItem(tr(context,'Laporan','Reports'), Icons.pie_chart_outline, selected == 3, () => onSelect(3)),
+              _DockItem(tr(context,'Jelajah','More'), Icons.grid_view_rounded, selected!=0&&selected!=2&&(billsIndex==null?selected!=3:selected!=billsIndex), onExplore),
               const SizedBox(width: 5),
               SizedBox(width: 64, child: Tooltip(message: 'Catat transaksi',
                 child: ShadButton(height: 52, expands: true, padding: EdgeInsets.zero,

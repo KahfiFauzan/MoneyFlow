@@ -30,14 +30,17 @@ import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
-import '../features/financing/presentation/financing_shortcut.dart';
+import '../features/dashboard/presentation/planning_panel.dart';
+import '../shared/getting_started.dart';
+import '../shared/moneyflow_language.dart';
+import '../features/financing/presentation/financing_editor.dart';
 
 class PreviewShell extends StatefulWidget {
-  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset, this.initialPage = 2, this.desktopPreview = false});
+  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset, this.initialPage = 2, this.desktopPreview = false,this.showGuideOnStart=false});
   final bool dark;
   final CardPreset? initialPreset;
   final int initialPage;
-  final bool desktopPreview;
+  final bool desktopPreview,showGuideOnStart;
   final VoidCallback onTheme;
   @override
   State<PreviewShell> createState() => _PreviewShellState();
@@ -58,6 +61,7 @@ class _PreviewShellState extends State<PreviewShell> {
   void initState() {
     super.initState();
     final preset = widget.initialPreset;
+    if(widget.showGuideOnStart && preset==null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,'preview',navigateGuide);});}
     if (preset != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -66,6 +70,20 @@ class _PreviewShellState extends State<PreviewShell> {
       });
     }
   }
+
+  void navigateGuide(GuideDestination destination){
+    if(!mounted)return;
+    switch(destination){
+      case GuideDestination.home: select(0);
+      case GuideDestination.wallets: select(2);
+      case GuideDestination.record: record();
+      case GuideDestination.bills: select(7);
+      case GuideDestination.simulation: openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true);
+      case GuideDestination.calendar: select(5);
+      case GuideDestination.assistant: select(6);
+    }
+  }
+  void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
 
   List<Wallet> sampleWallets() => [
     const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Indigo'),
@@ -230,13 +248,13 @@ class _PreviewShellState extends State<PreviewShell> {
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
-    final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan'];
+    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan'];
     final views=[
       AdaptiveOverview(header: const AccountGreeting(displayName: demoAccountName), primary:[
         BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
         const SizedBox(height:16),
-        HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4)),
-        const SizedBox(height:12), FinancingShortcut(plans:hidden?null:financing,onTap:()=>select(7)),
+        HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4),onBills:()=>select(7)),
+        const SizedBox(height:12),PlanningPanel(plans:financing,hidden:hidden,onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),onCalendar:()=>select(5),onGuide:openGuide),
         ],secondary:[
         if(!hidden)...[
           BudgetProgress(spent:summary.monthExpense,budget:demoBudget,
@@ -280,6 +298,8 @@ class _PreviewShellState extends State<PreviewShell> {
             child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
           IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
+          if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
+          if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
           IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
           })),
@@ -293,10 +313,14 @@ class _PreviewShellState extends State<PreviewShell> {
           ],
           Expanded(child:IndexedStack(index:page,children:views)),
         ])),
-        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
+        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,billsIndex:7,onSelect:select,onAdd:()=>record(),
           onExplore:()=>openExploreSheet(context,[
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Tagihan & cicilan',Icons.receipt_long_outlined,()=>select(7)),
+            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
+            ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
+            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide),
+            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context)),
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),

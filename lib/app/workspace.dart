@@ -30,6 +30,8 @@ import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
 import '../features/financing/data/financing_notifications.dart';
 import '../shared/moneyflow_language.dart';
+import '../shared/getting_started.dart';
+import '../features/financing/presentation/financing_editor.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace({super.key, required this.user, required this.auth, required this.dark, required this.onThemeChanged});
@@ -52,7 +54,22 @@ class _WorkspaceState extends State<Workspace> {
   late final reminders=FinancingNotifications(widget.user.uid);
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
-  int selected = 2;
+  int selected = 0;
+  List<Wallet> guideWallets=const [];
+  @override void initState(){super.initState();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,widget.user.uid,navigateGuide);});}
+  void navigateGuide(GuideDestination destination){
+    if(!mounted)return;
+    switch(destination){
+      case GuideDestination.home: setState(()=>selected=0);
+      case GuideDestination.wallets: setState(()=>selected=2);
+      case GuideDestination.record: addEntry(guideWallets);
+      case GuideDestination.bills: setState(()=>selected=5);
+      case GuideDestination.simulation: openFinancingEditor(context,onSave:financing.save,simulationOnly:true);
+      case GuideDestination.calendar: openCalendar(guideWallets);
+      case GuideDestination.assistant: setState(()=>selected=4);
+    }
+  }
+  void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
   List<FinanceEntry> recentEntries = const [];
   List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Bills & installments'] : const ['Ringkasan','Transaksi','Dompet','Analitik','Asisten','Tagihan & cicilan'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
@@ -103,6 +120,7 @@ class _WorkspaceState extends State<Workspace> {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
     if (!walletSnapshot.hasData) return const Center(child: CircularProgressIndicator());
     final values = walletSnapshot.data!;
+    guideWallets=values;
     return StreamBuilder<List<FinanceEntry>>(stream: entries, builder: (context, entrySnapshot) {
       if (entrySnapshot.hasError) return const Center(child: Text('Transaksi gagal dimuat. Periksa koneksi dan aturan Firestore.'));
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -117,6 +135,8 @@ class _WorkspaceState extends State<Workspace> {
           onWallets: () => setState(() => selected = 2),
           onSubscriptions: () => openSubscriptions(values),
           onBills: () => setState(() => selected = 5), financing: bills,
+          onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
+          onCalendar:()=>openCalendar(values),onGuide:openGuide,
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
@@ -141,11 +161,15 @@ class _WorkspaceState extends State<Workspace> {
       if (MediaQuery.sizeOf(context).width >= 820) return FinancingNotificationSync(service:reminders,plans:bills,child:stack);
       return FinancingNotificationSync(service:reminders,plans:bills,child:Column(children: [
         Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,billsIndex:5, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
           onExplore: () => openExploreSheet(context, [
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Tagihan & cicilan', Icons.receipt_long_outlined, () => setState(() => selected = 5)),
+            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
+            ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
+            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide),
+            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context)),
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
             ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
@@ -187,12 +211,14 @@ class _WorkspaceState extends State<Workspace> {
           if (v == 'name') await editName();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
+          if(v=='guide' && context.mounted) openGuide();
           if (v == 'logout') { try { await reminders.cancel(); await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
+          PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),
           const PopupMenuItem(value: 'about', child: Text('Tentang MoneyFlow')),
           const PopupMenuItem(value: 'logout', child: Text('Keluar')),
         ]),

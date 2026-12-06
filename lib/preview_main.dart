@@ -3,6 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'core/app_theme.dart';
 import 'features/wallets/domain/card_catalog.dart';
 import 'preview/preview_shell.dart';
+import 'shared/moneyflow_language.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // This entry point never initializes Firebase or touches account data.
 void main() {
@@ -17,9 +19,13 @@ class PreviewApp extends StatefulWidget {
 }
 
 class _PreviewAppState extends State<PreviewApp> {
-  bool dark = Uri.base.queryParameters['theme'] == 'dark';
+  bool dark = Uri.base.queryParameters['theme'] != 'light';
+  bool english=false;
+  @override void initState(){super.initState();_loadLanguage();}
+  Future<void> _loadLanguage() async {try{final prefs=await SharedPreferences.getInstance();if(mounted)setState(()=>english=prefs.getBool('moneyflow_preview_english')??false);}catch(_){}}
+  Future<void> _setLanguage(bool value) async {setState(()=>english=value);try{final prefs=await SharedPreferences.getInstance();await prefs.setBool('moneyflow_preview_english',value);}catch(_){}}
   @override
-  Widget build(BuildContext context) => ShadApp(
+  Widget build(BuildContext context) => MoneyFlowLanguage(english:english,onChange:_setLanguage,child:ShadApp(
     title: 'MoneyFlow Preview',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
@@ -28,9 +34,10 @@ class _PreviewAppState extends State<PreviewApp> {
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
       initialPreset: CardCatalog.byId(Uri.base.queryParameters['gallery']),
-      desktopPreview: const ['desktop','tablet'].contains(Uri.base.queryParameters['layout']),
+      desktopPreview: Uri.base.queryParameters['layout']!='mobile',
+      showGuideOnStart:Uri.base.queryParameters['guide']!='off' && Uri.base.queryParameters['page']==null && Uri.base.queryParameters['gallery']==null,
       initialPage: switch (Uri.base.queryParameters['page']) {
-        'home' => 0, 'assistant' => 6, 'bills' => 7, _ => 2,
+        'wallets' => 2, 'assistant' => 6, 'bills' => 7, 'calendar'=>5, _ => 0,
       }),
-  );
+  ));
 }

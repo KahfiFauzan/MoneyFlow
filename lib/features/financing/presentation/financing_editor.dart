@@ -9,27 +9,29 @@ import '../../../shared/moneyflow_language.dart';
 Future<void> openFinancingEditor(BuildContext context, {
   required Future<void> Function(FinancingPlan) onSave,
   FinancingPlan? existing,
+  bool simulationOnly=false,
 }) => Navigator.of(context).push<void>(MaterialPageRoute(
-  fullscreenDialog: true, builder: (_) => _FinancingEditor(onSave: onSave, existing: existing)));
+  fullscreenDialog: true, builder: (_) => _FinancingEditor(onSave: onSave, existing: existing,simulationOnly:simulationOnly)));
 
 class _FinancingEditor extends StatefulWidget {
-  const _FinancingEditor({required this.onSave, this.existing});
+  const _FinancingEditor({required this.onSave, this.existing,required this.simulationOnly});
   final Future<void> Function(FinancingPlan) onSave;
   final FinancingPlan? existing;
+  final bool simulationOnly;
   @override
   State<_FinancingEditor> createState() => _FinancingEditorState();
 }
 
 class _FinancingEditorState extends State<_FinancingEditor> {
   late final name = TextEditingController(text: widget.existing?.name ?? '');
-  late final price = TextEditingController(text: widget.existing?.price.toString() ?? '');
+  late final price = TextEditingController(text: widget.existing?.price.toString() ?? (widget.simulationOnly?'1000000':''));
   late final down = TextEditingController(text: widget.existing?.downPayment.toString() ?? '0');
   late final fee = TextEditingController(text: widget.existing?.fee.toString() ?? '0');
-  late final tenor = TextEditingController(text: widget.existing?.months.toString() ?? '1');
-  late final rate = TextEditingController(text: widget.existing?.rate.toString() ?? '0');
+  late final tenor = TextEditingController(text: widget.existing?.months.toString() ?? (widget.simulationOnly?'6':'1'));
+  late final rate = TextEditingController(text: widget.existing?.rate.toString() ?? (widget.simulationOnly?'2.95':'0'));
   late final paid = TextEditingController(text: widget.existing?.paid.toString() ?? '0');
   late final grams = TextEditingController(text: widget.existing?.grams?.toString() ?? '');
-  late String provider = widget.existing?.provider ?? financingProviders.first;
+  late String provider = widget.existing?.provider ?? (widget.simulationOnly?'Custom':financingProviders.first);
   late InterestMethod method = widget.existing?.method ?? InterestMethod.flat;
   late InterestPeriod period = widget.existing?.period ?? InterestPeriod.monthly;
   late DateTime due = widget.existing?.firstDue ?? DateTime.now().add(const Duration(days: 7));
@@ -127,7 +129,8 @@ class _FinancingEditorState extends State<_FinancingEditor> {
     final rateValue = decimal(rate.text);
     final maxRate = period == InterestPeriod.monthly ? 10.0 : 120.0;
     final form = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionTitle('Detail tagihan'),
+      SectionTitle(widget.simulationOnly?tr(context,'Atur simulasi','Configure simulation'):tr(context,'Detail tagihan','Bill details')),
+      if(widget.simulationOnly) Padding(padding:const EdgeInsets.only(top:8),child:Text(tr(context,'Contoh awal bisa diubah. Tidak ada data yang tersimpan dari simulasi ini.','Edit the example inputs. Nothing is saved from this simulation.'),style:TextStyle(color:colors.mutedForeground,fontSize:12))),
       const SizedBox(height: 14),
       select('Provider', provider, financingProviders, (value) => value, (value) => provider = value),
       field('Nama catatan (opsional)', name, numeric: false, hint: 'Contoh: Cicilan laptop'),
@@ -166,7 +169,7 @@ class _FinancingEditorState extends State<_FinancingEditor> {
         ],
       ],
       const SizedBox(height: 12),
-      if (widget.existing == null) field('Cicilan sudah terbayar (bulan)', paid),
+      if (widget.existing == null && !widget.simulationOnly) field('Cicilan sudah terbayar (bulan)', paid),
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Jatuh tempo pertama'),
         subtitle: Text(dateLabel(due)), trailing: const Icon(Icons.calendar_today_outlined),
         onTap: saving ? null : () async {
@@ -190,13 +193,25 @@ class _FinancingEditorState extends State<_FinancingEditor> {
         _ResultLine('Sisa pokok', plan.remainingPrincipal == null ? tr(context,'Tidak diketahui','Unknown') : idr(plan.remainingPrincipal!)),
         _ResultLine('Sisa angsuran', idr(plan.remainingPayment)),
         if (plan.next != null) _ResultLine('Jatuh tempo berikutnya', dateLabel(plan.next!.due)),
+        if(!plan.isManual) ...[
+          const SizedBox(height:14),
+          ClipRRect(borderRadius:BorderRadius.circular(6),child:Row(children:[
+            Expanded(flex:plan.principal>0?((plan.principal/plan.totalRepayment)*1000).round().clamp(1,1000).toInt():1,child:Container(height:9,color:colors.primary)),
+            if((plan.totalInterest??0)>0) Expanded(flex:((plan.totalInterest!/plan.totalRepayment)*1000).round().clamp(1,1000).toInt(),child:Container(height:9,color:colors.mutedForeground)),
+            if(plan.monthlyServiceFee>0) Expanded(flex:((plan.monthlyServiceFee*plan.months/plan.totalRepayment)*1000).round().clamp(1,1000).toInt(),child:Container(height:9,color:const Color(0xFFC68A44))),
+          ])),
+          const SizedBox(height:6),Text(tr(context,'Pokok · bunga · biaya layanan','Principal · interest · service fees'),style:TextStyle(color:colors.mutedForeground,fontSize:11)),
+        ],
+        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(tr(context,'Rincian jadwal angsuran','Payment schedule')),children:[
+          for(final row in plan.schedule) _ResultLine('${row.number}. ${dateLabel(row.due)}',idr(row.amount)),
+        ]),
       ],
       const SizedBox(height: 12),
       Text('Estimasi, bukan penawaran provider. Cocokkan dengan kontrak. Denda keterlambatan dan biaya tambahan di luar input tidak dihitung.',
         style: TextStyle(fontSize: 12, height: 1.4, color: colors.mutedForeground)),
     ]));
     return PopScope(canPop: !saving, child: Scaffold(
-      appBar: AppBar(title: Text(widget.existing == null ? 'Tambah tagihan' : 'Ubah rencana'),
+      appBar: AppBar(title: Text(widget.simulationOnly?tr(context,'Kalkulator bunga & cicilan','Interest & installment calculator'):widget.existing == null ? 'Tambah tagihan' : 'Ubah rencana'),
         leading: IconButton(tooltip: 'Batal', onPressed: saving ? null : () => Navigator.pop(context),
           icon: const Icon(Icons.close_rounded))),
       body: SafeArea(top: false, child: Column(children: [
@@ -219,8 +234,8 @@ class _FinancingEditorState extends State<_FinancingEditor> {
                 _ResultLine('Estimasi angsuran pertama', idr(plan.schedule.first.amount)),
                 const SizedBox(height: 8),
               ],
-              ShadButton(expands: true, height: 48, enabled: !saving, onPressed: save,
-                child: Text(saving ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan tagihan','Save installment'))),
+              ShadButton(expands: true, height: 48, enabled: !saving, onPressed: widget.simulationOnly?()=>Navigator.pop(context):save,
+                child: Text(widget.simulationOnly?tr(context,'Tutup simulasi','Close simulation'):saving ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan tagihan','Save installment'))),
             ])))),
       ])),
     ));

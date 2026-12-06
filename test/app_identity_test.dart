@@ -13,7 +13,7 @@ void main() {
     expect(accountFirstName('  '), '');
     expect(accountFirstName('  Kahfi Fauzan  '), 'Kahfi');
     expect(accountFirstName('Nadia Sari'), 'Nadia');
-    expect(creatorCredit, 'Created by Kahfi Fauzan');
+    expect(creatorCredit, 'Created by Kahfi Fauzan Habibi');
   });
 
   testWidgets('profile, card label and credit are separate at mobile width', (tester) async {
