@@ -24,3 +24,14 @@ Workers AI has account-level free usage limits, and the per-user rate limiter is
 
 ## Tests
 npm test runs validation and mocked handler tests. It does not establish that live inference, Firebase credentials, rate limiter or deployed endpoint work. After deployment, use an actual Firebase account to test allowed/outside/unsafe prompts and a provider failure. Only the deployed Worker URL can activate live inference.
+
+## Browser and connection diagnostics
+The demo entry point intentionally never initializes Firebase, so it cannot authenticate to Cloudflare AI. Use the real entry point for AI testing:
+```powershell
+flutter run -d chrome --web-port=8083
+```
+The exact localhost and 127.0.0.1 origins for port 8083 are permitted in wrangler.jsonc; deploy this change to the existing Worker before testing. If using a different origin, add only that origin; preserve Firebase token verification. Sign in with a real MoneyFlow account and enable Cloudflare AI. Try a general financial-literacy question rather than a deterministic local balance query.
+```powershell
+Invoke-RestMethod 'https://moneyflow-assistant.fauzankahfi28.workers.dev/health'
+```
+A health response of ok indicates reachable service and configured bindings, not successful inference. If health fails, check the actual deployed URL in the Cloudflare dashboard. The client now reports HTTP status where available, network/CORS failures, and refreshes a rejected Firebase token once. Never paste tokens or API keys into chat.

@@ -203,18 +203,24 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 ]),
                 const SizedBox(height: 10),
               ],
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: select(isTransfer ? 'Dari dompet' : 'Dompet', names, wallet,
+              LayoutBuilder(builder: (context, bounds) {
+                final source = select(isTransfer ? 'Dari dompet' : 'Dompet', names, wallet,
                   (value) => setState(() {
                     wallet = value;
                     if (target == wallet) target = null;
-                  }))),
-                const SizedBox(width: 8),
-                Expanded(child: isTransfer
+                  }));
+                final destination = isTransfer
                   ? select('Ke dompet', names.where((n) => n != wallet).toList(), target,
                       (value) => setState(() => target = value))
-                  : select('Kategori', categories, category, (value) => setState(() => category = value))),
-              ]),
+                  : select('Kategori', categories, category, (value) => setState(() => category = value));
+                // ShadSelect has an intrinsic minimum; do not force two controls
+                // into narrow mobile columns.
+                return bounds.maxWidth >= 500
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: source), const SizedBox(width: 12), Expanded(child: destination)])
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      source, const SizedBox(height: 8), destination]);
+              }),
               const SizedBox(height: 15),
               AmountKeypad(onKey: keyPressed, enabled: !busy),
               if (hasOperators)

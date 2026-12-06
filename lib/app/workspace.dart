@@ -141,14 +141,17 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: selected == 2 ? const Color(0xFF14263F) : null,
+        foregroundColor: selected == 2 ? const Color(0xFFF5F8FF) : null,
         title: selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
         if (selected != 4)
-          ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+          ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 10),
+            foregroundColor: selected == 2 ? const Color(0xFFF5F8FF) : null,
             onPressed: () => setState(() => selected = 4),
             leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: const Text('Asisten')),
+            child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
         if (selected == 4)
           IconButton(tooltip: 'Kembali ke dompet', onPressed: () => setState(() => selected = 2),
             icon: const Icon(Icons.account_balance_wallet_outlined)),

@@ -165,3 +165,6 @@ Do not mark a target as delivered just because it appears in DESIGN.md. Keep the
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive) — platform layouts.
 - [Radix UI](https://www.radix-ui.com/primitives), [React Aria](https://react-spectrum.adobe.com/react-aria/) — accessibility and composition principles, not Flutter dependencies.
 - [Wallet](https://budgetbakers.com/), [Money Manager](https://realbyteapps.com/) — readable financial lists and account organization, not visual clones.
+
+## Wallet composition revision
+The owner rejected the pale, isolated single-card screen in the actual Chrome screenshot. The wallet view now targets one continuous navy upper canvas, a visibly peeking card deck sized from its available width, original bank-specific card faces with the selected recorded balance outside the card, and a contrasting activity panel. The activity panel shows the selected wallet's real current-month inflow and outflow, not invented data. The dock uses a larger primary action and contrast sufficient in both themes. Avoid blank padding just to create visual hierarchy. The next visual acceptance gate is the actual Chrome screenshot artifact at 320/390/430 logical px, in both themes. Automated screenshots are evidence to inspect, not automatic aesthetic approval.

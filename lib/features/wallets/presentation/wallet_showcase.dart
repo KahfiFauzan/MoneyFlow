@@ -29,7 +29,7 @@ class WalletShowcase extends StatefulWidget {
 }
 
 class _WalletShowcaseState extends State<WalletShowcase> {
-  final cards = PageController(viewportFraction: .86);
+  final cards = PageController(viewportFraction: .79);
   final sheet = DraggableScrollableController();
   int index = 0;
   bool hidden = false;
@@ -79,19 +79,21 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     final chosen = wallets.isEmpty ? null : wallets[index.clamp(0, wallets.length - 1).toInt()];
     final rows = chosen == null ? <FinanceEntry>[] : widget.summary.sorted
       .where((row) => row.wallet == chosen.name).toList();
-    final colors = ShadTheme.of(context).colorScheme;
+    const foreground = Color(0xFFF5F8FF);
+    const muted = Color(0xFFABBBD1);
+    const canvas = Color(0xFF14263F);
     final motion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220);
 
     return LayoutBuilder(builder: (context, bounds) {
       final width = math.min(bounds.maxWidth, 540.0);
       final height = bounds.maxHeight;
-      final deckHeight = math.min(width * .86 / 1.586 + 12, 218.0);
+      final deckHeight = (width * .79 - 12) / 1.586 + 14;
       // Keep the cards visible on short phones; the sheet can expand independently.
-      final availableDeck = math.min(deckHeight, math.max(112.0, height * .37));
-      final headerHeight = chosen == null ? 164.0 : 112 + availableDeck + 38;
+      final availableDeck = math.min(deckHeight, math.max(112.0, height * .48));
+      final headerHeight = chosen == null ? 152.0 : 105 + availableDeck + 68;
       final resting = (1 - headerHeight / math.max(height, 1.0)).clamp(.24, .75).toDouble();
 
-      return ColoredBox(color: colors.background, child: Center(
+      return ColoredBox(color: canvas, child: Center(
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540),
           child: ScrollConfiguration(
             behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {
@@ -101,27 +103,28 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             child: Stack(children: [
             Positioned.fill(child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(padding: const EdgeInsets.fromLTRB(22, 8, 14, 0), child: Row(children: [
-                Expanded(child: Text('Total saldo tercatat', style: TextStyle(
-                  color: colors.mutedForeground, fontSize: 13, fontWeight: FontWeight.w500))),
-                ShadButton.outline(height: 34, padding: const EdgeInsets.symmetric(horizontal: 10),
-                  onPressed: widget.onAdd, leading: const Icon(Icons.add, size: 16),
+              Padding(padding: const EdgeInsets.fromLTRB(20, 10, 16, 0), child: Row(children: [
+                Expanded(child: Text('${wallets.length} dompet · Total saldo tercatat', style: const TextStyle(
+                  color: muted, fontSize: 12, fontWeight: FontWeight.w500))),
+                ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor: const Color(0xFF2B415D), foregroundColor: foreground,
+                  onPressed: widget.onAdd, leading: const Icon(Icons.add, size: 17),
                   child: const Text('Tambah')),
               ])),
-              Padding(padding: const EdgeInsets.fromLTRB(22, 2, 14, 10), child: Row(children: [
+              Padding(padding: const EdgeInsets.fromLTRB(20, 0, 16, 10), child: Row(children: [
                 Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                   child: Text(hidden ? '••••••••' : idr(widget.summary.balance),
-                    style: TextStyle(fontSize: 34, letterSpacing: -1.4, height: 1.1,
-                      fontWeight: FontWeight.w600, color: colors.foreground,
+                    style: TextStyle(fontSize: 36, letterSpacing: -.9, height: 1.1,
+                      fontWeight: FontWeight.w600, color: foreground,
                       fontFeatures: const [ui.FontFeature.tabularFigures()])))),
                 IconButton(onPressed: () => setState(() => hidden = !hidden),
                   tooltip: hidden ? 'Tampilkan nominal' : 'Sembunyikan nominal',
-                  color: colors.mutedForeground,
+                  color: muted,
                   icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20)),
               ])),
               if (chosen == null)
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                  child: Text('Tambahkan dompet pertama.', style: TextStyle(color: colors.mutedForeground)))
+                  child: Text('Tambahkan dompet pertama.', style: TextStyle(color: muted)))
               else ...[
                 SizedBox(height: availableDeck, child: PageView.builder(
                   controller: cards, itemCount: wallets.length,
@@ -133,17 +136,23 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   },
                   itemBuilder: (context, i) {
                     final wallet = wallets[i];
-                    return AnimatedScale(scale: index == i ? 1 : .94,
-                      duration: motion,
-                      curve: Curves.easeOutCubic,
-                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-                        child: Center(child: BankCardPreview(name: wallet.name,
+                    return AnimatedBuilder(animation: cards,
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                        child: BankCardPreview(name: wallet.name,
                           style: wallet.cardStyle ?? (wallet.type == 'Bank' ? 'Blue' : 'Titanium'),
                           preset: CardCatalog.byId(wallet.cardPreset), type: wallet.type,
-                          balance: widget.summary.walletBalance(wallet.name), hideBalance: hidden))));
+                          compactFace: true, hideBalance: hidden)),
+                      builder: (context, child) {
+                        final page = cards.hasClients && cards.position.hasContentDimensions
+                          ? cards.page ?? index.toDouble() : index.toDouble();
+                        final distance = (page - i).abs().clamp(0.0, 1.0).toDouble();
+                        final scale = motion == Duration.zero ? 1.0 : 1 - distance * .065;
+                        return Transform.translate(offset: Offset(0, motion == Duration.zero ? 0 : distance * 7),
+                          child: Transform.scale(scale: scale, child: child));
+                      });
                   })),
-                SizedBox(height: 38, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconButton(tooltip: 'Dompet sebelumnya', visualDensity: VisualDensity.compact,
+                SizedBox(height: 32, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  IconButton(tooltip: 'Dompet sebelumnya', color: foreground, visualDensity: VisualDensity.compact,
                     onPressed: index == 0 ? null : () => move(-1),
                     icon: const Icon(Icons.chevron_left, size: 20)),
                   for (int i = 0; i < math.min(wallets.length, 8); i++)
@@ -151,13 +160,21 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       width: i == index ? 15 : 5, height: 5,
                       decoration: BoxDecoration(
-                        color: i == index ? colors.primary : colors.border,
+                        color: i == index ? const Color(0xFFC5DEFF) : const Color(0xFF61738E),
                         borderRadius: BorderRadius.circular(4))),
                   if (wallets.length > 8) Text(' ${index + 1}/${wallets.length}',
-                    style: TextStyle(color: colors.mutedForeground, fontSize: 11)),
-                  IconButton(tooltip: 'Dompet berikutnya', visualDensity: VisualDensity.compact,
+                    style: TextStyle(color: muted, fontSize: 11)),
+                  IconButton(tooltip: 'Dompet berikutnya', color: foreground, visualDensity: VisualDensity.compact,
                     onPressed: index >= wallets.length - 1 ? null : () => move(1),
                     icon: const Icon(Icons.chevron_right, size: 20)),
+                ])),
+                Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Row(children: [
+                  Expanded(child: Text('Saldo ${chosen.name}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: muted, fontSize: 13))),
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                    child: Text(hidden ? '••••••' : idr(widget.summary.walletBalance(chosen.name)),
+                      style: const TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 17,
+                        fontFeatures: [ui.FontFeature.tabularFigures()])))),
                 ])),
               ],
             ]))),
@@ -168,7 +185,11 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               builder: (context, scroll) => WalletActivityPanel(
                 controller: scroll,
                 title: chosen == null ? 'Aktivitas' : 'Aktivitas ${chosen.name}',
-                rows: rows, hidden: hidden, onExpand: () => toggleSheet(resting),
+                rows: rows, hidden: hidden, monthIncome: widget.summary.income(rows.where((row) =>
+                  !row.date.isBefore(widget.summary.monthStart) && row.date.isBefore(widget.summary.todayEnd))),
+                monthExpense: widget.summary.expense(rows.where((row) =>
+                  !row.date.isBefore(widget.summary.monthStart) && row.date.isBefore(widget.summary.todayEnd))),
+                onExpand: () => toggleSheet(resting),
                 actions: chosen == null ? [] : [
                   WalletQuickAction('Catat', Icons.add_rounded, () => widget.onRecord(chosen), primary: true),
                   WalletQuickAction('Transfer', Icons.swap_horiz, widget.onTransfer == null ? null : () => widget.onTransfer!(chosen)),

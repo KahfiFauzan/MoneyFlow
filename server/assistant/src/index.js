@@ -14,7 +14,7 @@ function cors(request, env) {
   return {
     'Cache-Control':'no-store', 'Vary':'Origin',
     ...(origin ? {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type',
-      'Access-Control-Allow-Methods':'POST, OPTIONS'} : {}),
+      'Access-Control-Allow-Methods':'GET, POST, OPTIONS'} : {}),
   };
 }
 async function readBody(request) {
@@ -39,7 +39,10 @@ export function makeHandler(auth = verifyFirebase) {
     if (headers === null) return Response.json({error:'ORIGIN_NOT_ALLOWED'},{status:403});
     const respond = (data,status=200) => Response.json(data,{status,headers});
     const path = new URL(request.url).pathname;
-    if (path === '/health' && request.method === 'GET') return respond({service:'moneyflow-assistant',status:'ok'});
+    if (path === '/health' && request.method === 'GET') {
+      const ready = Boolean(env.AI?.run && env.ASSISTANT_LIMIT?.limit && env.FIREBASE_PROJECT_ID);
+      return respond({service:'moneyflow-assistant',status:ready?'ok':'not_ready'},ready?200:503);
+    }
     if (path !== '/assistant') return respond({error:'NOT_FOUND'},404);
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers});
     if (request.method !== 'POST') return respond({error:'METHOD_NOT_ALLOWED'},405);
@@ -74,7 +77,7 @@ export function makeHandler(auth = verifyFirebase) {
   };
 }
 function normalizeDecision(raw) {
-  const data=typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const data=typeof raw === 'string' ? JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')) : raw;
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('INVALID_SCOPE');
   if (!['allowed','outside','unsafe'].includes(data.scope)) throw Error('INVALID_SCOPE');
   return JSON.stringify({scope:data.scope,answer:'classification'});

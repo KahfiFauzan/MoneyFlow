@@ -1,0 +1,34 @@
+// Run only against the isolated preview build. Never opens an authenticated session.
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+
+async function main() {
+  const out = path.resolve('preview-screenshots');
+  fs.mkdirSync(out,{recursive:true});
+  const browser = await chromium.launch({
+    executablePath:process.env.CHROME_BIN,
+    headless:true,
+    args:['--no-sandbox','--disable-dev-shm-usage'],
+  });
+  try {
+    for (const [width,height] of [[320,720],[390,844],[430,932]]) {
+      for (const theme of ['light','dark']) {
+        const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+        const failures = [];
+        page.on('pageerror',error=>failures.push(error.message));
+        await page.addInitScript(()=>{
+          window.__mfFirstFrame=false;
+          window.addEventListener('flutter-first-frame',()=>{window.__mfFirstFrame=true;},{once:true});
+        });
+        await page.goto('http://127.0.0.1:8788/?theme='+theme,{waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+'.png')});
+        await page.close();
+        if (failures.length) throw Error(failures.join('\n'));
+      }
+    }
+  } finally { await browser.close(); }
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

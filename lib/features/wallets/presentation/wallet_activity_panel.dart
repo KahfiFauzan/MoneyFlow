@@ -1,5 +1,7 @@
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/presentation/transaction_list.dart';
 
@@ -7,13 +9,14 @@ import '../../finance/presentation/transaction_list.dart';
 class WalletActivityPanel extends StatelessWidget {
   const WalletActivityPanel({super.key, required this.controller,
     required this.title, required this.rows, required this.hidden,
-    required this.actions, required this.onExpand, this.onDetail,
+    required this.actions, required this.onExpand, required this.monthIncome, required this.monthExpense, this.onDetail,
     this.onEdit, this.onDelete, this.extra});
 
   final ScrollController controller;
   final String title;
   final List<FinanceEntry> rows;
   final bool hidden;
+  final double monthIncome, monthExpense;
   final List<Widget> actions;
   final VoidCallback onExpand;
   final VoidCallback? onDetail;
@@ -44,10 +47,6 @@ class WalletActivityPanel extends StatelessWidget {
               )),
             ),
           )),
-          if (actions.isNotEmpty) ...[
-            Row(children: actions),
-            const SizedBox(height: 22),
-          ],
           Row(children: [
             Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.45))),
@@ -55,7 +54,23 @@ class WalletActivityPanel extends StatelessWidget {
               ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 8),
                 onPressed: onDetail, child: const Text('Lihat semua')),
           ]),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
+          if (actions.isNotEmpty) ...[
+            Row(children: actions),
+            const SizedBox(height: 16),
+          ],
+          if (!hidden && actions.isNotEmpty) ...[
+            DecoratedBox(decoration: BoxDecoration(color: colors.muted.withValues(alpha: .55),
+              borderRadius: BorderRadius.circular(12)), child: Padding(padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Expanded(child: _Flow('Masuk bulan ini', monthIncome, Icons.south_west_rounded)),
+                const SizedBox(width: 10),
+                Expanded(child: _Flow('Keluar bulan ini', monthExpense, Icons.north_east_rounded)),
+              ]))),
+            const SizedBox(height: 16),
+            Text('Transaksi terbaru', style: TextStyle(color: colors.mutedForeground, fontSize: 12, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 4),
+          ],
           if (hidden)
             const Padding(padding: EdgeInsets.symmetric(vertical: 24),
               child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
@@ -92,14 +107,37 @@ class WalletQuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     return Expanded(child: Column(children: [
-      ShadButton.ghost(width: 48, height: 48, padding: EdgeInsets.zero,
+      ShadButton.ghost(width: 46, height: 46, padding: EdgeInsets.zero,
         enabled: onTap != null, onPressed: onTap,
         backgroundColor: primary ? colors.primary : colors.muted,
         foregroundColor: primary ? colors.primaryForeground : colors.foreground,
         child: Icon(icon, size: 23)),
       const SizedBox(height: 7),
       Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 11, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
+        style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
     ]));
+  }
+}
+
+class _Flow extends StatelessWidget {
+  const _Flow(this.label, this.amount, this.icon);
+  final String label;
+  final double amount;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(icon, size: 13, color: colors.mutedForeground),
+        const SizedBox(width: 4),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: colors.mutedForeground, fontSize: 11))),
+      ]),
+      const SizedBox(height: 5),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+        child: Text(idr(amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
+          fontFeatures: [ui.FontFeature.tabularFigures()]))),
+    ]);
   }
 }

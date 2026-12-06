@@ -34,3 +34,6 @@ The chat suggestion and Explore action buttons use ShadButton leading/trailing s
 
 ## Quick recording and budget
 Production and local preview now share QuickEntryPage. Tap Catat (+), use the numeric keypad (including +, −, ×, ÷), select wallet/category, and save. The last categories come from matching recorded entries, not static suggestions. Title is optional; the selected category becomes the title when empty. Date and transfer destination are preserved. The preview stores transactions only in memory; no Firebase initialization. On Beranda the editable example budget uses the same BudgetProgress and editor as production. The assistant reads the changed demo budget. Full app/workspace isolation and notification/receipt/voice entry remain separate future work.
+
+## Visual review and live AI
+The web preview CI produces Chrome screenshots at 320x720, 390x844, and 430x932 in light and dark modes after a successful build. The screenshots are of the actual Flutter preview, not a design mockup. A browser screenshot is not a complete interaction test. Inspect the moneyflow-chrome-screenshots artifact for each successful run. For live Cloudflare AI use the separate authenticated application at port 8083 and deploy the exact CORS configuration described in server/assistant/README.md. No account data is transmitted from the isolated preview.

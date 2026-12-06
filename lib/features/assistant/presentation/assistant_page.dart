@@ -30,7 +30,8 @@ class _AssistantPageState extends State<AssistantPage> {
   final client = AssistantClient();
   final messages = <ChatTurn>[];
   bool online = false, busy = false;
-  String? pending, inputError;
+  String? pending, inputError, connectionError;
+  bool checking = false;
 
   @override
   void dispose() {
@@ -52,9 +53,9 @@ class _AssistantPageState extends State<AssistantPage> {
   }
 
   Future<void> toggleOnline() async {
-    if (busy || widget.previewMode || !client.configured) return;
+    if (busy || checking || widget.previewMode || !client.configured) return;
     if (online) {
-      setState(() => online = false);
+      setState(() { online = false; connectionError = null; });
       return;
     }
     final consent = await showShadDialog<bool>(context: context, builder: (dialog) => ShadDialog(
@@ -65,7 +66,16 @@ class _AssistantPageState extends State<AssistantPage> {
         ShadButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Aktifkan')),
       ],
     ));
-    if (mounted && consent == true) setState(() => online = true);
+    if (!mounted || consent != true) return;
+    setState(() { checking = true; connectionError = null; });
+    try {
+      await client.checkHealth();
+      if (mounted) setState(() => online = true);
+    } catch (e) {
+      if (mounted) setState(() => connectionError = e is AssistantFailure ? e.message : 'Worker tidak dapat dijangkau.');
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
   }
 
   void clear() {
@@ -80,7 +90,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   Future<void> send([String? prompt]) async {
     final question = (prompt ?? input.text).trim();
-    if (busy || question.isEmpty) return;
+    if (busy || checking || question.isEmpty) return;
     if (question.length > 1000) {
       setState(() => inputError = 'Pertanyaan maksimal 1.000 karakter.');
       return;
@@ -110,14 +120,17 @@ class _AssistantPageState extends State<AssistantPage> {
           history: recent.map((m) => {'question': m.question, 'answer': m.answer}).toList());
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
+        if (mounted) setState(() => connectionError = null);
         if (source == 'AI online') {
           model = reply.model;
           final budgetNote = budget == null ? '' : ' · Sisa anggaran ${idr(budget - summary.monthExpense)}';
           facts = 'Per ${dateLabel(summary.now)} · Masuk ${idr(summary.monthIncome)} '
             '· Keluar ${idr(summary.monthExpense)} · Arus kas ${idr(summary.net)}$budgetNote';
         }
-      } catch (_) {
-        answer = 'AI online belum dapat merespons. Berikut hasil analisis lokal:\n\n'
+      } catch (e) {
+        final reason = e is AssistantFailure ? e.message : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
+        if (mounted) setState(() => connectionError = reason);
+        answer = '$reason\n\nBerikut hasil analisis lokal:\n\n'
           '${assistant.answer(question, summary, budget: budget)}';
         source = 'Data lokal';
       }
@@ -145,20 +158,23 @@ class _AssistantPageState extends State<AssistantPage> {
             Container(width: 7, height: 7, decoration: BoxDecoration(
               color: colors.primary, shape: BoxShape.circle)),
             const SizedBox(width: 7),
-            Flexible(child: Text(widget.previewMode ? 'Demo lokal' : online ? 'AI online aktif' : 'Analisis di perangkat',
+            Flexible(child: Text(widget.previewMode ? 'Demo lokal' : checking ? 'Memeriksa Worker…' : online ? 'Cloudflare AI' : 'Analisis di perangkat',
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colors.mutedForeground, fontSize: 12))),
           ])),
           if (!widget.previewMode && client.configured)
             ShadButton.outline(height: 32, padding: const EdgeInsets.symmetric(horizontal: 9),
-              enabled: !busy, onPressed: toggleOnline,
-              child: Text(online ? 'Pakai lokal' : 'AI online', style: const TextStyle(fontSize: 12))),
+              enabled: !busy && !checking, onPressed: toggleOnline,
+              child: Text(checking ? 'Memeriksa…' : online ? 'Pakai lokal' : 'Cloudflare AI', style: const TextStyle(fontSize: 12))),
           const SizedBox(width: 5),
           Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
             padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
             onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
         ])),
       const Divider(height: 1),
+      if (connectionError != null)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(connectionError!, style: TextStyle(color: colors.destructive, fontSize: 12))),
       Expanded(child: ListView(controller: scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
@@ -210,11 +226,11 @@ class _AssistantPageState extends State<AssistantPage> {
                 const SizedBox(width: 7),
                 ValueListenableBuilder<TextEditingValue>(valueListenable: input, builder: (context, value, _) =>
                   Tooltip(message: 'Kirim pesan', child: ShadButton(width: 44, height: 44, padding: EdgeInsets.zero,
-                    enabled: !busy && value.text.trim().isNotEmpty, onPressed: send,
+                    enabled: !busy && !checking && value.text.trim().isNotEmpty, onPressed: send,
                     child: const Icon(Icons.arrow_upward_rounded, size: 22)))),
               ])),
             const SizedBox(height: 7),
-            Text(widget.previewMode ? 'Data contoh · tanpa koneksi AI cloud' :
+            Text(widget.previewMode ? 'Demo tanpa login. Cloudflare AI tersedia di aplikasi asli setelah masuk.' :
               online ? 'AI dapat keliru. Periksa angka penting.' : 'Jawaban dari catatan MoneyFlow, bukan rekening bank.',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: colors.mutedForeground)),
           ]),

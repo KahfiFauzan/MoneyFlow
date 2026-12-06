@@ -16,7 +16,7 @@ class PreviewApp extends StatefulWidget {
 }
 
 class _PreviewAppState extends State<PreviewApp> {
-  bool dark = false;
+  bool dark = Uri.base.queryParameters['theme'] == 'dark';
   @override
   Widget build(BuildContext context) => ShadApp(
     title: 'MoneyFlow Preview',

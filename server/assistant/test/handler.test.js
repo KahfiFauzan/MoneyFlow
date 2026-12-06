@@ -28,3 +28,20 @@ test('model failure returns unavailable',async()=>{
   const e=env(); e.AI.run=async()=>{throw Error('offline');};
   assert.equal((await handler(request(),e)).status,503);
 });
+
+test('configured local browser origin allows preflight but other origins do not',async()=>{
+  const e={...env(),ALLOWED_ORIGINS:'http://localhost:8083,http://127.0.0.1:8083'};
+  const allowed=await handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'http://localhost:8083'}}),e);
+  assert.equal(allowed.status,204);
+  assert.equal(allowed.headers.get('Access-Control-Allow-Origin'),'http://localhost:8083');
+  const rejected=await handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'https://untrusted.example'}}),e);
+  assert.equal(rejected.status,403);
+});
+test('health checks bindings without triggering inference',async()=>{
+  const e={...env(),FIREBASE_PROJECT_ID:'test-project'};
+  const response=await handler(new Request('https://worker.example/health'),e);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).status,'ok');
+  const missing=await handler(new Request('https://worker.example/health'),{});
+  assert.equal(missing.status,503);
+});

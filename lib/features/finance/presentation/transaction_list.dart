@@ -68,16 +68,16 @@ class _TransactionRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
           const SizedBox(height: 3),
           Text('${entry.wallet} · ${entry.category}', maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: scheme.mutedForeground)),
         ])),
         const SizedBox(width: 8),
-        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
             child: Text('${entry.amount > 0 ? '+' : ''}${idr(entry.amount)}',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: amountColor,
                 fontFeatures: const [ui.FontFeature.tabularFigures()]))),
           const SizedBox(height: 3),
           Text('${entry.date.day} ${monthLabel(entry.date)}',

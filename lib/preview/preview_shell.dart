@@ -197,22 +197,25 @@ class _PreviewShellState extends State<PreviewShell> {
         wallets: wallets, subscriptions: subscriptions, previewMode: true),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:460),
+      constraints:const BoxConstraints(maxWidth:430),
       child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(20,8,12,6),child:Row(children:[
+        ColoredBox(color:page==2?const Color(0xFF14263F):ShadTheme.of(context).colorScheme.background,
+          child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(titles[page],style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('MoneyFlow · Preview lokal',style:Theme.of(context).textTheme.bodySmall),
+            Text(titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
+              color:page==2?const Color(0xFFF5F8FF):null)),
+            Text('MoneyFlow · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2?const Color(0xFFABBBD1):null)),
           ])),
-          if (page != 6) ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 8),
+          if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
+            foregroundColor:page==2?const Color(0xFFF5F8FF):null,
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: const Text('Asisten')),
-          IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
+            child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
+          IconButton(color:page==2?const Color(0xFFF5F8FF):null,onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
-          IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
+          IconButton(color:page==2?const Color(0xFFF5F8FF):null,tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();demoBudget=2500000;demoSession++;
           })),
-        ])),
+        ]))),
         Expanded(child:IndexedStack(index:page,children:views)),
         if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
           onExplore:()=>openExploreSheet(context,[
