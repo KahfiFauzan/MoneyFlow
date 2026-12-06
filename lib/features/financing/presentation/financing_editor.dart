@@ -65,7 +65,9 @@ class _FinancingEditorState extends State<_FinancingEditor> {
     if (amount == null || dp == null || cost == null || months == null ||
         interest == null || count == null || advance == null || monthly == null ||
         (method == InterestMethod.manual && (actual == null || (manualLast.text.trim().isNotEmpty && last == null))) ||
-        (provider == 'Cicil Emas Pegadaian' && grams.text.trim().isNotEmpty && gold == null)) return null;
+        (provider == 'Cicil Emas Pegadaian' && grams.text.trim().isNotEmpty && gold == null)) {
+      return null;
+    }
     final plan = FinancingPlan(id: widget.existing?.id ?? '', provider: provider,
       name: name.text.trim().isEmpty ? provider : name.text.trim(), price: amount,
       downPayment: dp, fee: cost, months: months, rate: interest, period: period,
@@ -222,7 +224,7 @@ class _FinancingEditorState extends State<_FinancingEditor> {
               ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(flex: 6, child: form), const SizedBox(width: 22), Expanded(flex: 5, child: result)])
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [form,
-                const SizedBox(height: 16), result]))],
+                const SizedBox(height: 16), result])))],
         ))),
         const Divider(height: 1),
         Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),

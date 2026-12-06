@@ -9,6 +9,7 @@ enum InterestMethod {
 enum InterestPeriod {
   monthly('Per bulan'), yearly('Per tahun');
   const InterestPeriod(this.label);
+  final String label;
 }
 
 const financingProviders = [

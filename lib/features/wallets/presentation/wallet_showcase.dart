@@ -39,19 +39,19 @@ class _WalletShowcaseState extends State<WalletShowcase> {
 
   Wallet? get selected {
     for(final wallet in widget.wallets) {
-      if(wallet.id==selectedId)return wallet;
+      if(wallet.id==selectedId){return wallet;}
     }
     return widget.wallets.isEmpty?null:widget.wallets.first;
   }
 
   void select(Wallet wallet) {
     setState(()=>selectedId=wallet.id);
-    if(desktopScroll.hasClients)desktopScroll.jumpTo(0);
+    if(desktopScroll.hasClients){desktopScroll.jumpTo(0);}
   }
 
   Future<void> pick() async {
     final id=await chooseWallet(context,widget.wallets,selected?.id??'');
-    if(!mounted||id==null)return;
+    if(!mounted||id==null){return;}
     for(final wallet in widget.wallets) {
       if(wallet.id==id){select(wallet);break;}
     }
@@ -83,7 +83,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     final rows=<FinanceEntry>[];
     for(final entry in widget.summary.entries){
       balances.update(entry.wallet,(v)=>v+entry.amount,ifAbsent:()=>entry.amount);
-      if(entry.wallet==active?.name)rows.add(entry);
+      if(entry.wallet==active?.name){rows.add(entry);}
     }
     rows.sort((a,b)=>b.date.compareTo(a.date));
     final total=widget.summary.balance;
@@ -160,10 +160,10 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 style:TextButton.styleFrom(padding:EdgeInsets.zero,alignment:Alignment.centerLeft),
                 child:Text(tr(context,'Detail rekening','Account details'))),
             ]);
-            if(c.maxWidth<260)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            if(c.maxWidth<260){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:250),child:preview)),
               const SizedBox(height:12),money,
-            ]);
+            ]);}
             return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
               Expanded(flex:5,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:310),child:preview))),
               const SizedBox(width:14),Expanded(flex:5,child:money),

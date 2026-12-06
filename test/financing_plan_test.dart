@@ -31,6 +31,7 @@ void main() {
     expect(p.schedule.every((row)=>row.amount>0 && row.principal!>=0),isTrue);
     expect(p.schedule.last.amount,(closeTo(p.schedule.first.amount,2)));
     expect(plan(rate:0).totalRepayment,4920000);
+    expect(()=>plan(rate:1e-15,method:InterestMethod.annuity).validate(),returnsNormally);
     expect(plan(rate:1e-15,method:InterestMethod.annuity).totalInterest,0);
   });
 
