@@ -25,3 +25,6 @@ Try:
 Production has Firebase authentication, persistent transactions, the existing e-money/NFC and assistant features. The preview intentionally does not include every production feature, real bank artwork, actual card payments, installment or loan tracking, or live AI.
 
 The in-app wordmark is text-only; native launcher art is not changed by this patch. The dock is separated from content to avoid covering scrollable rows. The activity panel is a DraggableScrollableSheet; drag the list or tap the handle to expand/collapse. Visual checks are still required on real Android/iOS devices. Google Sign-In and new Firestore rules require the existing configuration steps.
+
+## Assistant
+Tap Asisten in the toolbar or Jelajah. Try Arus kas bulan ini, Saldo per dompet, Jadwal langganan, and Sisa anggaran. Change a demo transaction or recurring bill and ask again to see updated calculations. No cloud request is issued from preview. The demo budget is Rp 2.500.000. Reset data clears the demo chat as well.

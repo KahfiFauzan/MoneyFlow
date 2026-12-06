@@ -1,0 +1,70 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../../finance/domain/finance_summary.dart';
+
+class ChatWelcome extends StatelessWidget {
+  const ChatWelcome({super.key, required this.summary, required this.budget,
+    required this.previewMode, required this.onPrompt});
+  final FinanceSummary summary;
+  final int? budget;
+  final bool previewMode;
+  final ValueChanged<String> onPrompt;
+
+  static const suggestions = [
+    ('Arus kas bulan ini', 'Bagaimana arus kas saya?', Icons.swap_vert_rounded),
+    ('Saldo per dompet', 'Berapa saldo semua dompet?', Icons.account_balance_wallet_outlined),
+    ('Jadwal langganan', 'Tagihan apa yang jatuh tempo?', Icons.event_repeat_outlined),
+    ('Sisa anggaran', 'Berapa sisa anggaran?', Icons.pie_chart_outline),
+    ('Cari penghematan', 'Bagaimana cara lebih hemat?', Icons.trending_down_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Align(alignment: Alignment.centerLeft, child: Container(
+        width: 48, height: 48, decoration: BoxDecoration(color: colors.primary,
+          borderRadius: BorderRadius.circular(16)),
+        child: Icon(Icons.chat_bubble_outline_rounded, color: colors.primaryForeground, size: 24))),
+      const SizedBox(height: 19),
+      const Text('Ada yang ingin kamu\ntanyakan?', style: TextStyle(
+        fontSize: 29, fontWeight: FontWeight.w600, letterSpacing: -.9, height: 1.15)),
+      const SizedBox(height: 10),
+      Text(previewMode ? 'Coba tanya berdasarkan transaksi contoh MoneyFlow.' :
+        'Pahami pengeluaran, saldo, dan rencana keuangan dari catatanmu.',
+        style: TextStyle(color: colors.mutedForeground, fontSize: 14, height: 1.5)),
+      const SizedBox(height: 25),
+      ShadCard(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Pengeluaran bulan ini', style: TextStyle(fontSize: 12, color: colors.mutedForeground)),
+          const SizedBox(height: 6),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+            child: Text(idr(summary.monthExpense), style: const TextStyle(
+              fontSize: 25, fontWeight: FontWeight.w600, letterSpacing: -.6))),
+          if (budget != null && budget! > 0) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: (summary.monthExpense / budget!).clamp(0, 1).toDouble(),
+              backgroundColor: colors.muted, color: colors.primary),
+            const SizedBox(height: 7),
+            Text(summary.monthExpense > budget! ? 'Melebihi anggaran' : 'Anggaran ${idr(budget!)}',
+              style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
+          ],
+        ])),
+      const SizedBox(height: 24),
+      Text('Mulai dari sini', style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
+      const SizedBox(height: 9),
+      for (final (label, question, icon) in suggestions)
+        Padding(padding: const EdgeInsets.only(bottom: 7),
+          child: ShadButton.outline(width: double.infinity, height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            onPressed: () => onPrompt(question),
+            child: Row(children: [
+              Icon(icon, size: 18, color: colors.primary),
+              const SizedBox(width: 11),
+              Expanded(child: Text(label)),
+              Icon(Icons.arrow_forward_rounded, size: 15, color: colors.mutedForeground),
+            ]))),
+    ]);
+  }
+}

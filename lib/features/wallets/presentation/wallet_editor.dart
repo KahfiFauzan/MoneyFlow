@@ -61,6 +61,8 @@ class _WalletEditorState extends State<_WalletEditor> {
   @override
   Widget build(BuildContext context) => ShadDialog(
     title: Text(widget.existing == null ? 'Tambah dompet' : 'Desain kartu bank'),
+    actions: [ShadButton.outline(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Batal')),
+      ShadButton(onPressed: busy ? null : save, child: Text(busy ? 'Menyimpan...' : 'Simpan'))],
     child: SizedBox(width: 340, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.existing == null) ...[
         ShadInput(controller: name, placeholder: const Text('Nama dompet'), onChanged: (_) => setState(() {})),
@@ -81,7 +83,6 @@ class _WalletEditorState extends State<_WalletEditor> {
       ],
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
     ])),
-    actions: [ShadButton.outline(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Batal')),
-      ShadButton(onPressed: busy ? null : save, child: Text(busy ? 'Menyimpan...' : 'Simpan'))],
+
   );
 }

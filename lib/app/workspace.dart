@@ -38,6 +38,7 @@ class _WorkspaceState extends State<Workspace> {
   late final subscriptions = SubscriptionRepository(widget.user.uid);
   late final entries = repository.watchEntries();
   late final wallets = repository.watchWallets();
+  late final recurring = subscriptions.watch();
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 2;
@@ -108,12 +109,15 @@ class _WorkspaceState extends State<Workspace> {
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),
         AnalyticsPage(summary: summary, onCalendar: () => openCalendar(values)),
-        StreamBuilder<int?>(stream: budgetStream, builder: (context, snapshot) => AssistantPage(summary: summary, budget: snapshot.data)),
+        StreamBuilder<int?>(stream: budgetStream, builder: (context, budgetSnapshot) =>
+          StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
+            AssistantPage(summary: summary, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
+              wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data))),
       ]);
       if (MediaQuery.sizeOf(context).width >= 820) return stack;
       return Column(children: [
         Expanded(child: stack),
-        MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
           onExplore: () => openExploreSheet(context, [
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
@@ -134,8 +138,18 @@ class _WorkspaceState extends State<Workspace> {
     if (budgetMonth != monthKey(now)) { budgetMonth = monthKey(now); budgetStream = repository.watchBudget(now); }
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
-      appBar: AppBar(title: selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
+      appBar: AppBar(
+        title: selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
+          : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
+        if (selected != 4)
+          ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+            onPressed: () => setState(() => selected = 4),
+            leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+            child: const Text('Asisten')),
+        if (selected == 4)
+          IconButton(tooltip: 'Kembali ke dompet', onPressed: () => setState(() => selected = 2),
+            icon: const Icon(Icons.account_balance_wallet_outlined)),
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {

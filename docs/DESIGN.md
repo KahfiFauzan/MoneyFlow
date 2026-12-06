@@ -78,3 +78,6 @@ The current branch uses standalone design widget packages. Do not reintroduce de
 
 ## Interactive mobile iteration
 Use the user-provided screens as interaction references, not visual assets: independently designed card art, neutral light canvas, restrained navy accent, actual draggable activity panel and a labelled shadcn button dock. Login and reset use ShadInput and ShadButton variants. The same wallet editor is used for preview and production. Use platform components only for native functionality. Review rendered screens before accepting the design; a code change is not visual approval.
+
+## Chat experience
+The assistant has a direct toolbar entry point, a readable conversation layout, a shadcn composer, guided prompts, copy and retry, clear conversation, and a separate opt-in cloud mode. Keep known wallet and subscription calculations local. Do not send new local-only context fields to the existing Worker API. Preview uses the same chat UI with mock ledger data and no network calls. Chat history is in memory for the active session, not persisted to Firestore. Use the existing cloud endpoint with the user's explicit opt-in and valid Firebase token; real inference and production Firestore permissions require device tests. Explore now uses a concise menu of labelled actions rather than generic tiles.

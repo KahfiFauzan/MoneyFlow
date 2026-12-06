@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../features/assistant/presentation/assistant_page.dart';
 import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
@@ -30,6 +32,7 @@ class PreviewShell extends StatefulWidget {
 class _PreviewShellState extends State<PreviewShell> {
   int page = 2;
   int sequence = 0;
+  int demoSession = 0;
   bool hidden = false;
   late List<Wallet> wallets = sampleWallets();
   late List<FinanceEntry> entries = sampleEntries();
@@ -145,7 +148,7 @@ class _PreviewShellState extends State<PreviewShell> {
   @override
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
-    final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender'];
+    final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant'];
     final views=[
       PageBody(children:[
         BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
@@ -167,6 +170,8 @@ class _PreviewShellState extends State<PreviewShell> {
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
+      AssistantPage(key: ValueKey(demoSession), summary: summary, budget: 2500000,
+        wallets: wallets, subscriptions: subscriptions, previewMode: true),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:const BoxConstraints(maxWidth:460),
@@ -176,18 +181,22 @@ class _PreviewShellState extends State<PreviewShell> {
             Text(titles[page],style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600,letterSpacing:-.6)),
             Text('MoneyFlow · Preview lokal',style:Theme.of(context).textTheme.bodySmall),
           ])),
+          if (page != 6) ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 8),
+            onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+            child: const Text('Asisten')),
           IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
-            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();
+            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();demoSession++;
           })),
         ])),
         Expanded(child:IndexedStack(index:page,children:views)),
-        MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
           onExplore:()=>openExploreSheet(context,[
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
+            ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
           ])),

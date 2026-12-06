@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 class ExploreAction {
   const ExploreAction(this.label, this.icon, this.onTap);
@@ -10,32 +11,30 @@ class ExploreAction {
 Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions) =>
   showModalBottomSheet<void>(context: context, showDragHandle: true,
     isScrollControlled: true, useSafeArea: true,
-    constraints: const BoxConstraints(maxWidth: 560),
-    builder: (sheet) => SafeArea(top: false, child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('Jelajah', style: Theme.of(sheet).textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w600, letterSpacing: -.8)),
-        const SizedBox(height: 20),
-        LayoutBuilder(builder: (context, constraints) {
-          final columns = constraints.maxWidth < 280 ? 1 : 2;
-          final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
-          final scheme = Theme.of(context).colorScheme;
-          return Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final action in actions)
-              SizedBox(width: width, child: Material(
-                color: scheme.surfaceContainerHighest.withValues(alpha: .65),
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () {
-                  Navigator.pop(sheet);
-                  action.onTap();
-                }, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-                  child: Row(children: [
-                    Icon(action.icon, size: 21), const SizedBox(width: 10),
-                    Expanded(child: Text(action.label, style: const TextStyle(fontWeight: FontWeight.w500))),
-                  ]))),
-              )),
-          ]);
-        }),
-      ]),
-    )));
+    constraints: const BoxConstraints(maxWidth: 520),
+    builder: (sheet) {
+      final colors = ShadTheme.of(sheet).colorScheme;
+      return SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          const Text('Jelajah', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600, letterSpacing: -.7)),
+          const SizedBox(height: 6),
+          Text('Fitur dan pengaturan MoneyFlow', style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
+          const SizedBox(height: 16),
+          for (final action in actions) ...[
+            ShadButton.ghost(width: double.infinity, height: 51,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              onPressed: () { Navigator.pop(sheet); action.onTap(); },
+              child: Row(children: [
+                Container(width: 34, height: 34, decoration: BoxDecoration(
+                  color: colors.muted, borderRadius: BorderRadius.circular(9)),
+                  child: Icon(action.icon, size: 19, color: colors.foreground)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(action.label, style: const TextStyle(fontSize: 14))),
+                Icon(Icons.chevron_right_rounded, size: 19, color: colors.mutedForeground),
+              ])),
+            Divider(height: 1, color: colors.border),
+          ],
+        ]),
+      ));
+    });
