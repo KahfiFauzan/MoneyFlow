@@ -178,7 +178,7 @@ class _AssistantPageState extends State<AssistantPage> {
               padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
               onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
           ]),
-          FrostedSurface(radius: 12, padding: const EdgeInsets.all(4),
+          FrostedSurface(radius: 18, tintOpacity: .62, blurSigma: 16, padding: const EdgeInsets.all(4),
             child: Row(children: [
               Expanded(child: _ModeChoice(label: 'Lokal', selected: !online,
                 enabled: !busy && !checking, onTap: chooseLocal)),
@@ -241,7 +241,7 @@ class _AssistantPageState extends State<AssistantPage> {
             if (inputError != null) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(liveRegion: true,
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
-            FrostedSurface(radius: 18, padding: const EdgeInsets.all(7),
+            FrostedSurface(radius: 24, tintOpacity: .65, blurSigma: 20, padding: const EdgeInsets.all(7),
               child: Row(children: [
                 Expanded(child: ShadInput(controller: input, enabled: !busy && !checking,
                   placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
@@ -263,9 +263,8 @@ class _AssistantPageState extends State<AssistantPage> {
       if (!wide) return conversation;
       return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: DecoratedBox(decoration: BoxDecoration(color: colors.card,
-            border: Border.all(color: colors.border), borderRadius: BorderRadius.circular(20)),
-            child: ClipRRect(borderRadius: BorderRadius.circular(20), child: conversation))),
+          Expanded(child: GlassPanel(radius: 24, padding: EdgeInsets.zero,
+            child: ClipRRect(borderRadius: BorderRadius.circular(24), child: conversation))),
           const SizedBox(width: 18),
           SizedBox(width: 290, child: ListView(padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
             children: [

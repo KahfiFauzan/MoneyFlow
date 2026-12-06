@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/workspace_motion.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/balance_series.dart';
 
@@ -45,9 +46,12 @@ class _BalanceTrendState extends State<BalanceTrend> {
           return Semantics(label:'Grafik saldo tercatat hingga hari ini, periode $days hari',
             child:GestureDetector(onTapDown:(d)=>select(d.localPosition.dx),
               onHorizontalDragUpdate:(d)=>select(d.localPosition.dx),
-              child:SizedBox(height:105,width:double.infinity,
-                child:CustomPaint(painter:_TrendPainter(points:points,color:scheme.primary,border:scheme.border,
-                  cursor:cursor??points.length-1)))));
+              child:SizedBox(height:132,width:double.infinity,
+                child:TweenAnimationBuilder<double>(key:ValueKey(days),
+                  tween:Tween(begin:0.0,end:1.0),duration:motionDuration(context,550),curve:Curves.easeOutCubic,
+                  builder:(context,progress,_)=>CustomPaint(painter:_TrendPainter(points:points,
+                    color:scheme.primary,border:scheme.border,
+                    cursor:cursor??points.length-1,progress:cursor==null?progress:1.0))))));
         }),
         const SizedBox(height:6),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
@@ -59,10 +63,11 @@ class _BalanceTrendState extends State<BalanceTrend> {
   }
 }
 class _TrendPainter extends CustomPainter {
-  const _TrendPainter({required this.points,required this.color,required this.border,required this.cursor});
+  const _TrendPainter({required this.points,required this.color,required this.border,required this.cursor,required this.progress});
   final List<BalancePoint> points;
   final Color color,border;
   final int cursor;
+  final double progress;
   @override
   void paint(Canvas canvas,Size size) {
     final values=points.map((p)=>p.value);
@@ -77,11 +82,28 @@ class _TrendPainter extends CustomPainter {
     }
     final path=Path()..moveTo(point(0).dx,point(0).dy);
     for(var i=1;i<points.length;i++){final p=point(i);path.lineTo(p.dx,p.dy);}
-    canvas.drawPath(path,Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=2..strokeJoin=StrokeJoin.round..strokeCap=StrokeCap.round);
+    // Reveal the actual recorded points, never interpolate fake balance values.
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0,0,size.width*progress,size.height));
+    final area=Path.from(path)..lineTo(point(points.length-1).dx,size.height)
+      ..lineTo(point(0).dx,size.height)..close();
+    final rect=Offset.zero & size;
+    canvas.drawPath(area,Paint()..shader=LinearGradient(
+      begin:Alignment.topCenter,end:Alignment.bottomCenter,
+      colors:[color.withValues(alpha:.28),color.withValues(alpha:0)],
+    ).createShader(rect));
+    canvas.drawPath(path,Paint()..shader=LinearGradient(
+      colors:[Color.lerp(color,const Color(0xFF9B8CE0),.35)!,color],
+    ).createShader(rect)..style=PaintingStyle.stroke..strokeWidth=2.5
+      ..strokeJoin=StrokeJoin.round..strokeCap=StrokeCap.round);
     final p=point(cursor);
-    canvas.drawLine(Offset(p.dx,0),Offset(p.dx,size.height),line);
-    canvas.drawCircle(p,4,Paint()..color=color);
+    if(progress>=.99 || p.dx<=size.width*progress){
+      canvas.drawLine(Offset(p.dx,0),Offset(p.dx,size.height),line);
+      canvas.drawCircle(p,7,Paint()..color=color.withValues(alpha:.18));
+      canvas.drawCircle(p,3.5,Paint()..color=color);
+    }
+    canvas.restore();
   }
   @override
-  bool shouldRepaint(covariant _TrendPainter old)=>old.points!=points||old.cursor!=cursor||old.color!=color||old.border!=border;
+  bool shouldRepaint(covariant _TrendPainter old)=>old.points!=points||old.cursor!=cursor||old.color!=color||old.border!=border||old.progress!=progress;
 }

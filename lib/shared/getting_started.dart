@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'moneyflow_language.dart';
+import 'fintech_surface.dart';
+import 'flow_glyph.dart';
+import 'workspace_motion.dart';
 
 enum GuideDestination { home, wallets, record, bills, simulation, calendar, assistant }
 const guideVersion = 1;
@@ -73,9 +76,11 @@ class _GuideDialogState extends State<_GuideDialog>{
     final s=_steps[index], colors=ShadTheme.of(context).colorScheme;
     final end=index==_steps.length-1;
     return Dialog(
+      backgroundColor:Colors.transparent, elevation:0,
       insetPadding:const EdgeInsets.all(16),
       child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:500),
-        child:SingleChildScrollView(padding:const EdgeInsets.all(24),
+        child:FrostedSurface(radius:26,tintOpacity:.84,blurSigma:20,
+          child:Material(type:MaterialType.transparency,child:SingleChildScrollView(padding:const EdgeInsets.all(24),
           child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Row(children:[
               Expanded(child:Text(tr(context,'PANDUAN MONEYFLOW','MONEYFLOW GUIDE'),
@@ -83,11 +88,13 @@ class _GuideDialogState extends State<_GuideDialog>{
               Text('${index+1} / ${_steps.length}',style:TextStyle(color:colors.mutedForeground,fontSize:12)),
             ]),
             const SizedBox(height:12),
-            LinearProgressIndicator(value:(index+1)/_steps.length,minHeight:4,borderRadius:BorderRadius.circular(4)),
+            TweenAnimationBuilder<double>(tween:Tween(end:(index+1)/_steps.length),
+              duration:motionDuration(context,220),curve:Curves.easeOutCubic,
+              builder:(context,value,_)=>LinearProgressIndicator(value:value,minHeight:4,borderRadius:BorderRadius.circular(4))),
             const SizedBox(height:24),
             Align(alignment:Alignment.centerLeft,child:Container(width:56,height:56,
               decoration:BoxDecoration(color:colors.accent,borderRadius:BorderRadius.circular(14)),
-              child:Icon(s.icon,color:colors.primary,size:28))),
+              child:FlowGlyph.fromMaterial(s.icon,color:colors.primary,size:28))),
             const SizedBox(height:16),
             Text(tr(context,s.idTitle,s.enTitle),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w700,letterSpacing:-.5)),
             const SizedBox(height:10),
@@ -104,7 +111,7 @@ class _GuideDialogState extends State<_GuideDialog>{
               TextButton(onPressed:index==0?null:()=>setState(()=>index--),child:Text(tr(context,'Kembali','Back'))),
               TextButton(onPressed:()=>Navigator.pop(context,GuideDestination.home),child:Text(tr(context,'Lewati','Skip'))),
             ]),
-          ]))),
+          ]))))),
     );
   }
 }

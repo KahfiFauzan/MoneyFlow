@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/flow_glyph.dart';
 import '../domain/finance_entry.dart';
 import '../domain/transaction_filters.dart';
 import 'transaction_detail.dart';
@@ -62,9 +63,10 @@ class _TransactionRow extends StatelessWidget {
       entry.isIncome ? AppTheme.incomeColor(context) : AppTheme.expenseColor(context);
     return Semantics(button: true, child: InkWell(onTap: onTap,
       child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
-        Container(width: 34, height: 34, decoration: BoxDecoration(
-          color: scheme.muted, borderRadius: BorderRadius.circular(8)),
-          child: Icon(icon, size: 19, color: scheme.foreground)),
+        Container(width: 38, height: 38, decoration: BoxDecoration(
+          color: amountColor.withValues(alpha: .10), borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: amountColor.withValues(alpha: .16))),
+          child: Center(child: FlowGlyph.fromMaterial(icon, size: 20, color: amountColor))),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,

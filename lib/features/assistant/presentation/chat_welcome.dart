@@ -4,6 +4,7 @@ import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
 import '../../../shared/brand_lockup.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/flow_glyph.dart';
 import '../../finance/domain/finance_summary.dart';
 import 'savings_scenario_panel.dart';
 
@@ -35,8 +36,7 @@ class ChatWelcome extends StatelessWidget {
       ...suggestions,
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      NavyAtmosphere(radius: 18, child: Padding(padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GlassHero(radius: 20, padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [
             MoneyFlowMark(size: 32), SizedBox(width: 8),
             Expanded(child: Text('MONEYFLOW / ASISTEN', style: TextStyle(
@@ -50,7 +50,7 @@ class ChatWelcome extends StatelessWidget {
           Text(previewMode ? 'Tanya berdasarkan transaksi contoh MoneyFlow.' :
             'Pahami saldo, pengeluaran, dan rencana keuangan dari catatanmu.',
             style: const TextStyle(color: Color(0xFFCFDBEB), fontSize: 12, height: 1.4)),
-        ]))),
+        ])),
       const SizedBox(height: 20),
       Text('Mulai percakapan', style: TextStyle(fontSize: 13,
         color: colors.mutedForeground, fontWeight: FontWeight.w600)),
@@ -60,8 +60,7 @@ class ChatWelcome extends StatelessWidget {
         final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
         return Wrap(spacing: 10, runSpacing: 8, children: [
           for (final (label, question, icon) in prompts)
-            SizedBox(width: width, child: Material(color: colors.card,
-              borderRadius: BorderRadius.circular(12), child: InkWell(
+            SizedBox(width: width, child: GlassPanel(radius: 14, padding: EdgeInsets.zero, child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => onPrompt(question),
                 child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -71,7 +70,7 @@ class ChatWelcome extends StatelessWidget {
                   child: Row(children: [
                     Container(width: 30, height: 30, decoration: BoxDecoration(
                       color: colors.accent, borderRadius: BorderRadius.circular(8)),
-                      child: Icon(icon, size: 17, color: colors.primary)),
+                      child: FlowGlyph.fromMaterial(icon, size: 19, color: colors.primary)),
                     const SizedBox(width: 10),
                     Expanded(child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
                     const SizedBox(width: 5),
@@ -82,10 +81,10 @@ class ChatWelcome extends StatelessWidget {
       }),
       if (showInsights) ...[
         const SizedBox(height: 18),
-        ExpansionTile(tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+        Material(type: MaterialType.transparency, child: ExpansionTile(tilePadding: const EdgeInsets.symmetric(horizontal: 4),
           childrenPadding: const EdgeInsets.only(bottom: 12),
           title: const Text('Ringkasan & simulasi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          children: [AssistantInsights(summary: summary, budget: budget, onPrompt: onPrompt)]),
+          children: [AssistantInsights(summary: summary, budget: budget, onPrompt: onPrompt)])),
       ],
     ]);
   }

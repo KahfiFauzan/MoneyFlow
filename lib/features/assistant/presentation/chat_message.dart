@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/brand_lockup.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/fintech_surface.dart';
+import '../../../shared/workspace_motion.dart';
 
 class ChatTurn {
   const ChatTurn({required this.question, required this.answer, required this.source,
@@ -22,7 +24,11 @@ class ChatQuestion extends StatelessWidget {
     return Align(alignment: Alignment.centerRight,
       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width * .74).clamp(160.0, 520.0).toDouble()),
         child: DecoratedBox(decoration: BoxDecoration(
-          color: colors.primary, borderRadius: const BorderRadius.only(
+          color: colors.primary, gradient: MediaQuery.highContrastOf(context) ? null : LinearGradient(
+            begin: Alignment.topLeft,end: Alignment.bottomRight,
+            colors:[colors.primary,Color.lerp(colors.primary,Theme.of(context).brightness==Brightness.dark
+              ? const Color(0xFFC7BCEB) : const Color(0xFF51498F),.30)!]),
+          borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(18), topRight: Radius.circular(18),
             bottomLeft: Radius.circular(18), bottomRight: Radius.circular(5))),
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -68,9 +74,8 @@ class _ChatAnswerState extends State<ChatAnswer> {
           Text('${turn.source} · $time', style: TextStyle(color: colors.mutedForeground, fontSize: 11)),
         ]),
         const SizedBox(height: 9),
-        DecoratedBox(decoration: BoxDecoration(color: colors.muted.withValues(alpha: .50),
-          borderRadius: BorderRadius.circular(14), border: Border.all(color: colors.border)),
-          child: Padding(padding: const EdgeInsets.all(13), child: SelectableText(turn.answer,
+        EntranceMotion(child: GlassPanel(radius: 16, padding: const EdgeInsets.all(13),
+          child: SelectableText(turn.answer,
             style: TextStyle(color: colors.foreground, fontSize: 14, height: 1.62)))),
         if (turn.facts != null) ...[
           const SizedBox(height: 10),
