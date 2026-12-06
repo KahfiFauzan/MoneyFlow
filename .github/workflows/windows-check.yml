@@ -1,0 +1,44 @@
+name: MoneyFlow Windows Build Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, moneyflow-v3-refactor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-debug:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Build Windows debug executable
+        shell: pwsh
+        run: |
+          flutter build windows --debug 2>&1 | Tee-Object -FilePath windows-build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "build/windows/x64/runner/Debug/moneyflow.exe")) {
+            throw "Expected Windows executable not found"
+          }
+      - name: Upload Windows build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moneyflow-windows-build-log
+          path: windows-build.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -32,3 +32,15 @@ Configure Firebase for your own environment and ensure Firestore rules protect p
 [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md)
 
 [Portfolio](https://kahfifauzan.github.io/) · [ListNote](https://github.com/KahfiFauzan/ListNote)
+
+## Windows build diagnostics
+
+Run `flutter analyze --no-fatal-infos`, `flutter test` and `flutter build windows --debug`.
+The precompiled Firebase C++ libraries may not ship their original PDB debug
+symbols. In MSVC Debug builds the app target suppresses only LNK4099; this
+does not repair or restore vendor symbols. All other warnings and errors
+remain visible. To inspect LNK4099 again, configure CMake with
+`MONEYFLOW_SUPPRESS_VENDOR_PDB_WARNINGS=OFF` (or set its default to OFF in
+windows/runner/CMakeLists.txt), and reconfigure the build.
+If the app actually fails to build, keep the first error and final build
+summary. See the Windows build workflow for CI results.
