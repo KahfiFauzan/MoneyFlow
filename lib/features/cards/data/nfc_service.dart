@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 enum NfcAvailability { available, disabled, unsupported, unavailable }
 
-/// Tag identification only; a UID is not a verified balance or credential.
+/// Read-only card interface. A UID alone is not a balance or credential.
 class NfcService {
   const NfcService();
   static const channel = MethodChannel('moneyflow/nfc');
@@ -37,9 +37,35 @@ class NfcService {
     return value;
   }
 
+  static const balanceIssuers = {'Mandiri e-money'};
+  Future<NfcBalanceReading> readBalance({required String issuer, bool english = false}) async {
+    if (!supportedPlatform || !balanceIssuers.contains(issuer)) {
+      throw UnsupportedError('This card balance reader is not supported.');
+    }
+    final data = await channel.invokeMapMethod<String, dynamic>('readBalance',
+      {'issuer': issuer, 'english': english});
+    return NfcBalanceReading.fromNative(data, issuer: issuer);
+  }
+
   Future<void> cancel() async {
     if (supportedPlatform) {
       await channel.invokeMethod<void>('cancel');
     }
+  }
+}
+
+class NfcBalanceReading {
+  const NfcBalanceReading({required this.fingerprint, required this.issuer, required this.balance});
+  final String fingerprint, issuer;
+  final int balance;
+  factory NfcBalanceReading.fromNative(Map<String, dynamic>? data, {required String issuer}) {
+    final fingerprint = data?['fingerprint'];
+    final amount = data?['balance'];
+    if (data?['issuer'] != issuer || !NfcService.balanceIssuers.contains(issuer) ||
+        fingerprint is! String || !RegExp(r'^[a-f0-9]{64}$').hasMatch(fingerprint) ||
+        amount is! int || amount < 0 || amount > 2000000) {
+      throw StateError('Invalid or unreadable card balance.');
+    }
+    return NfcBalanceReading(fingerprint: fingerprint, issuer: issuer, balance: amount);
   }
 }

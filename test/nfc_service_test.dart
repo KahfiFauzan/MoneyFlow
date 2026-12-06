@@ -35,6 +35,31 @@ void main() {
       expect(calls, ['status','scan','cancel']);
     });
   }
+  test('read balance validates issuer, amount and fingerprint; missing balance is never zero', () async {
+    final token = List.filled(64,'a').join();
+    Map<String,dynamic> result(int amount) => {'fingerprint':token,'issuer':'Mandiri e-money','balance':amount};
+    expect(NfcBalanceReading.fromNative(result(125000),issuer:'Mandiri e-money').balance,125000);
+    expect(NfcBalanceReading.fromNative(result(0),issuer:'Mandiri e-money').balance,0);
+    expect(()=>NfcBalanceReading.fromNative(result(-1),issuer:'Mandiri e-money'),throwsStateError);
+    expect(()=>NfcBalanceReading.fromNative(result(2000001),issuer:'Mandiri e-money'),throwsStateError);
+    expect(()=>NfcBalanceReading.fromNative({'fingerprint':token},issuer:'Mandiri e-money'),throwsStateError);
+    expect(()=>NfcBalanceReading.fromNative(result(125000),issuer:'BCA Flazz'),throwsStateError);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(NfcService.channel, (call) async {
+        expect(call.method,'readBalance');
+        expect(call.arguments['issuer'],'Mandiri e-money');
+        return result(125000);
+      });
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(NfcService.channel,null);
+    });
+    expect((await nfc.readBalance(issuer:'Mandiri e-money')).balance,125000);
+    await expectLater(nfc.readBalance(issuer:'BCA Flazz'),throwsUnsupportedError);
+  });
+
   test('malformed native tag is rejected', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -50,9 +75,9 @@ void main() {
     await tester.pumpWidget(ShadApp(theme: AppTheme.dark, materialThemeBuilder: AppTheme.material,
       home: const Scaffold(body: SingleChildScrollView(child: NfcIntro(onScan:null,onAdd:null,preview:true)))));
     await tester.pumpAndSettle();
-    expect(find.text('Pindai kartu NFC'),findsOneWidget);
+    expect(find.text('Cek saldo NFC'),findsOneWidget);
     expect(find.text('Preview Chrome · membutuhkan HP fisik'),findsOneWidget);
-    expect(find.textContaining('bukan saldo chip'),findsOneWidget);
+    expect(find.textContaining('Pembacaan saldo eksperimental'),findsOneWidget);
     expect(tester.takeException(),isNull);
   });
 }

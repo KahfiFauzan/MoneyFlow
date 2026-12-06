@@ -28,6 +28,12 @@ import CryptoKit
       case "scan":
         let english = (call.arguments as? [String: Any])?["english"] as? Bool ?? false
         self.nfc.scan(english: english, result: result)
+      case "readBalance":
+        let args = call.arguments as? [String: Any]
+        guard args?["issuer"] as? String == "Mandiri e-money" else {
+          result(FlutterError(code: "BALANCE_UNSUPPORTED", message: nil, details: nil)); return
+        }
+        self.nfc.scan(english: args?["english"] as? Bool ?? false, readBalance: true, result: result)
       case "cancel": self.nfc.cancel(); result(nil)
       default: result(FlutterMethodNotImplemented)
       }
@@ -36,14 +42,15 @@ import CryptoKit
 }
 
  
-/// Foreground NFC tag identification. No proprietary APDUs or card writes.
+/// Foreground NFC identification and experimental read-only balance queries.
 private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
   private var session: NFCTagReaderSession?
   private var pending: FlutterResult?
   private var english = false
+  private var readBalance = false
   var available: Bool { NFCTagReaderSession.readingAvailable }
 
-  func scan(english: Bool, result: @escaping FlutterResult) {
+  func scan(english: Bool, readBalance: Bool = false, result: @escaping FlutterResult) {
     guard available else {
       result(FlutterError(code: "UNAVAILABLE", message: nil, details: nil)); return
     }
@@ -55,6 +62,7 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
       result(FlutterError(code: "SCAN_FAILED", message: nil, details: nil)); return
     }
     self.english = english
+    self.readBalance = readBalance
     pending = result
     session = reader
     reader.alertMessage = english ? "Hold one card near the top of your iPhone."
@@ -101,11 +109,57 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
     }
     guard !identifier.isEmpty else { finish(error: "UNKNOWN_TAG"); return }
     let fingerprint = SHA256.hash(data: identifier).map { String(format: "%02x", $0) }.joined()
-    session.alertMessage = english ? "Tag identified." : "Tag berhasil dikenali."
-    finish(value: fingerprint)
+    if !readBalance {
+      session.alertMessage = english ? "Tag identified." : "Tag berhasil dikenali."
+      finish(value: fingerprint)
+      return
+    }
+    session.connect(to: tag) { [weak self] error in
+      guard let self = self, self.session === session, self.pending != nil else { return }
+      guard error == nil else { self.finish(error: "BALANCE_UNSUPPORTED"); return }
+      self.readMandiriBalance(tag, in: session, fingerprint: fingerprint)
+    }
   }
 
-  private func finish(value: String? = nil, error: String? = nil) {
+  // Only a compatible selection and read-only balance query. No card writes.
+  private func readMandiriBalance(_ tag: NFCTag, in reader: NFCTagReaderSession, fingerprint: String) {
+    typealias Response = (Data, UInt8, UInt8, Error?) -> Void
+    let send: (NFCISO7816APDU, @escaping Response) -> Void
+    switch tag {
+    case .iso7816(let card):
+      send = { command, reply in card.sendCommand(apdu: command, completionHandler: reply) }
+    case .miFare(let card):
+      guard card.mifareFamily == .plus || card.mifareFamily == .desfire else {
+        finish(error: "BALANCE_UNSUPPORTED"); return
+      }
+      send = { command, reply in card.sendMiFareISO7816Command(command, completionHandler: reply) }
+    default:
+      finish(error: "BALANCE_UNSUPPORTED"); return
+    }
+    guard let select = NFCISO7816APDU(data: Data([0, 0xA4, 4, 0, 8, 0, 0, 0, 0, 0, 0, 0, 1])),
+          let balance = NFCISO7816APDU(data: Data([0, 0xB5, 0, 0, 10])) else {
+      finish(error: "BALANCE_UNSUPPORTED"); return
+    }
+    send(select) { [weak self] _, sw1, sw2, error in
+      guard let self = self, self.session === reader, self.pending != nil else { return }
+      guard error == nil && sw1 == 0x90 && sw2 == 0 else {
+        self.finish(error: "BALANCE_UNSUPPORTED"); return
+      }
+      send(balance) { [weak self] data, sw1, sw2, error in
+        guard let self = self, self.session === reader, self.pending != nil else { return }
+        guard error == nil && sw1 == 0x90 && sw2 == 0 && data.count == 10 else {
+          self.finish(error: "BALANCE_UNSUPPORTED"); return
+        }
+        let bytes = Array(data.prefix(4))
+        let amount = Int(bytes[0]) | (Int(bytes[1]) << 8) | (Int(bytes[2]) << 16) | (Int(bytes[3]) << 24)
+        guard (0...2000000).contains(amount) else { self.finish(error: "BALANCE_UNSUPPORTED"); return }
+        reader.alertMessage = self.english ? "Balance read." : "Saldo berhasil dibaca."
+        self.finish(value: ["issuer": "Mandiri e-money", "balance": amount, "fingerprint": fingerprint])
+      }
+    }
+  }
+
+  private func finish(value: Any? = nil, error: String? = nil) {
     guard let reply = pending else { return }
     pending = nil
     let reader = session

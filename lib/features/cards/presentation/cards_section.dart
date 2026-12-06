@@ -81,40 +81,66 @@ class _CardEditorState extends State<_CardEditor> {
   late String? fingerprint = widget.card?.fingerprint;
   final nfc = NfcService();
   bool busy = false, scanning = false;
+  NfcBalanceReading? reading;
+  int scanGeneration = 0;
   String? error;
   @override
   void initState() {
     super.initState();
     if (widget.startScan) {
-      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { scan(); } });
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { scan(checkBalance: true); } });
     }
   }
   @override
   void dispose() { if (scanning) { nfc.cancel().catchError((Object _) {}); } name.dispose(); amount.dispose(); super.dispose(); }
-  Future<void> scan() async {
+  Future<void> cancelScan() async {
+    scanGeneration++;
+    setState(() => scanning = false);
+    try { await nfc.cancel(); } catch (_) {}
+  }
+  Future<void> scan({bool checkBalance = false}) async {
     if (scanning || busy) { return; }
+    if (checkBalance && !NfcService.balanceIssuers.contains(issuer)) {
+      setState(() => error = tr(context,'Cek saldo otomatis belum tersedia untuk kartu ini.','Automatic balance reading is not available for this issuer.'));
+      return;
+    }
+    final generation = ++scanGeneration;
     final english = MoneyFlowLanguage.maybeOf(context)?.english ?? false;
-    setState(() { scanning = true; error = null; });
+    setState(() { scanning = true; error = null; reading = null; });
     try {
       final status = await nfc.availability();
-      if (!mounted || !scanning) { return; }
+      if (!mounted || generation != scanGeneration) { return; }
       if (status != NfcAvailability.available) {
         setState(() => error = status == NfcAvailability.disabled
           ? tr(context,'Aktifkan NFC di pengaturan Android.','Enable NFC in Android settings.')
           : tr(context,'NFC tidak tersedia pada perangkat ini.','NFC is unavailable on this device.'));
         return;
       }
-      final value = await nfc.scan(english: english);
-      if (mounted) setState(() => fingerprint = value);
+      final result = checkBalance ? await nfc.readBalance(issuer: issuer, english: english) : null;
+      final value = result?.fingerprint ?? await nfc.scan(english: english);
+      if (!mounted || generation != scanGeneration) { return; }
+      if (widget.card?.fingerprint != null && widget.card!.fingerprint != value) {
+        setState(() => error = tr(context,'Kartu berbeda dari tag tersimpan.','This is not the saved card.'));
+        return;
+      }
+      setState(() {
+        fingerprint = value;
+        if (result != null) {
+          reading = result;
+          amount.text = result.balance.toString();
+        }
+      });
     } on PlatformException catch (e) {
-      if (mounted && e.code != 'CANCELLED') {
+      if (mounted && generation == scanGeneration && e.code != 'CANCELLED') {
         setState(() => error = e.code == 'TIMEOUT'
           ? tr(context,'Waktu pemindaian habis. Coba lagi.','Scan timed out. Try again.')
-          : tr(context,'Tag tidak dapat dibaca. Coba kartu yang kompatibel.','Could not read tag. Try a compatible card.'));
+          : e.code == 'BALANCE_UNSUPPORTED'
+            ? tr(context,'Saldo tidak dapat dibaca pada kartu ini. Tidak ada saldo yang diubah.','Balance could not be read. No balance was changed.')
+            : tr(context,'Tag tidak dapat dibaca. Coba kartu yang kompatibel.','Could not read tag. Try a compatible card.'));
       }
     } catch (_) {
-      if (mounted) setState(() => error = 'NFC tidak tersedia.');
-    } finally { if (mounted) setState(() => scanning = false); }
+      if (mounted && generation == scanGeneration) setState(() => error = 'NFC tidak tersedia.');
+    } finally { if (mounted && generation == scanGeneration) setState(() => scanning = false); }
   }
   Future<void> save() async {
     final balance = amount.text.trim().isEmpty ? null : parseRupiah(amount.text);
@@ -124,7 +150,7 @@ class _CardEditorState extends State<_CardEditor> {
     setState(() { busy = true; error = null; });
     try {
       await widget.repository.save(id: widget.card?.id, name: name.text, issuer: issuer,
-        balance: balance, fingerprint: fingerprint, balanceChanged: balance != widget.card?.balance);
+        balance: balance, fingerprint: fingerprint, balanceChanged: reading != null || balance != widget.card?.balance);
       if (mounted) Navigator.pop(context);
     } catch (e) { if (mounted) setState(() { busy = false; error = e.toString(); }); }
   }
@@ -135,18 +161,31 @@ class _CardEditorState extends State<_CardEditor> {
       ShadInput(controller: name, placeholder: const Text('Nama kartu')), const SizedBox(height: 12),
       DropdownButtonFormField<String>(initialValue: issuer, isExpanded: true, decoration: const InputDecoration(labelText: 'Penerbit'),
         items: {...['Mandiri e-money','BCA Flazz','BNI TapCash','BRI Brizzi','JakCard','Lainnya'], issuer}
-          .map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: busy ? null : (v) => setState(() => issuer = v ?? issuer)),
-      const SizedBox(height: 12), ShadInput(controller: amount, keyboardType: TextInputType.number, placeholder: const Text('Saldo manual (opsional)')),
+          .map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: busy || scanning ? null : (v) => setState(() { issuer = v ?? issuer; reading = null; })),
+      const SizedBox(height: 12), ShadInput(controller: amount, keyboardType: TextInputType.number, enabled: !busy && !scanning,
+        onChanged: (_) => setState(() => reading = null), placeholder: const Text('Saldo tercatat (opsional)')),
       const SizedBox(height: 16),
-      if (nfc.supportedPlatform) ShadButton.outline(onPressed: busy ? null : scanning ? () => nfc.cancel() : scan,
-        child: Text(scanning ? 'Batalkan pemindaian' : fingerprint != null ? 'Pindai ulang tag NFC' : 'Pindai tag NFC'))
-      else const Text('NFC belum didukung pada platform ini. Gunakan pencatatan manual.'),
+      if (nfc.supportedPlatform) ...[
+        ShadButton(expands: true, onPressed: busy ? null : scanning ? cancelScan
+          : NfcService.balanceIssuers.contains(issuer) ? () => scan(checkBalance: true) : null,
+          child: Text(scanning ? 'Batalkan pemindaian' : 'Cek saldo via NFC')),
+        if (!scanning) ShadButton.outline(expands:true,onPressed: busy ? null : () => scan(),
+          child: const Text('Tautkan tag saja')),
+        if (!NfcService.balanceIssuers.contains(issuer))
+          const Text('Pembacaan saldo otomatis belum tersedia untuk penerbit ini.'),
+      ] else const Text('NFC belum didukung pada platform ini. Gunakan pencatatan manual.'),
+      if (reading != null) Padding(padding: const EdgeInsets.symmetric(vertical:12),child: Surface(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,children:[
+          const Text('Saldo terbaca dari kartu'),
+          Text(idr(reading!.balance),style: const TextStyle(fontSize:24,fontWeight:FontWeight.w700)),
+          const Text('Pembacaan eksperimental. Bandingkan dengan aplikasi penerbit sebelum menyimpan.'),
+        ]))),
       if (scanning) ...[
         const SizedBox(height: 10), const LinearProgressIndicator(),
         Text(tr(context,'Dekatkan satu kartu ke area NFC ponsel.','Hold one card near the phone NFC reader.')),
       ],
-      if (fingerprint != null) Text(tr(context,'Tag dikenali. Simpan untuk menautkan. Saldo tidak dibaca otomatis.','Tag identified. Save to link it. Balance is not read automatically.')),
-      if (fingerprint != null && !scanning) TextButton(onPressed: busy ? null : () => setState(() => fingerprint = null), child: const Text('Lepas tag')),
+      if (fingerprint != null && reading == null) Text(tr(context,'Tag dikenali. Ini bukan hasil pembacaan saldo.','Tag identified. This is not a balance reading.')),
+      if (fingerprint != null && !scanning) TextButton(onPressed: busy ? null : () => setState(() { fingerprint = null; reading = null; }), child: const Text('Lepas tag')),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
     ]))),
     actions: [ShadButton.outline(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Batal')),

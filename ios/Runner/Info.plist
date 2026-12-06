@@ -24,8 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
+	<array><string>0000000000000001</string></array>
 	<key>NFCReaderUsageDescription</key>
-	<string>MoneyFlow uses NFC to identify a card you choose to link. / MoneyFlow menggunakan NFC untuk mengenali kartu yang Anda pilih.</string>
+	<string>MoneyFlow reads compatible e-money card identifiers and balances. / MoneyFlow membaca identitas dan saldo kartu uang elektronik yang kompatibel.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

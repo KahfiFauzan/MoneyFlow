@@ -20,12 +20,12 @@ class NfcIntro extends StatelessWidget {
         Text(tr(context,'NFC & kartu e-money','NFC & e-money cards'),
           style: const TextStyle(color: Color(0xFFF1F5FF), fontSize: 23, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
-        Text(tr(context,'Tautkan kartu fisik ke catatan MoneyFlow.','Link a physical card to your MoneyFlow records.'),
+        Text(tr(context,'Cek saldo kartu yang kompatibel atau tautkan kartu ke catatanmu.','Read supported balances or link physical cards to your records.'),
           style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 13, height: 1.45)),
         const SizedBox(height: 16),
         ShadButton(expands: true, height: 45, onPressed: onScan,
           leading: const FlowGlyph(FlowGlyphKind.nfc, color: Color(0xFF142B50), size: 22),
-          child: Text(tr(context,'Pindai kartu NFC','Scan NFC card'))),
+          child: Text(tr(context,'Cek saldo NFC','Check NFC balance'))),
         if (onScan == null) Padding(padding: const EdgeInsets.only(top: 10),
           child: Text(preview
             ? tr(context,'Preview Chrome · membutuhkan HP fisik','Chrome preview · physical phone required')
@@ -44,7 +44,7 @@ class NfcIntro extends StatelessWidget {
           (Icons.contactless_outlined, tr(context,'Tempelkan kartu','Hold the card nearby'),
             tr(context,'Tempelkan satu kartu yang kompatibel dan tunggu tag dikenali.','Hold one compatible card near the reader and wait for identification.')),
           (Icons.credit_card, tr(context,'Konfirmasi catatan','Confirm the record'),
-            tr(context,'Pilih penerbit, beri nama, dan masukkan saldo manual jika diketahui.','Select the issuer, name the card, and enter its balance manually if known.')),
+            tr(context,'Periksa saldo yang terbaca, lalu simpan bila sesuai. Kartu lain dapat dicatat manual.','Review the balance before saving. Other cards may be recorded manually.')),
         ]) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(width: 40, height: 40, decoration: BoxDecoration(
@@ -64,7 +64,7 @@ class NfcIntro extends StatelessWidget {
           child: Text(tr(context,'Tambah kartu manual','Add card manually'))),
       ])),
       const SizedBox(height: 12),
-      Text(tr(context,'NFC hanya membaca identitas tag yang kompatibel, bukan saldo chip. MoneyFlow tidak menulis kartu atau melakukan pembayaran.','NFC reads a compatible tag identifier only, not its chip balance. MoneyFlow never writes cards or makes payments.'),
+      Text(tr(context,'Pembacaan saldo eksperimental: Mandiri e-money yang kompatibel. Belum semua generasi kartu didukung. NFC hanya membaca, tidak mengisi ulang atau mengubah saldo kartu.','Experimental balance reading: compatible Mandiri e-money cards. Not all generations are supported. Read-only, no top-ups or card changes.'),
         style: TextStyle(color: colors.mutedForeground, fontSize: 12, height: 1.45)),
       const SizedBox(height: 16),
     ]);

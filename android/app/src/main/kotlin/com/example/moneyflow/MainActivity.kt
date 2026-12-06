@@ -1,6 +1,9 @@
 package com.example.moneyflow
 
 import android.nfc.NfcAdapter
+import android.nfc.Tag
+import android.nfc.tech.IsoDep
+import java.util.concurrent.atomic.AtomicBoolean
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
@@ -27,7 +30,12 @@ class MainActivity : FlutterActivity() {
                             else -> "available"
                         })
                     }
-                    "scan" -> scan(result)
+                    "scan" -> scan(result, false)
+                    "readBalance" -> {
+                        if (call.argument<String>("issuer") != "Mandiri e-money") {
+                            result.error("BALANCE_UNSUPPORTED", null, null)
+                        } else scan(result, true)
+                    }
                     "cancel" -> {
                         finishScan("CANCELLED", "Pemindaian dibatalkan.")
                         result.success(null)
@@ -37,7 +45,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun scan(result: MethodChannel.Result) {
+    private fun scan(result: MethodChannel.Result, readBalance: Boolean) {
         val adapter = NfcAdapter.getDefaultAdapter(this)
         if (adapter == null || !adapter.isEnabled) {
             result.error("UNAVAILABLE", "Aktifkan NFC atau gunakan perangkat yang mendukung NFC.", null)
@@ -49,17 +57,26 @@ class MainActivity : FlutterActivity() {
         }
         pending = result
         val token = ++generation
+        val claimed = AtomicBoolean(false)
         try {
             adapter.enableReaderMode(this, { tag ->
-                val id = tag.id
-                handler.post {
-                    if (token != generation || pending == null) return@post
-                    if (id != null && id.isNotEmpty()) {
-                        val fingerprint = MessageDigest.getInstance("SHA-256")
-                            .digest(id).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                        finishScan(value = fingerprint)
-                    } else {
-                        finishScan("UNKNOWN_TAG", "Tag tidak memiliki identitas yang dapat dibaca.")
+                if (claimed.compareAndSet(false, true)) {
+                    val id = tag.id
+                    val fingerprint = if (id != null && id.isNotEmpty()) MessageDigest.getInstance("SHA-256")
+                        .digest(id).joinToString("") { "%02x".format(it.toInt() and 0xff) } else null
+                    // Reader callback runs off the UI thread.
+                    val balance = if (readBalance && fingerprint != null) readMandiriBalance(tag) else null
+                    handler.post {
+                        if (token != generation || pending == null) return@post
+                        if (fingerprint == null) {
+                            finishScan("UNKNOWN_TAG", "Tag tidak memiliki identitas yang dapat dibaca.")
+                        } else if (!readBalance) {
+                            finishScan(value = fingerprint)
+                        } else if (balance != null) {
+                            finishScan(value = mapOf("fingerprint" to fingerprint, "issuer" to "Mandiri e-money", "balance" to balance))
+                        } else {
+                            finishScan("BALANCE_UNSUPPORTED", "Saldo kartu tidak dapat dibaca.")
+                        }
                     }
                 }
             }, NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
@@ -71,7 +88,31 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun finishScan(code: String? = null, message: String? = null, value: String? = null) {
+    // Experimental older Mandiri purse layout. Read-only SELECT and balance
+    // inquiry from public examples; never authenticate, write, or retry rejection.
+    private fun readMandiriBalance(tag: Tag): Int? {
+        val card = IsoDep.get(tag) ?: return null
+        fun success(bytes: ByteArray): Boolean = bytes.size >= 2 &&
+            (bytes[bytes.size - 2].toInt() and 255) == 0x90 &&
+            (bytes.last().toInt() and 255) == 0
+        return try {
+            card.connect()
+            card.timeout = 1500
+            val selected = card.transceive(byteArrayOf(0, 0xA4.toByte(), 4, 0, 8, 0, 0, 0, 0, 0, 0, 0, 1))
+            if (!success(selected)) return null
+            val reply = card.transceive(byteArrayOf(0, 0xB5.toByte(), 0, 0, 10))
+            if (!success(reply) || reply.size != 12) return null
+            var amount = 0L
+            for (i in 0..3) amount += (reply[i].toLong() and 255L) shl (8 * i)
+            if (amount in 0L..2000000L) amount.toInt() else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { card.close() } catch (_: Exception) {}
+        }
+    }
+
+    private fun finishScan(code: String? = null, message: String? = null, value: Any? = null) {
         val result = pending ?: return
         pending = null
         generation++
