@@ -104,10 +104,13 @@ class _PreviewShellState extends State<PreviewShell> {
   Future<void> saveSubscription(Subscription row) async {
     row.validate();
     setState(() {
-      if(row.id.isEmpty) subscriptions.add(row.copyWith(id:'demo-${++sequence}'));
-      else {
-        final i=subscriptions.indexWhere((s)=>s.id==row.id);
-        if(i>=0)subscriptions[i]=row;
+      if (row.id.isEmpty) {
+        subscriptions.add(row.copyWith(id: 'demo-${++sequence}'));
+      } else {
+        final i = subscriptions.indexWhere((s) => s.id == row.id);
+        if (i >= 0) {
+          subscriptions[i] = row;
+        }
       }
     });
   }
