@@ -8,6 +8,7 @@ import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
 import '../features/dashboard/presentation/balance_overview.dart';
 import '../features/dashboard/presentation/balance_trend.dart';
+import '../features/dashboard/presentation/budget_progress.dart';
 import '../features/dashboard/presentation/home_actions.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
@@ -34,6 +35,7 @@ class _PreviewShellState extends State<PreviewShell> {
   int page = 2;
   int sequence = 0;
   int demoSession = 0;
+  int? demoBudget = 2500000;
   bool hidden = false;
   late List<Wallet> wallets = sampleWallets();
   late List<FinanceEntry> entries = sampleEntries();
@@ -172,6 +174,11 @@ class _PreviewShellState extends State<PreviewShell> {
         HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4)),
         const SizedBox(height:20),
         if(!hidden)...[
+          BudgetProgress(spent:summary.monthExpense,budget:demoBudget,
+            onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
+              if (mounted) setState(()=>demoBudget=amount==0?null:amount);
+            })),
+          const SizedBox(height:18),const Divider(height:1),const SizedBox(height:18),
           BalanceTrend(summary:summary,onAnalytics:()=>select(3)),
           const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
           TransactionList(entries:summary.sorted.take(5).toList(),onEdit:(entry)=>record(entry:entry)),
@@ -186,7 +193,7 @@ class _PreviewShellState extends State<PreviewShell> {
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
-      AssistantPage(key: ValueKey(demoSession), summary: summary, budget: 2500000,
+      AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,
         wallets: wallets, subscriptions: subscriptions, previewMode: true),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
@@ -203,7 +210,7 @@ class _PreviewShellState extends State<PreviewShell> {
           IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
-            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();demoSession++;
+            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();demoBudget=2500000;demoSession++;
           })),
         ])),
         Expanded(child:IndexedStack(index:page,children:views)),

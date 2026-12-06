@@ -31,3 +31,6 @@ Tap Asisten in the toolbar or Jelajah. Try Arus kas bulan ini, Saldo per dompet,
 
 ## Rendering regression
 The chat suggestion and Explore action buttons use ShadButton leading/trailing slots and expands within bounded-width columns. Do not put an unconstrained Row with Expanded inside a ShadButton child. Long authentication labels use a bounded child. In debug mode, an initial layout failure can cascade into mouse_tracker assertions and null-size errors. Capture the first exception rather than modifying Flutter SDK assertions. Use flutter analyze, flutter test and a fresh browser run to verify the fix.
+
+## Quick recording and budget
+Production and local preview now share QuickEntryPage. Tap Catat (+), use the numeric keypad (including +, −, ×, ÷), select wallet/category, and save. The last categories come from matching recorded entries, not static suggestions. Title is optional; the selected category becomes the title when empty. Date and transfer destination are preserved. The preview stores transactions only in memory; no Firebase initialization. On Beranda the editable example budget uses the same BudgetProgress and editor as production. The assistant reads the changed demo budget. Full app/workspace isolation and notification/receipt/voice entry remain separate future work.

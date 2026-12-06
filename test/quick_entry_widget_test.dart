@@ -1,0 +1,43 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:moneyflow/core/app_theme.dart';
+import 'package:moneyflow/features/finance/domain/finance_entry.dart';
+import 'package:moneyflow/features/finance/domain/quick_entry.dart';
+import 'package:moneyflow/features/finance/presentation/quick_entry_page.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+void main() {
+  testWidgets('shared quick entry calculates and saves the selected wallet and date', (tester) async {
+    tester.view.physicalSize = const Size(320,720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final date = DateTime(2026,12,6);
+    TransactionDraft? saved;
+    await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:Builder(builder:(context)=>Center(child:ShadButton(
+        onPressed:()=>openQuickEntry(context,wallets:['BCA','GoPay'],initialWallet:'GoPay',
+          initialDate:date, recent:[FinanceEntry(id:'a',title:'Kopi',amount:-10000,
+            wallet:'GoPay',category:'Makanan',date:date)],onSave:(draft) async {saved=draft;}),
+        child:const Text('Buka catat')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buka catat'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(),isNull);
+    for(final digit in ['2','5','0','0','0','+','5','0','0','0']){
+      final key=find.byKey(ValueKey('amount-$digit'));
+      await tester.ensureVisible(key);
+      await tester.tap(key);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Rp 30.000'),findsOneWidget);
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pumpAndSettle();
+    expect(saved?.amount,30000);
+    expect(saved?.wallet,'GoPay');
+    expect(saved?.category,'Makanan');
+    expect(saved?.date,date);
+    expect(saved?.signedAmount,-30000);
+    expect(tester.takeException(),isNull);
+  });
+}

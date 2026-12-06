@@ -1,4 +1,4 @@
-import 'dart:ui' show FontFeature;
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
@@ -76,14 +76,14 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
         final last = expression.split(RegExp(r'[+−×÷]')).last;
         if (expression.length < 64 && last.length < 12) {
           if (last == '0') {
-            expression = expression.substring(0, expression.length - 1) + key;
+            expression = '${expression.substring(0, expression.length - 1)}$key';
           } else {
             expression += key;
           }
         }
       } else if (expression.isNotEmpty && expression.length < 64) {
         if (RegExp(r'[+−×÷]$').hasMatch(expression)) {
-          expression = expression.substring(0, expression.length - 1) + key;
+          expression = '${expression.substring(0, expression.length - 1)}$key';
         } else {
           expression += key;
         }
@@ -111,7 +111,10 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
         title: mode == EntryMode.transfer ? 'Transfer ke $target' : title,
         category: mode == EntryMode.transfer ? 'Transfer' : category,
         wallet: wallet, target: target, date: date, id: widget.entry?.id));
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        setState(() => busy = false);
+        Navigator.pop(context);
+      }
     } catch (_) {
       if (mounted) setState(() {
         busy = false;
@@ -161,9 +164,9 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 for (final choice in modes) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: choice == mode
                     ? ShadButton(expands: true, height: 40, padding: EdgeInsets.zero,
-                        enabled: !busy, onPressed: () => changeMode(choice), child: Text(choice.label))
+                        enabled: !busy, onPressed: () => changeMode(choice), child: FittedBox(fit: BoxFit.scaleDown, child: Text(choice.label)))
                     : ShadButton.outline(expands: true, height: 40, padding: EdgeInsets.zero,
-                        enabled: !busy, onPressed: () => changeMode(choice), child: Text(choice.label)))),
+                        enabled: !busy, onPressed: () => changeMode(choice), child: FittedBox(fit: BoxFit.scaleDown, child: Text(choice.label))))),
               ]),
               const SizedBox(height: 18),
               Text('Nominal', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
@@ -172,11 +175,11 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 child: Text(amount == null ? expression.isEmpty ? 'Rp 0' : 'Rp —' : idr(amount),
                   key: const ValueKey('quick-entry-amount'),
                   style: TextStyle(color: colors.foreground, fontSize: 38, fontWeight: FontWeight.w600,
-                    letterSpacing: -.9, fontFeatures: const [FontFeature.tabularFigures()])))),
+                    letterSpacing: -.9, fontFeatures: const [ui.FontFeature.tabularFigures()])))),
               if (hasOperators) Padding(padding: const EdgeInsets.only(top: 4),
                 child: Text(expression, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: colors.mutedForeground,
-                    fontFeatures: const [FontFeature.tabularFigures()]))),
+                    fontFeatures: const [ui.FontFeature.tabularFigures()]))),
               const SizedBox(height: 12),
               if (!isTransfer && recent.isNotEmpty) ...[
                 Text('Kategori terakhir', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
@@ -186,11 +189,13 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                     if (item == category)
                       ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                         enabled: !busy, onPressed: () => setState(() => category = item),
-                        child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis))
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
+                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis)))
                     else
                       ShadButton.outline(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                         enabled: !busy, onPressed: () => setState(() => category = item),
-                        child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
+                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis))),
                 ]),
                 const SizedBox(height: 10),
               ],

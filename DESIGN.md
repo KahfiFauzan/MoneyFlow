@@ -150,8 +150,8 @@ Apply changes in small feature slices, not another unverified full rewrite.
 | Priority | Scope | Current distinction |
 | --- | --- | --- |
 | P0 | Fix rendering, auth and APK build regressions; protect existing data | Recent fixes exist in development; results must be verified before release. |
-| P1 | Shared quick-entry UI, numeric keypad/calculator, recent categories, dense rows, tabular amounts | Ledger exists; keypad/calculator and recent-category UX require implementation. |
-| P2 | Refine wallet deck, activity sheet, calendar, recurring bills, chatbot and budget visualizations | Development implementations exist; require visual and behavioral validation. |
+| P1 | Shared quick-entry UI, numeric keypad/calculator, recent categories, dense rows, tabular amounts | Shared quick-entry page, restricted calculator, and recent categories implemented in development; verify CI and device behavior. |
+| P2 | Refine wallet deck, activity sheet, calendar, recurring bills, chatbot and budget visualizations | Development implementations exist; budget uses a shared real-data progress view. Visual and behavioral validation still required. |
 | P3 | Savings goals, allocation budgets, daily allowance, privacy across destinations | Additional data models and controls required. |
 | P4 | Scoped workspaces and business approvals, app lock, receipt/voice input, notification actions | Future work; security and permission design precede UI. |
 
