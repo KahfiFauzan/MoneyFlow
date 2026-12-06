@@ -10,7 +10,7 @@ class WalletActivityPanel extends StatelessWidget {
   const WalletActivityPanel({super.key, required this.controller,
     required this.title, required this.rows, required this.hidden,
     required this.actions, required this.onExpand, required this.monthIncome, required this.monthExpense, this.onDetail,
-    this.onEdit, this.onDelete, this.extra});
+    this.onEdit, this.onDelete, this.extra,this.embedded=false,this.showFlow=false});
 
   final ScrollController controller;
   final String title;
@@ -22,18 +22,12 @@ class WalletActivityPanel extends StatelessWidget {
   final VoidCallback? onDetail;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
+  final bool embedded,showFlow;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
-    return Material(
-      color: colors.card,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
+    final content=<Widget>[
           if (onExpand != null) Center(child: Semantics(
             label: 'Perluas atau perkecil panel aktivitas',
             button: true,
@@ -47,7 +41,7 @@ class WalletActivityPanel extends StatelessWidget {
               )),
             ),
           )),
-          if (onExpand == null) const SizedBox(height: 18),
+          if (onExpand == null && !embedded) const SizedBox(height: 18),
           Row(children: [
             Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.45))),
@@ -60,7 +54,7 @@ class WalletActivityPanel extends StatelessWidget {
             Row(children: actions),
             const SizedBox(height: 12),
           ],
-          if (!hidden && actions.isNotEmpty) ...[
+          if (!hidden && (actions.isNotEmpty || showFlow)) ...[
             DecoratedBox(decoration: BoxDecoration(color: colors.muted.withValues(alpha: .42),
               border: Border.all(color: colors.border),
               borderRadius: BorderRadius.circular(12)), child: Padding(padding: const EdgeInsets.all(12),
@@ -82,9 +76,7 @@ class WalletActivityPanel extends StatelessWidget {
           if (hidden)
             const Padding(padding: EdgeInsets.symmetric(vertical: 24),
               child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
-          else AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-            child: KeyedSubtree(key: ValueKey('$title-$hidden'),
+          else KeyedSubtree(key: ValueKey('$title-$hidden'),
               child: rows.isEmpty
                   ? Padding(padding: const EdgeInsets.symmetric(vertical: 28),
                       child: Column(children: [
@@ -94,13 +86,14 @@ class WalletActivityPanel extends StatelessWidget {
                           style: TextStyle(color: colors.mutedForeground)),
                       ]))
                   : TransactionList(entries: rows.take(8).toList(), onEdit: onEdit, onDelete: onDelete)),
-          ),
           if (!hidden && extra != null) ...[
             const SizedBox(height: 18), const Divider(), const SizedBox(height: 12), extra!,
           ],
-        ],
-      ),
-    );
+        ];
+    if(embedded)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:content);
+    return Material(color:colors.card,clipBehavior:Clip.antiAlias,
+      borderRadius:const BorderRadius.vertical(top:Radius.circular(24)),
+      child:ListView(controller:controller,padding:const EdgeInsets.fromLTRB(16,0,16,24),children:content));
   }
 }
 

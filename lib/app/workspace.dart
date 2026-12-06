@@ -5,7 +5,6 @@ import '../core/formatters.dart';
 import '../shared/layout.dart';
 import '../shared/brand_lockup.dart';
 import '../shared/app_identity.dart';
-import '../shared/fintech_surface.dart';
 import '../shared/desktop_navigation.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/finance/data/finance_repository.dart';
@@ -190,15 +189,12 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: selected == 2 && !wide ? NavyAtmosphere.base : null,
-        foregroundColor: selected == 2 && !wide ? const Color(0xFFF5F8FF) : null,
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
           : selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
         if (selected != 4)
           ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 10),
-            foregroundColor: selected == 2 && !wide ? const Color(0xFFF5F8FF) : null,
             onPressed: () => setState(() => selected = 4),
             leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
             child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),

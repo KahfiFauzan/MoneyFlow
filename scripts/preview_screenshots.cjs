@@ -38,7 +38,8 @@ async function main() {
         });
         const params = new URLSearchParams({theme});
         if (gallery) params.set('gallery',gallery);
-        if (screen) params.set('page',screen);
+        params.set('page',screen || 'wallets');
+        params.set('guide','off');
         if (desktop) params.set('layout','desktop');
         await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});

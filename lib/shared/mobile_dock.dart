@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'fintech_surface.dart';
 import 'moneyflow_language.dart';
 
 class MobileDock extends StatelessWidget {
@@ -13,13 +12,13 @@ class MobileDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors=ShadTheme.of(context).colorScheme;
     return SafeArea(top: false, child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: NavyAtmosphere(radius: 25, child: FrostedSurface(
-          radius: 25, navy: true,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+        child: DecoratedBox(decoration:BoxDecoration(color:colors.card,border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(18)),child:Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           child: Row(children: [
               _DockItem(tr(context,'Beranda','Home'), Icons.home_outlined, selected == 0, () => onSelect(0)),
               _DockItem(tr(context,'Dompet','Wallets'), Icons.account_balance_wallet_outlined, selected == 2, () => onSelect(2)),
@@ -29,7 +28,7 @@ class MobileDock extends StatelessWidget {
               const SizedBox(width: 5),
               SizedBox(width: 64, child: Tooltip(message: 'Catat transaksi',
                 child: ShadButton(height: 52, expands: true, padding: EdgeInsets.zero,
-                  backgroundColor: const Color(0xFF9AC8FF), foregroundColor: const Color(0xFF101C30),
+                  backgroundColor: colors.primary, foregroundColor: colors.primaryForeground,
                   onPressed: onAdd, child: const Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.add_rounded, size: 24),
                     Text('Catat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
@@ -50,7 +49,8 @@ class _DockItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = selected ? const Color(0xFFF4F7FF) : const Color(0xFFB3C2D7);
+    final colors=ShadTheme.of(context).colorScheme;
+    final ink = selected ? colors.primary : colors.mutedForeground;
     return Expanded(child: Semantics(selected: selected, child: Tooltip(message: label,
       child: ShadButton.ghost(height: 56, expands: true, padding: EdgeInsets.zero,
         foregroundColor: ink,
@@ -63,7 +63,7 @@ class _DockItem extends StatelessWidget {
             style: TextStyle(fontSize: 10, color: ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
           const SizedBox(height: 3),
           Container(height: 2, width: 15, decoration: BoxDecoration(
-            color: selected ? const Color(0xFF9AC8FF) : Colors.transparent,
+            color: selected ? colors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(2))),
         ])),
     )));

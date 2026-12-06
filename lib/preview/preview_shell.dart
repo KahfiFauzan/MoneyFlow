@@ -6,7 +6,6 @@ import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
 import '../shared/app_identity.dart';
 import '../shared/brand_lockup.dart';
-import '../shared/fintech_surface.dart';
 import '../shared/desktop_navigation.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
@@ -284,23 +283,21 @@ class _PreviewShellState extends State<PreviewShell> {
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
       child:Column(children:[
-        ColoredBox(color:page==2 && !wide?NavyAtmosphere.base:ShadTheme.of(context).colorScheme.background,
+        ColoredBox(color:ShadTheme.of(context).colorScheme.background,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
-              color:page==2 && !wide?const Color(0xFFF5F8FF):null)),
-            Text('Kahfi · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2 && !wide?const Color(0xFFABBBD1):null)),
+            Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
+            Text('Demo · UI v4',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
-            foregroundColor:page==2 && !wide?const Color(0xFFF5F8FF):null,
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
             child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
-          IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
+          IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
           if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
-          IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
+          IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
           })),
         ]))),
