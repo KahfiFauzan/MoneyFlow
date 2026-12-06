@@ -14,6 +14,13 @@ void main() {
     await tester.tap(find.byTooltip('Dompet berikutnya'));
     await tester.pumpAndSettle();
     expect(find.text('Aktivitas Mandiri'), findsOneWidget);
+    final sheet = tester.widget<DraggableScrollableSheet>(find.byType(DraggableScrollableSheet));
+    final before = sheet.controller!.size;
+    await tester.tap(find.bySemanticsLabel('Perluas atau perkecil panel aktivitas'));
+    await tester.pumpAndSettle();
+    expect(sheet.controller!.size, greaterThan(before));
+    await tester.tap(find.bySemanticsLabel('Perluas atau perkecil panel aktivitas'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Sembunyikan nominal'));
     await tester.pumpAndSettle();
     expect(find.text('Nominal dan aktivitas disembunyikan.'), findsOneWidget);

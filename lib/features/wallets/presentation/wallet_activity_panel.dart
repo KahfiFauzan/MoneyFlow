@@ -56,20 +56,22 @@ class WalletActivityPanel extends StatelessWidget {
                 onPressed: onDetail, child: const Text('Lihat semua')),
           ]),
           const SizedBox(height: 6),
-          if (hidden)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
-          else if (rows.isEmpty)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Column(children: [
-                Icon(Icons.receipt_long_outlined, size: 30, color: colors.mutedForeground),
-                const SizedBox(height: 10),
-                Text('Belum ada aktivitas di dompet ini.', textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.mutedForeground)),
-              ]))
-          else
-            TransactionList(entries: rows.take(8).toList(),
-              onEdit: onEdit, onDelete: onDelete),
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+            child: KeyedSubtree(key: ValueKey('$title-$hidden'),
+              child: hidden
+                ? const Padding(padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
+                : rows.isEmpty
+                  ? Padding(padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Column(children: [
+                        Icon(Icons.receipt_long_outlined, size: 30, color: colors.mutedForeground),
+                        const SizedBox(height: 10),
+                        Text('Belum ada aktivitas di dompet ini.', textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.mutedForeground)),
+                      ]))
+                  : TransactionList(entries: rows.take(8).toList(), onEdit: onEdit, onDelete: onDelete)),
+          ),
           if (!hidden && extra != null) ...[
             const SizedBox(height: 18), const Divider(), const SizedBox(height: 12), extra!,
           ],

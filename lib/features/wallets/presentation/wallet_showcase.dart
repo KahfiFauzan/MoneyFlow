@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart' as services;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
@@ -52,15 +54,23 @@ class _WalletShowcaseState extends State<WalletShowcase> {
 
   void move(int step) {
     if (!cards.hasClients) return;
-    cards.animateToPage(index + step, duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      cards.jumpToPage(index + step);
+    } else {
+      cards.animateToPage(index + step, duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic);
+    }
   }
 
   void toggleSheet(double resting) {
     if (!sheet.isAttached) return;
     final target = sheet.size > resting + .12 ? resting : .98;
-    sheet.animateTo(target, duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      sheet.jumpTo(target);
+    } else {
+      sheet.animateTo(target, duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic);
+    }
   }
 
   @override
@@ -70,6 +80,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     final rows = chosen == null ? <FinanceEntry>[] : widget.summary.sorted
       .where((row) => row.wallet == chosen.name).toList();
     final colors = ShadTheme.of(context).colorScheme;
+    final motion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220);
 
     return LayoutBuilder(builder: (context, bounds) {
       final width = math.min(bounds.maxWidth, 540.0);
@@ -82,8 +93,14 @@ class _WalletShowcaseState extends State<WalletShowcase> {
 
       return ColoredBox(color: colors.background, child: Center(
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540),
-          child: Stack(children: [
-            Positioned.fill(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {
+              ui.PointerDeviceKind.touch, ui.PointerDeviceKind.mouse,
+              ui.PointerDeviceKind.stylus, ui.PointerDeviceKind.trackpad,
+            }),
+            child: Stack(children: [
+            Positioned.fill(child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(22, 8, 14, 0), child: Row(children: [
                 Expanded(child: Text('Total saldo tercatat', style: TextStyle(
                   color: colors.mutedForeground, fontSize: 13, fontWeight: FontWeight.w500))),
@@ -107,11 +124,16 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               else ...[
                 SizedBox(height: availableDeck, child: PageView.builder(
                   controller: cards, itemCount: wallets.length,
-                  onPageChanged: (value) => setState(() => index = value),
+                  onPageChanged: (value) {
+                    if (index != value) {
+                      services.HapticFeedback.selectionClick();
+                      setState(() => index = value);
+                    }
+                  },
                   itemBuilder: (context, i) {
                     final wallet = wallets[i];
                     return AnimatedScale(scale: index == i ? 1 : .94,
-                      duration: const Duration(milliseconds: 220),
+                      duration: motion,
                       curve: Curves.easeOutCubic,
                       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
                         child: Center(child: BankCardPreview(name: wallet.name,
@@ -124,7 +146,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                     onPressed: index == 0 ? null : () => move(-1),
                     icon: const Icon(Icons.chevron_left, size: 20)),
                   for (int i = 0; i < math.min(wallets.length, 8); i++)
-                    AnimatedContainer(duration: const Duration(milliseconds: 200),
+                    AnimatedContainer(duration: motion,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       width: i == index ? 15 : 5, height: 5,
                       decoration: BoxDecoration(
@@ -137,7 +159,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                     icon: const Icon(Icons.chevron_right, size: 20)),
                 ])),
               ],
-            ])),
+            ]))),
             DraggableScrollableSheet(
               controller: sheet, initialChildSize: resting, minChildSize: .24,
               maxChildSize: .98, snap: true,
@@ -157,7 +179,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 onDetail: chosen != null && !hidden ? () => widget.onDetail(chosen) : null,
                 onEdit: widget.onEdit, onDelete: widget.onDelete, extra: widget.extra),
             ),
-          ]),
+          ])),
         ),
       ));
     });

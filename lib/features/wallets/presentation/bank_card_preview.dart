@@ -32,7 +32,7 @@ class BankCardPreview extends StatelessWidget {
         child: ColoredBox(color: background, child: Stack(children: [
           Positioned.fill(child: CustomPaint(painter: CardArtwork(
             issuer: issuer, preset: preset?.id, ink: foreground.withValues(alpha: .14), light: light))),
-          Positioned.fill(child: LayoutBuilder(builder: (context, bounds) {
+          Positioned.fill(child: LayoutBuilder(builder: (context, _) {
             return Padding(padding: const EdgeInsets.all(14),
               child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft,
                 child: SizedBox(width: 290, height: 154,
