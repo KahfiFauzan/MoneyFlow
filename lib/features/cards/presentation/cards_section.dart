@@ -3,9 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/moneyflow_language.dart';
+import 'nfc_intro.dart';
 import '../data/card_repository.dart';
 import '../data/nfc_service.dart';
 import '../domain/emoney_card.dart';
+
+Future<void> openEmoneyCards(BuildContext context, CardRepository repository) =>
+  Navigator.of(context).push<void>(MaterialPageRoute(builder: (context) => Scaffold(
+    appBar: AppBar(title: Text(tr(context,'NFC & kartu e-money','NFC & e-money cards'))),
+    body: PageBody(children: [CardsSection(repository: repository)]),
+  )));
 
 class CardsSection extends StatefulWidget {
   const CardsSection({super.key, required this.repository});
@@ -15,8 +23,8 @@ class CardsSection extends StatefulWidget {
 }
 class _CardsSectionState extends State<CardsSection> {
   late final stream = widget.repository.watchCards();
-  Future<void> edit([EmoneyCard? card]) async {
-    await showDialog<void>(context: context, builder: (_) => _CardEditor(repository: widget.repository, card: card));
+  Future<void> edit([EmoneyCard? card, bool startScan = false]) async {
+    await showDialog<void>(context: context, builder: (_) => _CardEditor(repository: widget.repository, card: card, startScan: startScan));
   }
   Future<void> remove(EmoneyCard card) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
@@ -29,9 +37,10 @@ class _CardsSectionState extends State<CardsSection> {
   }
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    SectionTitle('Kartu e-money', action: ShadButton.outline(onPressed: () => edit(), child: const Text('Tambah kartu'))),
+    NfcIntro(onScan: const NfcService().supportedPlatform ? () => edit(null, true) : null, onAdd: () => edit()),
+    SectionTitle(tr(context,'Kartu tersimpan','Saved cards'), action: ShadButton.outline(onPressed: () => edit(), child: Text(tr(context,'Tambah','Add')))),
     const SizedBox(height: 8),
-    const Text('Saldo kartu dicatat terpisah agar tidak dihitung dua kali. NFC hanya mengenali tag; saldo diisi manual.'),
+    Text(tr(context,'Saldo kartu dicatat terpisah agar tidak dihitung dua kali.','Card balances are recorded separately to avoid double counting.')),
     const SizedBox(height: 12),
     StreamBuilder<List<EmoneyCard>>(stream: stream, builder: (context, snapshot) {
       if (snapshot.hasError) return const EmptyState('Data kartu gagal dimuat. Periksa koneksi dan izin Firestore.');
@@ -58,9 +67,10 @@ class _CardsSectionState extends State<CardsSection> {
   ]);
 }
 class _CardEditor extends StatefulWidget {
-  const _CardEditor({required this.repository, this.card});
+  const _CardEditor({required this.repository, this.card, this.startScan = false});
   final CardRepository repository;
   final EmoneyCard? card;
+  final bool startScan;
   @override
   State<_CardEditor> createState() => _CardEditorState();
 }
@@ -73,14 +83,35 @@ class _CardEditorState extends State<_CardEditor> {
   bool busy = false, scanning = false;
   String? error;
   @override
+  void initState() {
+    super.initState();
+    if (widget.startScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { scan(); } });
+    }
+  }
+  @override
   void dispose() { if (scanning) { nfc.cancel().catchError((Object _) {}); } name.dispose(); amount.dispose(); super.dispose(); }
   Future<void> scan() async {
+    if (scanning || busy) { return; }
+    final english = MoneyFlowLanguage.maybeOf(context)?.english ?? false;
     setState(() { scanning = true; error = null; });
     try {
-      final value = await nfc.scan();
+      final status = await nfc.availability();
+      if (!mounted || !scanning) { return; }
+      if (status != NfcAvailability.available) {
+        setState(() => error = status == NfcAvailability.disabled
+          ? tr(context,'Aktifkan NFC di pengaturan Android.','Enable NFC in Android settings.')
+          : tr(context,'NFC tidak tersedia pada perangkat ini.','NFC is unavailable on this device.'));
+        return;
+      }
+      final value = await nfc.scan(english: english);
       if (mounted) setState(() => fingerprint = value);
     } on PlatformException catch (e) {
-      if (mounted) setState(() => error = e.message ?? 'Pemindaian gagal.');
+      if (mounted && e.code != 'CANCELLED') {
+        setState(() => error = e.code == 'TIMEOUT'
+          ? tr(context,'Waktu pemindaian habis. Coba lagi.','Scan timed out. Try again.')
+          : tr(context,'Tag tidak dapat dibaca. Coba kartu yang kompatibel.','Could not read tag. Try a compatible card.'));
+      }
     } catch (_) {
       if (mounted) setState(() => error = 'NFC tidak tersedia.');
     } finally { if (mounted) setState(() => scanning = false); }
@@ -110,8 +141,11 @@ class _CardEditorState extends State<_CardEditor> {
       if (nfc.supportedPlatform) ShadButton.outline(onPressed: busy ? null : scanning ? () => nfc.cancel() : scan,
         child: Text(scanning ? 'Batalkan pemindaian' : fingerprint != null ? 'Pindai ulang tag NFC' : 'Pindai tag NFC'))
       else const Text('NFC belum didukung pada platform ini. Gunakan pencatatan manual.'),
-      if (scanning) const Text('Tempelkan kartu ke belakang ponsel.'),
-      if (fingerprint != null) const Text('Tag terhubung. Saldo tidak dibaca dari kartu.'),
+      if (scanning) ...[
+        const SizedBox(height: 10), const LinearProgressIndicator(),
+        Text(tr(context,'Dekatkan satu kartu ke area NFC ponsel.','Hold one card near the phone NFC reader.')),
+      ],
+      if (fingerprint != null) Text(tr(context,'Tag dikenali. Simpan untuk menautkan. Saldo tidak dibaca otomatis.','Tag identified. Save to link it. Balance is not read automatically.')),
       if (fingerprint != null && !scanning) TextButton(onPressed: busy ? null : () => setState(() => fingerprint = null), child: const Text('Lepas tag')),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
     ]))),

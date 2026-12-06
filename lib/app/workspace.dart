@@ -175,6 +175,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
             ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
             ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
+            ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
             ExploreAction('Ubah nama', Icons.person_outline, editName),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
             ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -206,6 +207,7 @@ class _WorkspaceState extends State<Workspace> {
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
+        if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
           if (v == 'name') await editName();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);

@@ -30,6 +30,7 @@ import '../shared/getting_started.dart';
 import '../shared/moneyflow_language.dart';
 import '../shared/fintech_surface.dart';
 import '../shared/workspace_motion.dart';
+import '../features/cards/presentation/nfc_intro.dart';
 import '../features/financing/presentation/financing_editor.dart';
 
 class PreviewShell extends StatefulWidget {
@@ -245,7 +246,7 @@ class _PreviewShellState extends State<PreviewShell> {
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
-    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan'];
+    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan','Kartu NFC'];
     final views=[
       FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
@@ -270,6 +271,7 @@ class _PreviewShellState extends State<PreviewShell> {
         wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: demoAccountName, financing: financing),
       FinancingPage(plans:financing,onSave:saveFinancing,onPaid:paidFinancing,onRemove:removeFinancing,
         onRecurring:()=>select(4),onAssistant:()=>select(6),preview:true),
+      const PageBody(children: [NfcIntro(onScan: null, onAdd: null, preview: true)]),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
@@ -296,7 +298,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (wide) ...[
             DesktopNavigation(labels: titles, compact: MediaQuery.sizeOf(context).width < 1100, icons: const [Icons.home_outlined, Icons.receipt_long_outlined,
               Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.repeat_rounded,
-              Icons.calendar_month_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined], selected:page,onSelect:select),
+              Icons.calendar_month_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined, Icons.nfc], selected:page,onSelect:select),
             const VerticalDivider(width:1),
           ],
           Expanded(child:MotionPageStack(index:page,children:views)),
@@ -310,6 +312,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Panduan pengguna',Icons.help_outline,openGuide),
             ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context)),
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
+            ExploreAction('NFC & kartu e-money',Icons.nfc,()=>select(8)),
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),

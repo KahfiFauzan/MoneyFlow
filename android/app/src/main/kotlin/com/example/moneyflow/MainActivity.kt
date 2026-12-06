@@ -10,6 +10,7 @@ import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private var generation = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { finishScan("TIMEOUT", "Waktu pemindaian habis.") }
 
@@ -18,6 +19,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "moneyflow/nfc")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "status" -> {
+                        val adapter = NfcAdapter.getDefaultAdapter(this)
+                        result.success(when {
+                            adapter == null -> "unsupported"
+                            !adapter.isEnabled -> "disabled"
+                            else -> "available"
+                        })
+                    }
                     "scan" -> scan(result)
                     "cancel" -> {
                         finishScan("CANCELLED", "Pemindaian dibatalkan.")
@@ -39,15 +48,17 @@ class MainActivity : FlutterActivity() {
             return
         }
         pending = result
+        val token = ++generation
         try {
             adapter.enableReaderMode(this, { tag ->
                 val id = tag.id
                 handler.post {
-                    if (pending != null && id != null && id.isNotEmpty()) {
+                    if (token != generation || pending == null) return@post
+                    if (id != null && id.isNotEmpty()) {
                         val fingerprint = MessageDigest.getInstance("SHA-256")
                             .digest(id).joinToString("") { "%02x".format(it.toInt() and 0xff) }
                         finishScan(value = fingerprint)
-                    } else if (pending != null) {
+                    } else {
                         finishScan("UNKNOWN_TAG", "Tag tidak memiliki identitas yang dapat dibaca.")
                     }
                 }
@@ -63,6 +74,7 @@ class MainActivity : FlutterActivity() {
     private fun finishScan(code: String? = null, message: String? = null, value: String? = null) {
         val result = pending ?: return
         pending = null
+        generation++
         handler.removeCallbacks(timeout)
         try { NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this) } catch (_: Exception) {}
         if (code != null) result.error(code, message, null) else result.success(value)

@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>MoneyFlow uses NFC to identify a card you choose to link. / MoneyFlow menggunakan NFC untuk mengenali kartu yang Anda pilih.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

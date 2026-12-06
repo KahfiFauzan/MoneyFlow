@@ -37,7 +37,7 @@ class _PreviewAppState extends State<PreviewApp> {
       desktopPreview: Uri.base.queryParameters['layout']!='mobile',
       showGuideOnStart:Uri.base.queryParameters['guide']!='off' && Uri.base.queryParameters['page']==null && Uri.base.queryParameters['gallery']==null,
       initialPage: switch (Uri.base.queryParameters['page'] ?? (Uri.base.queryParameters['gallery']!=null?'wallets':null)) {
-        'wallets' || 'wallet' => 2, 'assistant' => 6, 'bills' => 7, 'calendar'=>5, _ => 0,
+        'wallets' || 'wallet' => 2, 'assistant' => 6, 'bills' => 7, 'calendar'=>5, 'nfc'=>8, _ => 0,
       }),
   ));
 }
