@@ -29,6 +29,8 @@ import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
 import '../features/financing/data/financing_notifications.dart';
 import '../shared/moneyflow_language.dart';
+import '../shared/fintech_surface.dart';
+import '../shared/workspace_motion.dart';
 import '../shared/getting_started.dart';
 import '../features/financing/presentation/financing_editor.dart';
 
@@ -127,7 +129,7 @@ class _WorkspaceState extends State<Workspace> {
       final summary = FinanceSummary(recentEntries);
       return StreamBuilder<List<FinancingPlan>>(stream: financingStream, builder: (context, billSnapshot) {
       final bills = billSnapshot.hasError ? null : billSnapshot.data;
-      final stack = IndexedStack(index: selected, children: [
+      final stack = MotionPageStack(index: selected, children: [
         DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
@@ -220,7 +222,7 @@ class _WorkspaceState extends State<Workspace> {
           const PopupMenuItem(value: 'logout', child: Text('Keluar')),
         ]),
       ]),
-      body: Column(children: [
+      body: GlassWorkspace(child: Column(children: [
         const Divider(height: 1),
         Expanded(child: Row(children: [
           if (wide) ...[
@@ -230,7 +232,7 @@ class _WorkspaceState extends State<Workspace> {
           ],
           Expanded(child: pages()),
         ])),
-      ]),
+      ])),
     );
   }
 }

@@ -5,6 +5,8 @@ import '../../../shared/layout.dart';
 import '../domain/financing_plan.dart';
 import 'financing_editor.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/fintech_surface.dart';
+import '../../../shared/workspace_motion.dart';
 
 class FinancingPage extends StatefulWidget {
   const FinancingPage({super.key, required this.plans, required this.onSave,
@@ -63,7 +65,7 @@ class _FinancingPageState extends State<FinancingPage> {
       _Filter.active => !p.complete, _Filter.overdue => p.overdue(now),
       _Filter.complete => p.complete, _Filter.all => true,
     }).toList();
-    final summary = DecoratedBox(decoration:BoxDecoration(color:const Color(0xFF172A49),borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFF30496E))),child:Padding(padding:const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final summary = GlassHero(radius: 18, padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr(context,'Sisa angsuran tercatat','Outstanding payments'), style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
@@ -77,7 +79,7 @@ class _FinancingPageState extends State<FinancingPage> {
         Text(idr(due), style: const TextStyle(fontSize: 22,color: Color(0xFFF5F7FC),fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         Text('${active.length} aktif · $overdue terlambat', style: const TextStyle(color: Color(0xFFB9C8DC),fontSize: 12)),
-      ])));
+      ]));
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       summary,
       const SizedBox(height: 12),
@@ -184,7 +186,9 @@ class _PlanTile extends StatelessWidget {
         style:const TextStyle(fontSize:23,fontWeight:FontWeight.w600)),
       if(next != null) Text('Jatuh tempo ${dateLabel(next.due)}',style:TextStyle(fontSize:12,color:accent)),
       const SizedBox(height:12),
-      LinearProgressIndicator(value:plan.paid / plan.months,backgroundColor:colors.muted,color:colors.primary),
+      TweenAnimationBuilder<double>(tween:Tween(begin:0.0,end:plan.paid/plan.months),
+        duration:motionDuration(context,350),curve:Curves.easeOutCubic,
+        builder:(context,value,_)=>LinearProgressIndicator(value:value,backgroundColor:colors.muted,color:colors.primary)),
       const SizedBox(height:6),
       Row(children:[
         Expanded(child:Text('${plan.paid}/${plan.months} angsuran',style:TextStyle(fontSize:12,color:colors.mutedForeground))),

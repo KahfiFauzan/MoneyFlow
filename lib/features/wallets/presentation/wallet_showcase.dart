@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
@@ -147,7 +148,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           LayoutBuilder(builder:(context,c){
             final preview=InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
-              borderRadius:BorderRadius.circular(16),child:card(active));
+              borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active)));
             final money=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(tr(context,'Saldo tersedia (catatan)','Recorded balance'),
                 style:TextStyle(color:colors.mutedForeground,fontSize:11)),

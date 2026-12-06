@@ -28,6 +28,8 @@ import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
 import '../shared/getting_started.dart';
 import '../shared/moneyflow_language.dart';
+import '../shared/fintech_surface.dart';
+import '../shared/workspace_motion.dart';
 import '../features/financing/presentation/financing_editor.dart';
 
 class PreviewShell extends StatefulWidget {
@@ -271,13 +273,13 @@ class _PreviewShellState extends State<PreviewShell> {
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
-      child:Column(children:[
-        ColoredBox(color:ShadTheme.of(context).colorScheme.background,
-          child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
+      child:GlassWorkspace(child:Column(children:[
+        FrostedSurface(radius:0,tintOpacity:.74,
+          padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · UI v5',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · Glass & motion',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
@@ -297,7 +299,7 @@ class _PreviewShellState extends State<PreviewShell> {
               Icons.calendar_month_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined], selected:page,onSelect:select),
             const VerticalDivider(width:1),
           ],
-          Expanded(child:IndexedStack(index:page,children:views)),
+          Expanded(child:MotionPageStack(index:page,children:views)),
         ])),
         if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,billsIndex:7,onSelect:select,onAdd:()=>record(),
           onExplore:()=>openExploreSheet(context,[
@@ -314,7 +316,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
           ])),
-      ]),
+      ])),
     ))));
   }
 }

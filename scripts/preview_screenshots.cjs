@@ -44,7 +44,7 @@ async function main() {
         await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
         await page.evaluate(()=>document.fonts.ready);
-        if (gallery) await page.waitForTimeout(650); // settle the editor route transition
+        await page.waitForTimeout(850); // settle bounded entry, chart and editor transitions
         await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+(gallery?'-'+gallery:screen?'-'+screen:'')+'.png')});
         await page.close();
         if (failures.length) throw Error(failures.join('\n'));

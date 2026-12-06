@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
+import '../../../shared/fintech_surface.dart';
+import '../../../shared/workspace_motion.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -143,9 +145,7 @@ class _BalanceHero extends StatelessWidget {
     const ink=Color(0xFFF2F6FF),muted=Color(0xFFB8C7E4);
     final scheme=ShadTheme.of(context).colorScheme;
     final amount=hidden?'••••••':idr(summary.balance);
-    final balance=Material(color:const Color(0xFF23395D),shape:RoundedRectangleBorder(
-      borderRadius:BorderRadius.circular(15),side:const BorderSide(color:Color(0xFF455C86))),
-      child:Padding(padding:const EdgeInsets.fromLTRB(15,10,15,14),child:Column(
+    final balance=GlassHero(radius: 18, padding:const EdgeInsets.fromLTRB(15,10,15,14),child:Column(
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:Text(tr(context,'Total saldo tercatat','Recorded balance'),style:const TextStyle(color:muted,fontSize:12))),
@@ -170,7 +170,7 @@ class _BalanceHero extends StatelessWidget {
             Flexible(child:Text(hidden?'••••••':idr(summary.net),textAlign:TextAlign.end,
               style:const TextStyle(color:ink,fontWeight:FontWeight.w600,fontSize:13))),
           ]),
-        ])));
+        ]));
     if(!wide){
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         balance,
@@ -314,7 +314,9 @@ class _SpendingBreakdown extends StatelessWidget {
       if(total<=0)Padding(padding:const EdgeInsets.symmetric(vertical:15),child:Text(tr(context,'Belum ada pengeluaran bulan ini.','No spending recorded this month.'),style:TextStyle(color:colors.mutedForeground,fontSize:13)))
       else Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
         SizedBox(width:106,height:106,child:Stack(alignment:Alignment.center,children:[
-          Positioned.fill(child:RepaintBoundary(child:CustomPaint(painter:_DonutPainter(categories.map((e)=>e.value/total).toList(),palette)))),
+          Positioned.fill(child:RepaintBoundary(child:TweenAnimationBuilder<double>(
+            tween:Tween(begin:0.0,end:1.0),duration:motionDuration(context,650),curve:Curves.easeOutCubic,
+            builder:(context,value,_)=>CustomPaint(painter:_DonutPainter(categories.map((e)=>e.value/total).toList(),palette,value))))),
           SizedBox(width:72,child:Column(mainAxisSize:MainAxisSize.min,children:[
             Text(tr(context,'Total','Total'),style:TextStyle(color:colors.mutedForeground,fontSize:10)),
             FittedBox(fit:BoxFit.scaleDown,child:Text(idr(total),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700))),
@@ -334,20 +336,21 @@ class _SpendingBreakdown extends StatelessWidget {
   }
 }
 class _DonutPainter extends CustomPainter {
-  const _DonutPainter(this.fractions,this.colors);
+  const _DonutPainter(this.fractions,this.colors,this.progress);
   final List<double> fractions;
   final List<Color> colors;
+  final double progress;
   @override void paint(Canvas canvas,Size size){
     final radius=math.min(size.width,size.height)/2-8;
     if(radius<=0){return;}
     final rect=Rect.fromCircle(center:size.center(Offset.zero),radius:radius);
     var start=-math.pi/2;
     for(var i=0;i<fractions.length;i++){
-      final angle=fractions[i]*2*math.pi;
+      final angle=fractions[i]*2*math.pi*progress;
       canvas.drawArc(rect,start,angle,false,Paint()..color=colors[i]..style=PaintingStyle.stroke..strokeWidth=13);
       start+=angle;
     }
   }
-  @override bool shouldRepaint(covariant _DonutPainter old)=>old.fractions.length!=fractions.length||
+  @override bool shouldRepaint(covariant _DonutPainter old)=>old.progress!=progress||old.fractions.length!=fractions.length||
     List.generate(fractions.length,(i)=>i).any((i)=>i>=old.fractions.length||old.fractions[i]!=fractions[i]);
 }

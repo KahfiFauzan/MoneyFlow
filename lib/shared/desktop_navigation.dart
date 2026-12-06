@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_identity.dart';
 import 'brand_lockup.dart';
+import 'fintech_surface.dart';
+import 'workspace_motion.dart';
+import 'moneyflow_language.dart';
 
 class DesktopNavigation extends StatelessWidget {
   const DesktopNavigation({super.key, required this.labels, required this.icons,
@@ -15,12 +18,12 @@ class DesktopNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
-    return SizedBox(width: compact ? 76 : 214, child: ColoredBox(color: colors.card,
+    return SizedBox(width: compact ? 76 : 214, child: FrostedSurface(radius: 0, tintOpacity: .74,
       child: ListView(padding: const EdgeInsets.fromLTRB(14, 22, 14, 20), children: [
         if (compact) const Padding(padding: EdgeInsets.only(bottom:24),child:Center(child:MoneyFlowMark(size:34)))
         else const Padding(padding: EdgeInsets.only(left: 4, bottom: 28), child: BrandLockup()),
         if (!compact) Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          child: Text('PENCATATAN', style: TextStyle(fontSize: 10, letterSpacing: 1.2,
+          child: Text(tr(context,'PENCATATAN','WORKSPACE'), style: TextStyle(fontSize: 10, letterSpacing: 1.2,
             fontWeight: FontWeight.w600, color: colors.mutedForeground))),
         for (var i = 0; i < labels.length; i++)
           Padding(padding: const EdgeInsets.only(bottom: 4),
@@ -30,11 +33,13 @@ class DesktopNavigation extends StatelessWidget {
                 child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => onSelect(i),
                   child: Padding(padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 12),
                     child: Row(children: [
-                      Container(width: 3, height: 21, decoration: BoxDecoration(
+                      AnimatedContainer(duration: motionDuration(context, 180), curve: Curves.easeOutCubic,
+                        width: 3, height: selected == i ? 24 : 12, decoration: BoxDecoration(
                         color: selected == i ? colors.primary : Colors.transparent,
                         borderRadius: BorderRadius.circular(2))),
                       SizedBox(width: compact ? 5 : 9),
-                      Icon(icons[i], size: 20, color: selected == i ? colors.primary : colors.mutedForeground),
+                      AnimatedScale(scale: selected == i ? 1.08 : 1.0, duration: motionDuration(context, 180),
+                        child: Icon(icons[i], size: 20, color: selected == i ? colors.primary : colors.mutedForeground)),
                       if (!compact) ...[const SizedBox(width: 10),
                       Expanded(child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: selected == i ? colors.primary : colors.foreground,
