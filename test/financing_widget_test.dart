@@ -39,6 +39,10 @@ void main() {
     await tester.tap(find.text('Sudah dibayar'));
     await tester.pumpAndSettle();
     expect(row.complete,isTrue);
+    expect(find.text('Pembayaran dicatat.'),findsOneWidget);
+    // Let the real confirmation toast expire before interacting with the filter.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
     final completedFilter=find.text('Lunas');
     await tester.ensureVisible(completedFilter);
     await tester.pumpAndSettle();

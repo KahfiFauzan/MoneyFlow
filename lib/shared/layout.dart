@@ -40,5 +40,5 @@ class Surface extends StatelessWidget {
   Widget build(BuildContext context) => ShadCard(padding: const EdgeInsets.all(16), child: child);
 }
 void notify(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  ShadToaster.of(context).show(ShadToast(title: Text(message)));
 }
