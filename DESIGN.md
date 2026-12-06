@@ -16,7 +16,7 @@ MoneyFlow is a fast, reliable personal finance ledger for Indonesia. The experie
 | Element | Required |
 | --- | --- |
 | Hierarchy | One dominant number or task per screen. Use whitespace and typography instead of repeated card grids. |
-| Surfaces | Flat, functional, thin 1 logical-pixel borders or separators; no thick shadows, glassmorphism, glowing outlines, or decorative gradients. |
+| Surfaces | Flat, functional, thin 1 logical-pixel borders or separators; no thick shadows, glowing outlines, or arbitrary decorative gradients; limited frosted surfaces as defined in the identity revision below. |
 | Color | Navy accent, neutral backgrounds, semantic inflow/outflow and status colors. Color cannot be the only status indicator. |
 | Typography | Native text scaling, short labels, sentence case, consistent Indonesian interface. No motivational marketing copy or decorative eyebrow labels. |
 | Numbers | Tabular figures (`FontFeature.tabularFigures()` where supported), right-aligned comparable amounts, clear signs, Indonesian rupiah formatting. Use fitting/wrapping without shrinking to unreadable sizes. |
@@ -34,14 +34,14 @@ Use the current development palette as the starting point. Centralize tokens in 
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| Canvas | #F5F6F8 | #101C30 |
-| Surface | #FFFFFF | #17263D |
-| Primary text | #1C2736 | #E8EEF8 |
-| Secondary text | #59687D | #ABB9CE |
-| Primary action | #203C65 | #93C5FD |
-| Border | #DCE3ED | #354863 |
-| Muted surface | #ECEFF3 | #21334E |
-| Inflow | #2453A6 | #93C5FD |
+| Canvas | #F4F7FB | #0F172A |
+| Surface | #FFFFFF | #162238 |
+| Primary text | #172437 | #F0F5FC |
+| Secondary text | #53657D | #A9B9D0 |
+| Primary action | #245DC0 | #9AC8FF |
+| Border | #D7E1EE | #35465F |
+| Muted surface | #EAF0F7 | #202E45 |
+| Inflow | #2459B8 | #9AC8FF |
 | Outflow | #B43A3A | #F0A0A0 |
 
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32. Typical horizontal page inset 16–20 on mobile.
@@ -173,3 +173,9 @@ The owner rejected the pale, isolated single-card screen in the actual Chrome sc
 
 ## Provider gallery and cloud mode refinement
 Wallet creation opens a full-screen, searchable visual catalog. Select a wallet type and a provider-specific card illustration; show the selected card live at the top. Bank, e-wallet, e-money, cash and custom types all support saved cardPreset/cardStyle. Keep legacy wallet names and types unchanged when restyling, since ledger documents reference the name. The old generic grey cash design is replaced by an illustrated cash wallet. Existing wallets without a preset infer a matching provider where available, otherwise use their type-specific fallback; no migration or reset required. Card designs are original illustrations identified by provider/product names, not official issuer artwork or payment instruments. In Asisten, remove the modal opt-in. Present the short sharing disclosure inline before an explicit Cloud AI activation button, with local mode as default and health/error states retained. Preview stays offline; authenticated production is required for cloud inference.
+
+## Identity and restrained glass revision
+
+The project owner requested a deeper navy/blue palette, soft blur, the short demo account name Kahfi, and a visible creator credit. Use **Created by Kahfi Fauzan** in the sign-in screen, Beranda footer, Jelajah and the About screen. The About screen also states that MoneyFlow is a ledger, not a bank or payment service. Account greetings and the physical card's display label use the current authenticated profile name, never the creator name by default. Preview alone uses Kahfi. No account name is added to AI request payloads or persisted as card credentials. Keep the wallet identity and ledger unchanged.
+
+Visual exception: use the reusable NavyAtmosphere and FrostedSurface only in the wallet backdrop, dock, balance overview and selected assistant surfaces. Use a clipped BackdropFilter at sigma 16 with readable tinted surfaces and a high-contrast solid fallback. Do not blur the entire page, transaction rows, or financial values. No animated glow or continuous blur animation. The wallet backdrop may use one restrained navy gradient and soft blue lighting; other content remains flat. Provider-specific colors and material finishes remain intact. Prefer shared widgets and actual Chrome renders. Check Home, Dompet, Asisten, About, login and card editor on narrow screens and both themes before release.

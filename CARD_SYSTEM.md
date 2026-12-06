@@ -196,3 +196,6 @@ Workflow web yang sudah ada menghasilkan screenshot layar Dompet. Perluas pengam
 - Carousel mempertahankan rasio, memberi tap pada kartu tetangga, membuka detail kartu aktif, dan mencoba mempertahankan pilihan berdasarkan ID saat daftar berubah. Mode privasi tetap memblokir detail yang mengandung nominal.
 - Preview lokal dapat langsung membuka editor preset melalui query `?gallery=bca-xpresi`, `?gallery=bsi`, atau ID preset lainnya. Workflow Chrome mengambil screenshot halaman dompet dan 11 preset prioritas dari editor asli.
 - Pengujian kontras dan layout kartu ditambahkan. Status lulus, kualitas screenshot, kinerja pada HP dan penerimaan pemilik tetap perlu diverifikasi. Seluruh ID katalog tetap sama; tidak ada migrasi penyimpanan.
+
+### Account display label
+When an account display name is available, physical-bank card faces may show the user's own display name in uppercase. The wallet alias remains the ledger key and is still visible in the selected balance and detail. Gallery thumbnails remain provider-only; digital and cash faces keep their wallet labels. The isolated demo uses Kahfi. Never imply the displayed name is an authenticated cardholder name or a bank-issued credential. No new database field or issuer information is needed.

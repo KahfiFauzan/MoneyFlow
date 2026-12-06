@@ -27,16 +27,17 @@ import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
 
 class PreviewShell extends StatefulWidget {
-  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset});
+  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset, this.initialPage = 2});
   final bool dark;
   final CardPreset? initialPreset;
+  final int initialPage;
   final VoidCallback onTheme;
   @override
   State<PreviewShell> createState() => _PreviewShellState();
 }
 
 class _PreviewShellState extends State<PreviewShell> {
-  int page = 2;
+  late int page = widget.initialPage;
   int sequence = 0;
   int demoSession = 0;
   int? demoBudget = 2500000;

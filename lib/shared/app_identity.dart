@@ -38,7 +38,7 @@ class AccountGreeting extends StatelessWidget {
         const SizedBox(width: 12),
         Semantics(label: 'Akun $name', child: CircleAvatar(radius: 21,
           backgroundColor: colors.accent, foregroundColor: colors.accentForeground,
-          child: Text(name.characters.first.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)))),
+          child: Text(String.fromCharCode(name.runes.first).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)))),
       ],
     ]);
   }

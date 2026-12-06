@@ -19,7 +19,10 @@ async function main() {
     for (const gallery of ['bca-xpresi','mandiri-gold','bni','bri-britama','bsi','bri-tokopedia','shopeepay','gopay','dana','ovo','cash']) {
       cases.push({width:390,height:844,theme:'light',gallery});
     }
-    for (const {width,height,theme,gallery} of cases) {
+    for (const theme of ['light','dark']) {
+      for (const screen of ['home','assistant']) cases.push({width:390,height:844,theme,screen});
+    }
+    for (const {width,height,theme,gallery,screen} of cases) {
         const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
         const failures = [];
         page.on('pageerror',error=>failures.push(error.message));
@@ -29,11 +32,12 @@ async function main() {
         });
         const params = new URLSearchParams({theme});
         if (gallery) params.set('gallery',gallery);
+        if (screen) params.set('page',screen);
         await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
         await page.evaluate(()=>document.fonts.ready);
         if (gallery) await page.waitForTimeout(650); // settle the editor route transition
-        await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+(gallery?'-'+gallery:'')+'.png')});
+        await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+(gallery?'-'+gallery:screen?'-'+screen:'')+'.png')});
         await page.close();
         if (failures.length) throw Error(failures.join('\n'));
     }

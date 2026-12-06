@@ -47,3 +47,7 @@ Run `flutter run -d chrome -t lib/preview_main.dart --web-port=8082`. To open th
 
 ## Build regression fixes
 The first card system build failed because Dart parsed a compact ternary followed by a leading decimal point as the null-aware operator. Explicit numeric literals and spaced ternaries fix that syntax error. The 320 px transaction entry overflow was in the ShadButton internal row while secondary actions were visible. Use bounded, wrapping secondary action rows with the shadcn palette; keep the existing ShadButton keypad and primary save action. Test each calculator key and the optional title action before saving. Do not suppress rendering assertions or skip failing tests.
+
+## Identity and glass review
+
+Preview uses the demo display name Kahfi. From Beranda or Jelajah, see the creator credit; choose Tentang MoneyFlow to open the shared About page. Visit `http://localhost:8082/?page=home&theme=dark` or `?page=assistant&theme=dark` for direct visual review. CI now includes four additional Home/Assistant screenshots across light and dark mode. No real accounts are used by preview.
