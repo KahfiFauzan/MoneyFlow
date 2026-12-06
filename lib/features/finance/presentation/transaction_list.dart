@@ -4,60 +4,82 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
 import '../domain/finance_entry.dart';
+import '../domain/transaction_filters.dart';
+import 'transaction_detail.dart';
 
 class TransactionList extends StatelessWidget {
-  const TransactionList({super.key, required this.entries, this.onEdit, this.onDelete});
+  const TransactionList({super.key, required this.entries, this.onEdit, this.onDelete, this.groupByDate = false});
   final List<FinanceEntry> entries;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
+  final bool groupByDate;
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty) return const EmptyState('Belum ada transaksi.');
-    return Column(children: [
-      for (final entry in entries) ...[
-        ListTile(contentPadding: EdgeInsets.zero,
-          leading: Icon(entry.isTransfer ? Icons.swap_horiz : entry.isIncome ? Icons.arrow_downward : Icons.arrow_upward, size: 20),
-          title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(entry.wallet + ' · ' + entry.category + '\n' + dateLabel(entry.date)),
-          isThreeLine: true,
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(idr(entry.amount), style: TextStyle(fontWeight: FontWeight.w600,
-              color: entry.isTransfer ? null : entry.isIncome ? AppTheme.incomeColor(context) : AppTheme.expenseColor(context))),
-            if (onDelete != null) PopupMenuButton<String>(onSelected: (v) {
-              if (v == 'edit') onEdit?.call(entry); else onDelete?.call(entry);
-            }, itemBuilder: (_) => [
-              if (!entry.isTransfer && onEdit != null) const PopupMenuItem(value: 'edit', child: Text('Ubah')),
-              const PopupMenuItem(value: 'delete', child: Text('Hapus')),
-            ]),
+    if (entries.isEmpty) return const EmptyState('Tidak ada transaksi pada pilihan ini.');
+    Widget row(FinanceEntry entry) => _TransactionRow(entry: entry, onTap: () =>
+      openTransactionDetail(context, entry, onEdit: onEdit, onDelete: onDelete));
+    if (!groupByDate) return Column(children: [
+      for (final entry in entries) ...[row(entry), const Divider(height: 1)],
+    ]);
+    final groups = groupEntriesByDay(entries);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final group in groups.entries) ...[
+        Padding(padding: const EdgeInsets.fromLTRB(0, 20, 0, 6),
+          child: Row(children: [
+            Expanded(child: Text(dateLabel(group.key), style: Theme.of(context).textTheme.labelLarge)),
+            Text(group.value.length.toString() + ' transaksi',
+              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ])),
-        const Divider(height: 1),
-      ]
+        for (final entry in group.value) ...[row(entry), const Divider(height: 1)],
+      ],
     ]);
   }
 }
-class TransactionsPage extends StatefulWidget {
-  const TransactionsPage({super.key, required this.entries, required this.onAdd, required this.onEdit, required this.onDelete});
-  final List<FinanceEntry> entries;
-  final VoidCallback onAdd;
-  final ValueChanged<FinanceEntry> onEdit, onDelete;
-  @override
-  State<TransactionsPage> createState() => _TransactionsPageState();
-}
-class _TransactionsPageState extends State<TransactionsPage> {
-  String search = '', filter = 'Semua';
+
+class _TransactionRow extends StatelessWidget {
+  const _TransactionRow({required this.entry, required this.onTap});
+  final FinanceEntry entry;
+  final VoidCallback onTap;
+  IconData get icon {
+    if (entry.isTransfer) return Icons.swap_horiz_rounded;
+    if (entry.isIncome) return Icons.south_west_rounded;
+    return switch (entry.category) {
+      'Makanan' => Icons.restaurant_outlined,
+      'Transportasi' => Icons.directions_car_outlined,
+      'Belanja' => Icons.shopping_bag_outlined,
+      'Tagihan' => Icons.receipt_long_outlined,
+      'Hiburan' => Icons.movie_outlined,
+      'Kesehatan' => Icons.medical_services_outlined,
+      _ => Icons.north_east_rounded,
+    };
+  }
   @override
   Widget build(BuildContext context) {
-    final rows = widget.entries.where((e) =>
-      (e.title + ' ' + e.wallet + ' ' + e.category).toLowerCase().contains(search.toLowerCase()) &&
-      (filter == 'Semua' || filter == 'Masuk' && e.isIncome || filter == 'Keluar' && e.isExpense || filter == 'Transfer' && e.isTransfer)).toList();
-    return PageBody(children: [
-      SectionTitle('Transaksi', action: ShadButton(onPressed: widget.onAdd, child: const Text('Tambah'))),
-      const SizedBox(height: 16), ShadInput(placeholder: const Text('Cari transaksi'), onChanged: (s) => setState(() => search = s)),
-      const SizedBox(height: 12),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<String>(
-        segments: ['Semua','Masuk','Keluar','Transfer'].map((e) => ButtonSegment(value: e, label: Text(e))).toList(),
-        selected: {filter}, onSelectionChanged: (s) => setState(() => filter = s.first))),
-      const SizedBox(height: 16),
-      TransactionList(entries: rows, onEdit: widget.onEdit, onDelete: widget.onDelete),
-    ]);
+    final scheme = ShadTheme.of(context).colorScheme;
+    final amountColor = entry.isTransfer ? scheme.foreground :
+      entry.isIncome ? AppTheme.incomeColor(context) : AppTheme.expenseColor(context);
+    return Semantics(button: true, child: InkWell(onTap: onTap,
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 13), child: Row(children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(
+          color: scheme.muted, borderRadius: BorderRadius.circular(9)),
+          child: Icon(icon, size: 19, color: scheme.foreground)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+          const SizedBox(height: 4),
+          Text(entry.wallet + ' · ' + entry.category, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: scheme.mutedForeground)),
+        ])),
+        const SizedBox(width: 8),
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+            child: Text((entry.isIncome ? '+' : '') + idr(entry.amount),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor))),
+          const SizedBox(height: 4),
+          Text(entry.date.day.toString() + ' ' + monthLabel(entry.date),
+            style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
+        ])),
+      ])),
+    ));
   }
 }

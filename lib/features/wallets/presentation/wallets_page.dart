@@ -7,6 +7,7 @@ import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
+import 'wallet_detail.dart';
 
 Future<void> addWalletDialog(BuildContext context, FinanceRepository repository, {Wallet? existing}) async {
   await showDialog<void>(context: context, builder: (_) => _WalletEditor(repository: repository, existing: existing));
@@ -97,8 +98,11 @@ class WalletsPage extends StatelessWidget {
         for (final wallet in wallets.where((w)=>w.type=='Bank')) Padding(
           padding: const EdgeInsets.only(right: 12),
           child: SizedBox(width: 285, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            BankCardPreview(name: wallet.name, style: wallet.cardStyle ?? 'Blue',
-              preset: CardCatalog.byId(wallet.cardPreset), balance: summary.walletBalance(wallet.name)),
+            InkWell(onTap: () => openWalletDetail(context, wallet, summary,
+                onStyle: onStyle == null ? null : () => onStyle!(wallet)),
+              borderRadius: BorderRadius.circular(12),
+              child: BankCardPreview(name: wallet.name, style: wallet.cardStyle ?? 'Blue',
+                preset: CardCatalog.byId(wallet.cardPreset), balance: summary.walletBalance(wallet.name))),
             Align(alignment: Alignment.centerRight, child: ShadButton.ghost(
               onPressed: onStyle == null ? null : () => onStyle!(wallet), child: const Text('Ubah desain'))),
           ])),
@@ -110,7 +114,8 @@ class WalletsPage extends StatelessWidget {
     for (final w in wallets) ...[
       ListTile(contentPadding: EdgeInsets.zero, leading: Icon(w.type == 'Bank' ? Icons.account_balance_outlined : Icons.account_balance_wallet_outlined),
         title: Text(w.name), subtitle: Text(w.type), trailing: Text(idr(summary.walletBalance(w.name)), style: const TextStyle(fontWeight: FontWeight.w600)),
-        onTap: w.type == 'Bank' && onStyle != null ? () => onStyle!(w) : null),
+        onTap: () => openWalletDetail(context, w, summary,
+          onStyle: w.type == 'Bank' && onStyle != null ? () => onStyle!(w) : null)),
       const Divider(height: 1),
     ],
     const SizedBox(height: 32), cards,

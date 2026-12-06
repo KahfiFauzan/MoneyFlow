@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
@@ -121,14 +122,21 @@ class _AssistantPageState extends State<AssistantPage> {
           for (final message in messages) ...[
             _Question(text: message.question),
             const SizedBox(height: 6),
-            Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(message.source, style: Theme.of(context).textTheme.labelSmall),
-              const SizedBox(height: 8), SelectableText(message.answer),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(message.source, style: Theme.of(context).textTheme.labelSmall)),
+                IconButton(tooltip: 'Salin jawaban', icon: const Icon(Icons.copy_outlined, size: 18),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: message.answer));
+                    if (context.mounted) notify(context, 'Jawaban disalin.');
+                  }),
+              ]),
+              const SizedBox(height: 4), SelectableText(message.answer, style: const TextStyle(height: 1.55)),
               if (message.facts != null) ...[
-                const Divider(height: 24),
-                const Text('Data perhitungan aplikasi', style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(message.facts!, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                ExpansionTile(tilePadding: EdgeInsets.zero, childrenPadding: const EdgeInsets.only(bottom: 12),
+                  title: const Text('Data perhitungan aplikasi',style:TextStyle(fontSize:12,fontWeight:FontWeight.w600)),
+                  children: [Align(alignment:Alignment.centerLeft,child:Text(message.facts!,style:Theme.of(context).textTheme.bodySmall))]),
               ],
             ])),
             const SizedBox(height: 16),

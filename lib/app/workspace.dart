@@ -9,7 +9,8 @@ import '../features/finance/data/finance_repository.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
 import '../features/finance/presentation/transaction_editor.dart';
-import '../features/finance/presentation/transaction_list.dart';
+import '../features/finance/presentation/transactions_page.dart';
+import 'mobile_navigation.dart';
 import '../features/wallets/domain/wallet.dart';
 import '../features/wallets/presentation/wallets_page.dart';
 import '../features/cards/data/card_repository.dart';
@@ -79,8 +80,9 @@ class _WorkspaceState extends State<Workspace> {
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
       final summary = FinanceSummary(entrySnapshot.data!);
       return IndexedStack(index: selected, children: [
-        DashboardPage(summary: summary, repository: repository, onAdd: () => addEntry(values),
+        DashboardPage(summary: summary, wallets: values, repository: repository, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
+          onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
@@ -122,8 +124,8 @@ class _WorkspaceState extends State<Workspace> {
           Expanded(child: pages()),
         ])),
       ]),
-      bottomNavigationBar: wide ? null : NavigationBar(selectedIndex: selected, onDestinationSelected: (i) => setState(() => selected = i),
-        destinations: List.generate(labels.length, (i) => NavigationDestination(icon: Icon(icons[i]), label: labels[i]))),
+      bottomNavigationBar: wide ? null : MobileNavigation(selected: selected,
+        onSelect: (i) => setState(() => selected = i), labels: labels, icons: icons),
     );
   }
 }

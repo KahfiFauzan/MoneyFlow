@@ -46,3 +46,12 @@ A personal finance ledger, not a bank or an enterprise dashboard. Use a compact 
 - Verify amount formatting, long labels, real transaction records and icon rendering.
 - Regenerate launcher icon assets after brand changes: flutter pub get, dart run flutter_launcher_icons.
 - Review platform build, widget tests and real device screenshots before release.
+
+## Native product refinement
+- Replace repeated web-style tiles with one focused action flow, a lean mobile tab bar, and full-screen mobile transaction entry with a persistent save action.
+- Transactions: date groups, kind/period/wallet filters, per-selection totals, and tap-to-open details. Keep transfer pairs atomic.
+- Ringkasan: interactive 7/30/90-day recorded-balance line, wallet shortcuts, and real ledger-only amounts. The trend ends today; total recorded balance may include future-dated records.
+- Analitik: select 3/6/12 months and tap bars to inspect the selected month, then tap a category to see its entries.
+- Card templates: different restrained, original geometric patterns for Mandiri and BCA-inspired cards; never copy issuer security elements or imply real payment functionality. Open wallet history from the card or list.
+- Assistant: conversational answer surface with copy action and collapsible calculation evidence. No decorative AI avatar.
+- Verify screen sizes and actual device behavior before claiming design completion. Do not call a code-only review a visual test.

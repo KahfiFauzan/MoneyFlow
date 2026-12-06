@@ -7,14 +7,17 @@ import '../../finance/domain/finance_summary.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/presentation/transaction_list.dart';
 import 'balance_overview.dart';
+import 'balance_trend.dart';
+import '../../wallets/domain/wallet.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
-    required this.onAdd, required this.onTransactions, required this.onWallets,
+    required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics,
     this.onTransfer});
   final FinanceSummary summary;
   final FinanceRepository repository;
-  final VoidCallback onAdd, onTransactions, onWallets;
+  final List<Wallet> wallets;
+  final VoidCallback onAdd, onTransactions, onWallets, onAnalytics;
   final VoidCallback? onTransfer;
   @override
   Widget build(BuildContext context) => PageBody(children: [
@@ -30,6 +33,18 @@ class DashboardPage extends StatelessWidget {
       ShadButton.ghost(onPressed: onWallets, child: const Text('Dompet')),
     ]),
     const SizedBox(height: 26),
+    BalanceTrend(summary: summary, onAnalytics: onAnalytics),
+    const SizedBox(height: 22), const Divider(height: 1), const SizedBox(height: 18),
+    SectionTitle('Dompet saya', action: ShadButton.ghost(onPressed: onWallets, child: const Text('Lihat semua'))),
+    if (wallets.isEmpty) const EmptyState('Tambahkan dompet untuk mencatat saldo.'),
+    for (final w in wallets.take(3)) ...[
+      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(w.type == 'Bank' ? Icons.account_balance_outlined : Icons.account_balance_wallet_outlined, size: 21),
+        title: Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(w.type), trailing: Text(idr(summary.walletBalance(w.name)), style: const TextStyle(fontWeight: FontWeight.w600)),
+        onTap: onWallets),
+      const Divider(height: 1),
+    ],
+    const SizedBox(height: 22),
     _Budget(summary: summary, repository: repository),
     const SizedBox(height: 28),
     SectionTitle('Transaksi terbaru', action: ShadButton.ghost(
