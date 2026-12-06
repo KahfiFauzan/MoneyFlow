@@ -34,4 +34,35 @@ void main() {
     expect(saved?.name, 'GoPay');
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Maybank search selects yellow design and saves the actual preset', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Wallet? saved;
+    await tester.pumpWidget(ShadApp(theme: AppTheme.light, materialThemeBuilder: AppTheme.material,
+      home: Scaffold(body: Builder(builder: (context) => Center(child: ShadButton(
+        onPressed: () => openWalletEditor(context, onSave: (wallet) async { saved = wallet; }),
+        child: const Text('Buka editor')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buka editor'));
+    await tester.pumpAndSettle();
+    final search = find.text('Cari bank atau provider');
+    await tester.scrollUntilVisible(search, 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'Maybank');
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('preset-maybank'));
+    await tester.scrollUntilVisible(card, 100, scrollable: find.byType(Scrollable).first);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('maybank-Yellow')), findsOneWidget);
+    await tester.tap(find.text('Simpan dompet'));
+    await tester.pumpAndSettle();
+    expect(saved?.name, 'Maybank');
+    expect(saved?.cardPreset, 'maybank');
+    expect(saved?.cardStyle, 'Yellow');
+    expect(tester.takeException(), isNull);
+  });
+
 }

@@ -155,7 +155,7 @@ class CardArtwork extends CustomPainter {
         box(canvas,const Rect.fromLTWH(256,94,90,16),8,const Color(0xFFC0E7F7),alpha:.55);
       case 'maybank':
         // Original black-and-yellow folded bands; not the issuer's logo.
-        final dark = const Color(0xFF242729);
+        const dark = Color(0xFF242729);
         fill(canvas, Path()..moveTo(271,0)..lineTo(334,0)..lineTo(334,202)
           ..lineTo(213,202)..quadraticBezierTo(267,116,271,0)..close(), dark, .94);
         fill(canvas, Path()..moveTo(250,0)..lineTo(264,0)

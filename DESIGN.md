@@ -190,3 +190,6 @@ The assistant uses the same ledger mark rather than a 3D robot, and provides a l
 
 ### Assistant mode discoverability
 Expose Lokal and Cloudflare AI as persistent labeled choices in every assistant screen. Preview explicitly explains why cloud needs login and performs no network call. In the authenticated app, the cloud choice performs a health check after the inline disclosure, and the user can return to local mode. Show actual errors instead of silently hiding the option or claiming successful inference. Exact wallet/subscription facts and savings scenarios may still be local; include a general financial-literacy prompt to test cloud routing.
+
+### Wallet refinement
+Use one compact frosted rail below the card deck for the selected balance and previous/next/search controls. The account picker displays miniature card artwork instead of generic swatches. Place color choices above the gallery in a single horizontal row and use a focused navy preview display. Keep actual ledger amounts and a clear activity hierarchy; Maybank's yellow is an issuer-specific card accent, not a new global theme. No fake payment controls or changes to saved ledger data.

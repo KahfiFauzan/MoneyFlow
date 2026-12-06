@@ -13,6 +13,8 @@ void main() {
     expect(CardCatalog.resolve('E-wallet','ShopeePay',null).id,'shopeepay');
     expect(CardCatalog.resolve('Bank','BNI',null).id,'bni');
     expect(CardCatalog.resolve('Bank','Superbank',null).id,'superbank');
+    expect(CardCatalog.resolve('Bank','Maybank',null).id,'maybank');
+    expect(CardCatalog.byId('maybank')!.finish,'Yellow');
     expect(CardCatalog.resolve('E-wallet','OVO',null).id,'ovo');
     expect(CardCatalog.resolveStyle(CardCatalog.byId('superbank')!, 'superbank', 'Purple'), 'Purple');
     expect(CardCatalog.resolve('Tunai','Tunai',null).id,'cash');

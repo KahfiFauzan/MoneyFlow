@@ -32,11 +32,11 @@ void main() {
     expect(find.text('Nominal dan aktivitas disembunyikan.'), findsOneWidget);
     await tester.tap(find.byTooltip('Pilih dompet'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'OVO');
+    await tester.enterText(find.byType(EditableText), 'Maybank');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('pick-wallet-ovo')));
+    await tester.tap(find.byKey(const ValueKey('pick-wallet-maybank')));
     await tester.pumpAndSettle();
-    expect(find.text('Aktivitas OVO'), findsOneWidget);
+    expect(find.text('Aktivitas Maybank'), findsOneWidget);
     expect(find.text('Nominal dan aktivitas disembunyikan.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

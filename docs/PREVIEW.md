@@ -57,3 +57,6 @@ The demo includes OVO and Superbank. Tap Daftar dompet below the carousel, searc
 
 ## Assistant mode selection
 Both Lokal and Cloudflare AI are now visible in preview. Cloudflare selection in the isolated demo explains that an authenticated app is required and never sends a request. For real cloud inference run `flutter run -d chrome -t lib/main.dart --web-port=8083`, sign in, select Cloudflare AI, and ask the suggested general financial-literacy question. The selected state means the health check succeeded, not that live inference is guaranteed. Some exact ledger questions and simulations intentionally remain local.
+
+### Maybank preview
+Open `http://localhost:8082/?gallery=maybank` to see the yellow-black design in the actual editor. The demo wallet picker includes Maybank; use Daftar below the carousel to search by provider. Test saving a Maybank preset, changing finishes and selecting existing wallets without exposing hidden amounts. The Chrome capture script includes Maybank.

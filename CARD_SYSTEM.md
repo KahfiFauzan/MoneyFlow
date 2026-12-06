@@ -202,3 +202,6 @@ When an account display name is available, physical-bank card faces may show the
 
 ### Pemilih dompet dan provider
 Daftar dompet aktif dapat dicari berdasarkan nama, jenis dan provider, lalu membuka kartu yang sesuai tanpa menambah akun atau mengubah saldo. Superbank dan OVO muncul di data demo, bukan dibuat otomatis di akun produksi. Katalog dan pemilih dompet berbeda: katalog menambah/desain kartu, pemilih hanya memilih dompet yang sudah tersimpan.
+
+### Maybank and editor refinement
+Add `maybank` (Bank, Yellow) with a #F2C742 base and original charcoal folded bands, without official bank artwork. Keep all earlier IDs and finishes. The catalog now has 46 presets and 17 finishes. The demo includes Maybank; production creates it only on explicit save. The wallet carousel uses one frosted balance/selection rail, and its picker uses the same card renderer for thumbnails. Keep the selected preview on a navy display surface, put the horizontally scrollable color finishes before the searchable gallery, and retain compact activity spacing. Add Maybank to visual and persistence tests. The imagery remains illustrative, not connected to Maybank services.
