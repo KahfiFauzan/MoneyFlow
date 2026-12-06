@@ -2,7 +2,7 @@ name: MoneyFlow iOS Build Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, moneyflow-material-migration]
   pull_request:
     branches: [main]
   workflow_dispatch:

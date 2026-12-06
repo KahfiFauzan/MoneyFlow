@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
@@ -30,7 +30,7 @@ class _BalanceTrendState extends State<BalanceTrend> {
           style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:10),
             minimumSize:const Size(34,36),foregroundColor:d==days?scheme.primary:scheme.mutedForeground,
             backgroundColor:d==days?scheme.accent:Colors.transparent),
-          onPressed:()=>setState((){days=d;cursor=null;}),child:Text(d.toString()+'H')),
+          onPressed:()=>setState((){days=d;cursor=null;}),child:Text('${d}H')),
       ]),
       if(!hasData) const EmptyState('Grafik akan muncul setelah ada catatan transaksi.')
       else ...[
@@ -42,7 +42,7 @@ class _BalanceTrendState extends State<BalanceTrend> {
             if (c.maxWidth <= 12) return;
             setState(()=>cursor=((x-6)/(c.maxWidth-12)*(points.length-1)).round().clamp(0,points.length-1).toInt());
           }
-          return Semantics(label:'Grafik saldo tercatat hingga hari ini, periode '+days.toString()+' hari',
+          return Semantics(label:'Grafik saldo tercatat hingga hari ini, periode $days hari',
             child:GestureDetector(onTapDown:(d)=>select(d.localPosition.dx),
               onHorizontalDragUpdate:(d)=>select(d.localPosition.dx),
               child:SizedBox(height:105,width:double.infinity,
@@ -51,7 +51,7 @@ class _BalanceTrendState extends State<BalanceTrend> {
         }),
         const SizedBox(height:6),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-          Text(points.first.day.day.toString()+' '+monthLabel(points.first.day),style:TextStyle(fontSize:11,color:scheme.mutedForeground)),
+          Text('${points.first.day.day} ${monthLabel(points.first.day)}',style:TextStyle(fontSize:11,color:scheme.mutedForeground)),
           Text('Hari ini',style:TextStyle(fontSize:11,color:scheme.mutedForeground)),
         ]),
       ],

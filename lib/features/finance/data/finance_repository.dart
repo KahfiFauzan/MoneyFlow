@@ -79,9 +79,9 @@ class FinanceRepository {
       'date': Timestamp.now(), 'createdAt': FieldValue.serverTimestamp(),
     };
     final batch = _user.firestore.batch();
-    batch.set(debit, {...common, 'title': 'Transfer ke ' + to,
+    batch.set(debit, {...common, 'title': 'Transfer ke $to',
       'wallet': from, 'amount': -amount, 'peerId': credit.id});
-    batch.set(credit, {...common, 'title': 'Transfer dari ' + from,
+    batch.set(credit, {...common, 'title': 'Transfer dari $from',
       'wallet': to, 'amount': amount, 'peerId': debit.id});
     await batch.commit();
   }

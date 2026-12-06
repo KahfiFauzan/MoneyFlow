@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -25,7 +25,7 @@ class BalanceOverview extends StatelessWidget {
       const SizedBox(height: 20),
       const Divider(height: 1),
       const SizedBox(height: 16),
-      Text(monthLabel(summary.now) + ' ' + summary.now.year.toString(),
+      Text('${monthLabel(summary.now)} ${summary.now.year}',
         style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
       const SizedBox(height: 12),
       Row(children: [

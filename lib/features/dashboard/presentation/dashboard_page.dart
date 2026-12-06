@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -94,10 +94,10 @@ class _BudgetState extends State<_Budget> {
       }, child: Text(budget == null ? 'Atur' : 'Ubah'))),
       if (budget == null) const Text('Tetapkan batas pengeluaran bulan ini.')
       else ...[
-        Text(idr(spent) + ' / ' + idr(budget)), const SizedBox(height: 10),
+        Text('${idr(spent)} / ${idr(budget)}'), const SizedBox(height: 10),
         LinearProgressIndicator(value: (spent / budget).clamp(0, 1).toDouble(),
           color: spent > budget ? AppTheme.expenseColor(context) : ShadTheme.of(context).colorScheme.primary),
-        const SizedBox(height: 8), Text(spent > budget ? 'Melebihi anggaran ' + idr(spent - budget) : 'Sisa anggaran ' + idr(budget - spent)),
+        const SizedBox(height: 8), Text(spent > budget ? 'Melebihi anggaran ${idr(spent - budget)}' : 'Sisa anggaran ${idr(budget - spent)}'),
       ]
     ]));
   });

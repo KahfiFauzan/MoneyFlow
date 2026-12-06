@@ -1,7 +1,7 @@
 # MoneyFlow — design system
 
 ## Direction
-A personal finance ledger, not a bank or an enterprise dashboard. Use a compact editorial layout, restrained financial colors, clear typography, and purposeful interaction. The Flutter app uses shadcn_ui 0.59.0 for components and Material for adaptive controls. Do not add React or Tailwind dependencies to the Flutter app.
+A personal finance ledger, not a bank or an enterprise dashboard. Use a compact editorial layout, restrained financial colors, clear typography, and purposeful interaction. The Flutter app uses shadcn_ui 0.61.2 with standalone material_ui for components and Material for adaptive controls. Do not add React or Tailwind dependencies to the Flutter app.
 
 ## References and what to take from them
 - [Radix UI](https://www.radix-ui.com/primitives), [Base UI](https://base-ui.com/), [React Aria](https://react-spectrum.adobe.com/react-aria/): accessible component behavior, keyboard focus, labels, states, composition; principles only.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
 import '../domain/card_catalog.dart';
 
@@ -19,7 +19,7 @@ class BankCardPreview extends StatelessWidget {
     final light = const ['Silver','Gold','Platinum'].contains(style);
     final foreground = light ? const Color(0xFF172033) : Colors.white;
     final issuer = preset?.issuer ?? 'Bank';
-    return Semantics(label: 'Kartu pencatatan ' + name, child: ConstrainedBox(
+    return Semantics(label: 'Kartu pencatatan $name', child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
       child: AspectRatio(aspectRatio: 1.586, child: ClipRRect(
         borderRadius: BorderRadius.circular(12),

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, moneyflow-v3-refactor]
+    branches: [main, moneyflow-v3-refactor, moneyflow-material-migration]
   workflow_dispatch:
 
 permissions:

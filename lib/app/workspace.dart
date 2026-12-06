@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/formatters.dart';
@@ -105,7 +105,7 @@ class _WorkspaceState extends State<Workspace> {
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
           if (v == 'name') await editName();
-          if (v == 'logout') { try { await widget.auth.signOut(); } catch (_) { if (mounted) notify(context, 'Gagal keluar.'); } }
+          if (v == 'logout') { try { await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(widget.user.email ?? 'Akun')),
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
