@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,7 +64,7 @@ class FinancingNotifications {
   }
   Future<void> _serial(Future<void> Function() task) {
     final next = _queue.then((_) => task());
-    _queue = next.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _queue = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
   Future<void> cancel() => _serial(() async {

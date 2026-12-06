@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MoneyFlowLanguage extends InheritedWidget {
   const MoneyFlowLanguage({super.key, required this.english, required this.onChange, required super.child});
