@@ -1,32 +1,30 @@
 # MoneyFlow
 
-A personal finance tracking app built with Flutter and Firebase. The project explores mobile financial record management, authentication, and cloud-backed data.
+Personal finance tracker for Android, iOS and supported Flutter desktop/web targets. Flutter, Firebase Authentication, Cloud Firestore and shadcn_ui.
 
-## Download Android APK
+## Features
+- Wallet-based transaction ledger, edit/delete/search/filter and paired internal transfers
+- Monthly budgets, cash-flow and spending analysis
+- E-money card records with manual balance observations
+- Android NFC tag association (not issuer balance reading or top-up)
+- Local finance assistant and optional authenticated AI endpoint
+- Responsive navigation, light and dark mode
 
-**[Download MoneyFlow v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk)**
-
-[View release notes and assets](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.2.0)
-
-The APK is available for Android installation. This is the published v0.2.0 release, which may differ from the latest source code on `main`. Firebase-backed features require an internet connection.
-
-## Technology
-- Flutter and Dart for Android/iOS application development
-- Firebase Authentication and Cloud Firestore
-- SharedPreferences for local preferences
-- Custom application launcher icon
-
-## Run locally
+## Development
 ```bash
 git clone https://github.com/KahfiFauzan/MoneyFlow.git
 cd MoneyFlow
 flutter pub get
+flutter analyze
+flutter test
 flutter run
 ```
+Configure Firebase for your own environment and ensure Firestore rules protect per-user data and allow the new subcollections. See the architecture document before configuring online AI.
 
-Configure your own Firebase project and platform credentials to enable cloud features. Use `flutter doctor` to check your SDK and connected devices.
+## Android download
+[Published v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk) — older release; does not contain the v0.3.0 changes until a new APK is built and published.
 
-## Status
-Personal development/portfolio project; functionality and platform support should be tested on your target device. Not presented as an app-store release.
+## Documentation
+[Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md)
 
 [Portfolio](https://kahfifauzan.github.io/) · [ListNote](https://github.com/KahfiFauzan/ListNote)
