@@ -5,15 +5,17 @@ import '../../../shared/fintech_surface.dart';
 import '../../../shared/layout.dart';
 import '../domain/financing_plan.dart';
 import 'financing_editor.dart';
+import '../../../shared/moneyflow_language.dart';
 
 class FinancingPage extends StatefulWidget {
   const FinancingPage({super.key, required this.plans, required this.onSave,
     required this.onPaid, required this.onRemove, this.onRecurring, this.onAssistant,
-    this.preview = false});
+    this.preview = false, this.reminderSettings});
   final List<FinancingPlan> plans;
   final Future<void> Function(FinancingPlan) onSave,onPaid,onRemove;
   final VoidCallback? onRecurring,onAssistant;
   final bool preview;
+  final Widget? reminderSettings;
   @override
   State<FinancingPage> createState() => _FinancingPageState();
 }
@@ -64,7 +66,7 @@ class _FinancingPageState extends State<FinancingPage> {
     }).toList();
     final summary = NavyAtmosphere(radius: 18, child: FrostedSurface(navy: true, radius: 18,
       padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Sisa angsuran tercatat', style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
+        Text(tr(context,'Sisa angsuran tercatat','Outstanding payments'), style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
           child: Text(idr(total), style: const TextStyle(fontSize: 32, color: Color(0xFFF5F7FC),
@@ -72,7 +74,7 @@ class _FinancingPageState extends State<FinancingPage> {
         const SizedBox(height: 18),
         const Divider(height: 1,color: Color(0xFF3D506B)),
         const SizedBox(height: 14),
-        const Text('Jatuh tempo 30 hari + lewat tempo', style: TextStyle(fontSize: 12,color: Color(0xFFB9C8DC))),
+        Text(tr(context,'Jatuh tempo 30 hari + lewat tempo','Due in 30 days + overdue'), style: TextStyle(fontSize: 12,color: Color(0xFFB9C8DC))),
         const SizedBox(height: 5),
         Text(idr(due), style: const TextStyle(fontSize: 22,color: Color(0xFFF5F7FC),fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
@@ -81,18 +83,23 @@ class _FinancingPageState extends State<FinancingPage> {
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       summary,
       const SizedBox(height: 12),
+      if (widget.reminderSettings != null) widget.reminderSettings!,
+      if (dueWithin(active,now,7)>0) ...[
+        Text(tr(context,'Perlu perhatian dalam 7 hari (termasuk terlambat)','Due within 7 days (including overdue)'),style:const TextStyle(fontWeight:FontWeight.w600)),
+        Text(idr(dueWithin(active,now,7))),const SizedBox(height:12),
+      ],
       ShadButton(expands: true,height: 46,enabled: !busy,onPressed: () =>
         openFinancingEditor(context,onSave: widget.onSave),
-        child: const Text('+ Tambah tagihan')),
+        child: Text(tr(context,'+ Tambah tagihan','+ Add installment'))),
       if (widget.onRecurring != null) ...[
         const SizedBox(height: 8),
         ShadButton.outline(expands:true,height:42,onPressed:widget.onRecurring,
-          child: const Text('Langganan rutin')),
+          child: Text(tr(context,'Langganan rutin','Subscriptions'))),
       ],
       if (widget.onAssistant != null) ...[
         const SizedBox(height: 8),
         ShadButton.outline(expands:true,height:42,onPressed:widget.onAssistant,
-          child: const Text('Buka Asisten')),
+          child: Text(tr(context,'Buka Asisten','Open Assistant'))),
       ],
       const SizedBox(height: 12),
       Text(widget.preview ? 'Data contoh. Semua perubahan hanya berlaku dalam sesi demo.' :
@@ -120,9 +127,9 @@ class _FinancingPageState extends State<FinancingPage> {
         bounds.maxWidth >= 720 ? 24 : 16,32),
       children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1200),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Tagihan & cicilan', style: TextStyle(fontSize: 27,fontWeight: FontWeight.w600,letterSpacing: -.6)),
+          Text(tr(context,'Tagihan & cicilan','Bills & installments'), style: TextStyle(fontSize: 27,fontWeight: FontWeight.w600,letterSpacing: -.6)),
           const SizedBox(height: 5),
-          Text('Kelola kewajiban dan rencanakan pembayaran.',style: TextStyle(color: colors.mutedForeground,fontSize: 13)),
+          Text(tr(context,'Kelola kewajiban dan rencanakan pembayaran.','Manage obligations and plan payments.'),style: TextStyle(color: colors.mutedForeground,fontSize: 13)),
           const SizedBox(height: 18),
           if (bounds.maxWidth >= 760)
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -186,16 +193,16 @@ class _PlanTile extends StatelessWidget {
       ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,
         title:const Text('Detail & jadwal',style:TextStyle(fontSize:13,fontWeight:FontWeight.w500)),
         children:[
-          _Detail('Pokok tersisa',idr(plan.remainingPrincipal)),
-          _Detail('Bunga','${plan.rate.toStringAsFixed(2)}% ${plan.period.label.toLowerCase()} · ${plan.method.label}'),
-          _Detail('Total bunga',idr(plan.totalInterest)),
+          _Detail('Pokok tersisa',plan.remainingPrincipal == null ? 'Tidak diketahui' : idr(plan.remainingPrincipal!)),
+          _Detail('Bunga',plan.isManual ? 'Tidak diketahui' : '${plan.rate.toStringAsFixed(2)}% ${plan.period.label.toLowerCase()} · ${plan.method.label}'),
+          _Detail('Total bunga',plan.totalInterest == null ? 'Tidak diketahui' : idr(plan.totalInterest!)),
           if(plan.grams != null) _Detail('Berat emas','${plan.grams} gram'),
           const Divider(),
           for(final installment in plan.schedule)
-            _Detail('${installment.number}. ${dateLabel(installment.due)}${installment.number <= plan.paid ? ' · Lunas' : ''}',idr(installment.amount)),
+            _Detail('${installment.number}. ${dateLabel(installment.due)}${installment.number <= plan.paid ? ' · Lunas' : ''}',installment.principal == null ? idr(installment.amount) : '${idr(installment.amount)}\nPokok ${idr(installment.principal!)} · Bunga ${idr(installment.interest!)} · Biaya ${idr(installment.serviceFee)}'),
         ]),
       if(next != null) ShadButton.outline(expands:true,height:42,enabled:!busy,onPressed:onPaid,
-        child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Tandai sudah dibayar'))),
+        child:FittedBox(fit:BoxFit.scaleDown,child:Text(tr(context,'Tandai sudah dibayar','Mark as paid')))),
     ]));
   }
 }

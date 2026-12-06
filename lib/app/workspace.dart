@@ -28,6 +28,8 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/financing/data/financing_repository.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
+import '../features/financing/data/financing_notifications.dart';
+import '../shared/moneyflow_language.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace({super.key, required this.user, required this.auth, required this.dark, required this.onThemeChanged});
@@ -47,11 +49,12 @@ class _WorkspaceState extends State<Workspace> {
   late final recurring = subscriptions.watch();
   late final financing = FinancingRepository(widget.user.uid);
   late final financingStream = financing.watch();
+  late final reminders=FinancingNotifications(widget.user.uid);
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 2;
   List<FinanceEntry> recentEntries = const [];
-  static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten','Tagihan & cicilan'];
+  List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Bills & installments'] : const ['Ringkasan','Transaksi','Dompet','Analitik','Asisten','Tagihan & cicilan'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
     Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined];
   Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
@@ -93,7 +96,8 @@ class _WorkspaceState extends State<Workspace> {
   Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => CalendarScreen(finance: repository, subscriptions: subscriptions,
       onRecord: (date) => addEntry(values, initialDate: date),
-      onRecurring: () => openSubscriptions(values))));
+      onRecurring: () => openSubscriptions(values), financing:financing.watch(),
+      onBills:(){Navigator.of(context).pop();setState(()=>selected=5);})));
 
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
@@ -121,7 +125,7 @@ class _WorkspaceState extends State<Workspace> {
           onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet, accountName: widget.user.displayName), cards: CardsSection(repository: cards)),
-        AnalyticsPage(summary: summary, onCalendar: () => openCalendar(values)),
+        AnalyticsPage(summary: summary, financing:bills,onCalendar: () => openCalendar(values)),
         StreamBuilder<int?>(stream: budgetStream, builder: (context, budgetSnapshot) =>
           StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
             AssistantPage(summary: summary, accountName: widget.user.displayName, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
@@ -131,10 +135,11 @@ class _WorkspaceState extends State<Workspace> {
         else if (bills == null) const Center(child: CircularProgressIndicator())
         else FinancingPage(plans: bills, onSave: financing.save, onPaid: financing.confirmPaid,
           onRemove: financing.remove, onRecurring: () => openSubscriptions(values),
-          onAssistant: () => setState(() => selected = 4)),
+          onAssistant: () => setState(() => selected = 4),
+          reminderSettings: ReminderSettings(service:reminders)),
       ]);
-      if (MediaQuery.sizeOf(context).width >= 820) return stack;
-      return Column(children: [
+      if (MediaQuery.sizeOf(context).width >= 820) return FinancingNotificationSync(service:reminders,plans:bills,child:stack);
+      return FinancingNotificationSync(service:reminders,plans:bills,child:Column(children: [
         Expanded(child: stack),
         if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
@@ -150,7 +155,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               () => widget.onThemeChanged(!widget.dark)),
           ])),
-      ]);
+      ]));
       });
     });
   });
@@ -181,11 +186,13 @@ class _WorkspaceState extends State<Workspace> {
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
           if (v == 'name') await editName();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
-          if (v == 'logout') { try { await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
+          if(v=='language' && context.mounted) await openLanguageMenu(context);
+          if (v == 'logout') { try { await reminders.cancel(); await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
+          PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           const PopupMenuItem(value: 'about', child: Text('Tentang MoneyFlow')),
           const PopupMenuItem(value: 'logout', child: Text('Keluar')),
         ]),

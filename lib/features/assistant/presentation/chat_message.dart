@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/brand_lockup.dart';
+import '../../../shared/moneyflow_language.dart';
 
 class ChatTurn {
   const ChatTurn({required this.question, required this.answer, required this.source,
@@ -57,7 +58,7 @@ class _ChatAnswerState extends State<ChatAnswer> {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final turn = widget.turn;
-    final time = '${turn.time.hour.toString().padLeft(2, '0')}:${turn.time.minute.toString().padLeft(2, '0')}';
+    final time = localTimestamp(turn.time,english:MoneyFlowLanguage.maybeOf(context)?.english??false);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const MoneyFlowMark(size: 30),
       const SizedBox(width: 10),

@@ -5,14 +5,17 @@ import '../../finance/domain/finance_summary.dart';
 import '../../subscriptions/data/subscription_repository.dart';
 import '../../subscriptions/domain/subscription.dart';
 import 'finance_calendar.dart';
+import '../../financing/domain/financing_plan.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key, required this.finance, required this.subscriptions,
-    required this.onRecord, required this.onRecurring});
+    required this.onRecord, required this.onRecurring, this.financing, this.onBills});
   final FinanceRepository finance;
   final SubscriptionRepository subscriptions;
   final ValueChanged<DateTime> onRecord;
   final VoidCallback onRecurring;
+  final Stream<List<FinancingPlan>>? financing;
+  final VoidCallback? onBills;
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -31,8 +34,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         return StreamBuilder<List<Subscription>>(stream: subscriptions, builder: (context, subscriptionSnapshot) {
           if (subscriptionSnapshot.hasError) return const Center(child: Text('Jadwal langganan gagal dimuat.'));
           if (!subscriptionSnapshot.hasData) return const Center(child: CircularProgressIndicator());
-          return FinanceCalendar(summary: FinanceSummary(entrySnapshot.data!), subscriptions: subscriptionSnapshot.data!,
-            onRecord: widget.onRecord, onRecurring: widget.onRecurring);
+          return StreamBuilder<List<FinancingPlan>>(stream:widget.financing,builder:(context,bills)=>
+            FinanceCalendar(summary: FinanceSummary(entrySnapshot.data!), subscriptions: subscriptionSnapshot.data!,
+              financing:bills.hasError?null:bills.data,onBills:widget.onBills,
+              onRecord: widget.onRecord, onRecurring: widget.onRecurring));
         });
       },
     )),

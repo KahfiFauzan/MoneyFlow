@@ -33,12 +33,13 @@ void main() {
           padding: EdgeInsets.all(12), child: Text('Panel'))),
       ]))));
     await tester.pumpAndSettle();
-    expect(find.text('Halo, Nadia'), findsOneWidget);
+    expect(find.textContaining(', Nadia'), findsOneWidget);
     expect(find.text('Nadia Sari'), findsOneWidget);
     expect(find.text('NADIA SARI'), findsNothing);
     expect(find.text(creatorCredit), findsOneWidget);
     expect(find.text('KAHFI'), findsNothing);
     expect(find.byType(BackdropFilter), findsWidgets);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

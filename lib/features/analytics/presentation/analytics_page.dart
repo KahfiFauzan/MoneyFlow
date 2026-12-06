@@ -5,12 +5,14 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
 import '../../finance/domain/finance_summary.dart';
+import '../../financing/domain/financing_plan.dart';
 import '../../finance/presentation/transaction_list.dart';
 
 class AnalyticsPage extends StatefulWidget {
-  const AnalyticsPage({super.key, required this.summary, this.onCalendar});
+  const AnalyticsPage({super.key, required this.summary, this.onCalendar, this.financing});
   final VoidCallback? onCalendar;
   final FinanceSummary summary;
+  final List<FinancingPlan>? financing;
   @override
   State<AnalyticsPage> createState()=>_AnalyticsPageState();
 }
@@ -84,6 +86,11 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(children:[
           Expanded(child:Text(row.$1)),Flexible(child:Text(idr(row.$2),textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w600))),
         ])),
+      if(widget.financing != null) ...[
+        const Divider(),const SectionTitle('Kewajiban cicilan'),
+        Text('30 hari ke depan + lewat tempo: ${idr(dueWithin(widget.financing!,now,30))}'),
+        const Text('Proyeksi pembayaran, bukan pengeluaran aktual.'),
+      ],
       const SizedBox(height:20),const SectionTitle('Pengeluaran per kategori'),
       if(ranked.isEmpty)const EmptyState('Tidak ada pengeluaran pada bulan ini.'),
       for(final item in ranked) ...[

@@ -13,7 +13,7 @@ class FinancingShortcut extends StatelessWidget {
     final rows = plans;
     final subtitle = rows == null ? 'Buka daftar tagihan dan kalkulator bunga' :
       rows.isEmpty ? 'Mulai catat PayLater dan cicilan' :
-        '${rows.where((p) => !p.complete).length} aktif · ${idr(dueWithin(rows, DateTime.now(), 30))} perlu disiapkan';
+        '${rows.where((p) => !p.complete).length} aktif · ${idr(dueWithin(rows, DateTime.now(), 7))} dalam 7 hari + lewat tempo';
     return Material(color: colors.card,borderRadius:BorderRadius.circular(13),
       child: InkWell(borderRadius:BorderRadius.circular(13),onTap:onTap,
         child: Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(

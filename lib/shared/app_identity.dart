@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'brand_lockup.dart';
 
@@ -18,21 +20,35 @@ class CreatorCredit extends StatelessWidget {
       fontSize: 12, fontWeight: FontWeight.w500, height: 1.4));
 }
 
-class AccountGreeting extends StatelessWidget {
+class AccountGreeting extends StatefulWidget {
   const AccountGreeting({super.key, this.displayName});
   final String? displayName;
   @override
+  State<AccountGreeting> createState()=>_AccountGreetingState();
+}
+class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingObserver {
+  DateTime now=DateTime.now();
+  Timer? timer;
+  void tick() { if(mounted) setState(()=>now=DateTime.now()); }
+  @override
+  void initState(){super.initState();WidgetsBinding.instance.addObserver(this);timer=Timer.periodic(const Duration(seconds:30),(_)=>tick());}
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed)tick();}
+  @override
+  void dispose(){timer?.cancel();WidgetsBinding.instance.removeObserver(this);super.dispose();}
+  @override
   Widget build(BuildContext context) {
-    final name = accountFirstName(displayName);
+    final name = accountFirstName(widget.displayName);
+    final english=MoneyFlowLanguage.maybeOf(context)?.english ?? false;
     final colors = ShadTheme.of(context).colorScheme;
     return Row(children: [
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(name.isEmpty ? 'Ringkasan keuangan' : 'Halo, $name',
+        Text(name.isEmpty ? greetingLabel(now,english:english) : '${greetingLabel(now,english:english)}, $name',
           maxLines: 2, overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.85,
             color: colors.foreground)),
         const SizedBox(height: 4),
-        Text('Keuangan pribadi', style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
+        Text(localTimestamp(now,english:english), style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
       ])),
       if (name.isNotEmpty) ...[
         const SizedBox(width: 12),

@@ -6,6 +6,7 @@ import '../core/app_theme.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import 'workspace.dart';
+import '../shared/moneyflow_language.dart';
 
 class MoneyFlowApp extends StatefulWidget {
   const MoneyFlowApp({super.key, required this.preferences});
@@ -15,10 +16,11 @@ class MoneyFlowApp extends StatefulWidget {
 }
 class _MoneyFlowAppState extends State<MoneyFlowApp> {
   late bool dark = widget.preferences.getBool('moneyflow_dark') ?? false;
+  late bool english = widget.preferences.getBool('moneyflow_english') ?? false;
   final auth = AuthRepository();
   late final changes = auth.changes;
   @override
-  Widget build(BuildContext context) => ShadApp(
+  Widget build(BuildContext context) => MoneyFlowLanguage(english:english,onChange:(value){setState(()=>english=value);widget.preferences.setBool('moneyflow_english',value);},child:ShadApp(
     theme: AppTheme.light, darkTheme: AppTheme.dark,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     debugShowCheckedModeBanner: false, title: 'MoneyFlow',
@@ -36,5 +38,5 @@ class _MoneyFlowAppState extends State<MoneyFlowApp> {
             widget.preferences.setBool('moneyflow_dark', value);
           });
       }),
-  );
+  ));
 }

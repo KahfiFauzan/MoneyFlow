@@ -4,6 +4,7 @@ import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
 import '../../../shared/layout.dart';
 import '../domain/financing_plan.dart';
+import '../../../shared/moneyflow_language.dart';
 
 Future<void> openFinancingEditor(BuildContext context, {
   required Future<void> Function(FinancingPlan) onSave,
@@ -32,12 +33,17 @@ class _FinancingEditorState extends State<_FinancingEditor> {
   late InterestMethod method = widget.existing?.method ?? InterestMethod.flat;
   late InterestPeriod period = widget.existing?.period ?? InterestPeriod.monthly;
   late DateTime due = widget.existing?.firstDue ?? DateTime.now().add(const Duration(days: 7));
+  late final upfront = TextEditingController(text: widget.existing?.upfrontFee.toString() ?? '0');
+  late final service = TextEditingController(text: widget.existing?.monthlyServiceFee.toString() ?? '0');
+  late final manual = TextEditingController(text: widget.existing?.manualAmount?.toString() ?? '');
+  late final manualLast = TextEditingController(text: widget.existing?.manualLastAmount?.toString() ?? '');
+  late bool flatOnPrice = widget.existing?.flatOnPrice ?? false;
   bool saving = false;
   String? error;
 
   @override
   void dispose() {
-    for (final controller in [name,price,down,fee,tenor,rate,paid,grams]) {
+    for (final controller in [name,price,down,fee,tenor,rate,paid,grams,upfront,service,manual,manualLast]) {
       controller.dispose();
     }
     super.dispose();
@@ -48,16 +54,22 @@ class _FinancingEditorState extends State<_FinancingEditor> {
   FinancingPlan? get draft {
     final amount = parseRupiah(price.text), dp = parseRupiah(down.text),
       cost = parseRupiah(fee.text), months = int.tryParse(tenor.text),
-      interest = decimal(rate.text), count = int.tryParse(paid.text);
+      interest = method == InterestMethod.manual || method == InterestMethod.none ? 0.0 : decimal(rate.text), count = int.tryParse(paid.text);
+    final advance = parseRupiah(upfront.text), monthly = method == InterestMethod.manual ? 0 : parseRupiah(service.text);
+    final actual = method == InterestMethod.manual ? parseRupiah(manual.text) : null;
+    final last = method == InterestMethod.manual && manualLast.text.trim().isNotEmpty ? parseRupiah(manualLast.text) : null;
     final gold = provider == 'Cicil Emas Pegadaian' && grams.text.trim().isNotEmpty
       ? decimal(grams.text) : null;
     if (amount == null || dp == null || cost == null || months == null ||
-        interest == null || count == null ||
+        interest == null || count == null || advance == null || monthly == null ||
+        (method == InterestMethod.manual && (actual == null || (manualLast.text.trim().isNotEmpty && last == null))) ||
         (provider == 'Cicil Emas Pegadaian' && grams.text.trim().isNotEmpty && gold == null)) return null;
     final plan = FinancingPlan(id: widget.existing?.id ?? '', provider: provider,
       name: name.text.trim().isEmpty ? provider : name.text.trim(), price: amount,
       downPayment: dp, fee: cost, months: months, rate: interest, period: period,
-      method: method, firstDue: due, paid: count, grams: gold);
+      method: method, firstDue: due, paid: count, grams: gold, upfrontFee: advance,
+      monthlyServiceFee: monthly, manualAmount: actual, manualLastAmount: last,
+      flatOnPrice: method == InterestMethod.flat && flatOnPrice);
     try {
       plan.validate();
       return plan;
@@ -112,6 +124,8 @@ class _FinancingEditorState extends State<_FinancingEditor> {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final plan = draft;
+    final rateValue = decimal(rate.text);
+    final maxRate = period == InterestPeriod.monthly ? 10.0 : 120.0;
     final form = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionTitle('Detail tagihan'),
       const SizedBox(height: 14),
@@ -122,16 +136,35 @@ class _FinancingEditorState extends State<_FinancingEditor> {
       field('Uang muka / DP (Rp)', down),
       field('Biaya yang ikut dicicil (Rp)', fee),
       field('Tenor (bulan)', tenor),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: field('Bunga (%)', rate)),
-        const SizedBox(width: 12),
-        Expanded(child: select('Periode bunga', period, InterestPeriod.values,
-          (value) => value.label, (value) => period = value)),
-      ]),
-      select('Metode perhitungan', method, InterestMethod.values, (value) => value.label, (value) => method = value),
-      Text(method == InterestMethod.flat ? 'Flat: bunga dihitung dari pokok awal setiap bulan.' :
-        'Anuitas: bunga dihitung dari sisa pokok dengan angsuran yang hampir tetap.',
-        style: TextStyle(fontSize: 12, color: colors.mutedForeground)),
+      field(tr(context,'Biaya dibayar di awal (Rp)','Upfront fee (Rp)'), upfront),
+      select(tr(context,'Metode perhitungan','Interest method'), method, InterestMethod.values,
+        (value) => value.label, (value) => method = value),
+      if (method == InterestMethod.manual) ...[
+        field(tr(context,'Nominal angsuran aktual (Rp)','Actual installment (Rp)'), manual),
+        field(tr(context,'Angsuran terakhir (opsional)','Final installment (optional)'), manualLast),
+        Text(tr(context,'Bunga dan rincian pokok tidak diketahui.','Interest and principal breakdown are unknown.'),
+          style: TextStyle(color: colors.mutedForeground,fontSize:12)),
+      ] else ...[
+        field(tr(context,'Biaya layanan per bulan (Rp)','Monthly service fee (Rp)'), service),
+        if (method != InterestMethod.none) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: field('Bunga (%)', rate)),
+            const SizedBox(width: 12),
+            Expanded(child: select('Periode bunga', period, InterestPeriod.values,
+              (value) => value.label, (value) => period = value)),
+          ]),
+          Slider(min: 0, max: maxRate, divisions: (maxRate * 100).round(),
+            value: (rateValue != null && rateValue.isFinite ? rateValue : 0.0).clamp(0.0,maxRate).toDouble(),
+            onChanged: saving ? null : (value) => setState(() {rate.text = value.toStringAsFixed(2); error = null;})),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,children: [const Text('0%'),Text('${maxRate.toInt()}%')]),
+          Text(tr(context,'Tarif di luar slider dapat diketik. Bunga tahunan menggunakan tarif nominal.','Type rates outside the slider. Annual rates are nominal.'),
+            style:TextStyle(color:colors.mutedForeground,fontSize:12)),
+          if (method == InterestMethod.flat) SwitchListTile(contentPadding:EdgeInsets.zero,
+            title:Text(tr(context,'Bunga dari harga sebelum DP','Interest on price before down payment')),
+            subtitle:Text(tr(context,'Aktifkan hanya bila sesuai kontrak.','Enable only if stated in your contract.')),
+            value:flatOnPrice,onChanged:saving ? null : (v)=>setState(()=>flatOnPrice=v)),
+        ],
+      ],
       const SizedBox(height: 12),
       if (widget.existing == null) field('Cicilan sudah terbayar (bulan)', paid),
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Jatuh tempo pertama'),
@@ -142,19 +175,19 @@ class _FinancingEditorState extends State<_FinancingEditor> {
         }),
     ]);
     final result = Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Simulasi cicilan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+      Text(tr(context,'Simulasi cicilan','Installment simulation'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       const SizedBox(height: 12),
       if (plan == null)
-        Text('Masukkan data kontrak untuk melihat perhitungan.', style: TextStyle(color: colors.mutedForeground))
+        Text(tr(context,'Masukkan data kontrak untuk melihat perhitungan.','Enter contract details to see the calculation.'), style: TextStyle(color: colors.mutedForeground))
       else ...[
         Text(idr(plan.schedule.first.amount), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
-        Text('Estimasi angsuran pertama', style: TextStyle(fontSize: 12, color: colors.mutedForeground)),
+        Text(tr(context,'Estimasi angsuran pertama','Estimated first installment'), style: TextStyle(fontSize: 12, color: colors.mutedForeground)),
         const Divider(height: 24),
         _ResultLine('Pokok dibiayai', idr(plan.principal)),
-        _ResultLine('Total bunga', idr(plan.totalInterest)),
+        _ResultLine('Total bunga', plan.totalInterest == null ? tr(context,'Tidak diketahui','Unknown') : idr(plan.totalInterest!)),
         _ResultLine('Total angsuran', idr(plan.totalRepayment)),
-        _ResultLine('Total termasuk DP', idr(plan.totalRepayment + plan.downPayment)),
-        _ResultLine('Sisa pokok', idr(plan.remainingPrincipal)),
+        _ResultLine('Total termasuk DP', idr(plan.totalCost)),
+        _ResultLine('Sisa pokok', plan.remainingPrincipal == null ? tr(context,'Tidak diketahui','Unknown') : idr(plan.remainingPrincipal!)),
         _ResultLine('Sisa angsuran', idr(plan.remainingPayment)),
         if (plan.next != null) _ResultLine('Jatuh tempo berikutnya', dateLabel(plan.next!.due)),
       ],
@@ -187,7 +220,7 @@ class _FinancingEditorState extends State<_FinancingEditor> {
                 const SizedBox(height: 8),
               ],
               ShadButton(expands: true, height: 48, enabled: !saving, onPressed: save,
-                child: Text(saving ? 'Menyimpan...' : 'Simpan tagihan')),
+                child: Text(saving ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan tagihan','Save installment'))),
             ])))),
       ])),
     ));

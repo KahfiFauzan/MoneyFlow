@@ -24,11 +24,11 @@ void main() {
 
   test('annuity uses remaining principal, annual rate and final rounding', () {
     final p=plan(method:InterestMethod.annuity,period:InterestPeriod.yearly,rate:12);
-    expect(p.schedule.fold<int>(0,(sum,row)=>sum+row.principal),p.principal);
+    expect(p.schedule.fold<int>(0,(sum,row)=>sum+row.principal!),p.principal);
     expect(p.schedule.first.interest,49200);
-    expect(p.schedule.last.interest,lessThan(p.schedule.first.interest));
-    expect(p.totalInterest,lessThan(plan().totalInterest));
-    expect(p.schedule.every((row)=>row.amount>0 && row.principal>=0),isTrue);
+    expect(p.schedule.last.interest,lessThan(p.schedule.first.interest!));
+    expect(p.totalInterest,lessThan(plan().totalInterest!));
+    expect(p.schedule.every((row)=>row.amount>0 && row.principal!>=0),isTrue);
     expect(p.schedule.last.amount,(closeTo(p.schedule.first.amount,2)));
     expect(plan(rate:0).totalRepayment,4920000);
     expect(plan(rate:1e-15,method:InterestMethod.annuity).totalInterest,0);

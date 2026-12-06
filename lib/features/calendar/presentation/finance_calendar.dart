@@ -3,15 +3,18 @@ import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/presentation/transaction_list.dart';
 import '../../subscriptions/domain/subscription.dart';
+import '../../financing/domain/financing_plan.dart';
 import '../../subscriptions/presentation/service_mark.dart';
 
 class FinanceCalendar extends StatefulWidget {
   const FinanceCalendar({super.key, required this.summary, required this.subscriptions,
-    required this.onRecord, required this.onRecurring});
+    required this.onRecord, required this.onRecurring, this.financing, this.onBills});
   final FinanceSummary summary;
   final List<Subscription> subscriptions;
   final ValueChanged<DateTime> onRecord;
   final VoidCallback onRecurring;
+  final List<FinancingPlan>? financing;
+  final VoidCallback? onBills;
   @override
   State<FinanceCalendar> createState() => _FinanceCalendarState();
 }
@@ -32,6 +35,11 @@ class _FinanceCalendarState extends State<FinanceCalendar> {
     final weeks = ((first + count) / 7).ceil();
     final dayRows = widget.summary.between(selected, DateTime(selected.year, selected.month, selected.day + 1));
     final bills = widget.subscriptions.where((s) => s.active && calendarDay(s.due) == selected).toList();
+    final dueByDay=<DateTime,List<FinancingDue>>{};
+    for(final item in financingBetween(widget.financing ?? const [],month,DateTime(month.year,month.month+1),includePaid:true)){
+      (dueByDay[item.due] ??= []).add(item);
+    }
+    final selectedInstallments=dueByDay[selected] ?? const <FinancingDue>[];
     final colors = Theme.of(context).colorScheme;
     const navy = Color(0xFF17243A);
     return ColoredBox(color: navy, child: Center(child: ConstrainedBox(
@@ -79,7 +87,8 @@ class _FinanceCalendarState extends State<FinanceCalendar> {
                             decoration: BoxDecoration(shape: BoxShape.circle, color: chosen ? navy : Colors.white70)),
                           if (transactions && due.isNotEmpty) const SizedBox(width: 3),
                           if (due.isNotEmpty) Icon(Icons.repeat, size: 12, color: chosen ? navy : const Color(0xFFBBD5FF)),
-                          if (!transactions && due.isEmpty) const SizedBox(height: 12),
+                          if (dueByDay[date]?.isNotEmpty == true) Icon(Icons.receipt_long_outlined,size:11,color:chosen?navy:const Color(0xFFBBD5FF)),
+                          if (!transactions && due.isEmpty && dueByDay[date]?.isNotEmpty != true) const SizedBox(height: 12),
                         ]),
                       ]),
                     ),
@@ -112,6 +121,14 @@ class _FinanceCalendarState extends State<FinanceCalendar> {
                   leading: ServiceMark(service: bill.service), title: Text(bill.name),
                   subtitle: Text(bill.wallet), trailing: Text(idr(bill.amount)), onTap: widget.onRecurring),
                 const SizedBox(height: 12),
+              ],
+              if(widget.financing == null) const Text('Jadwal cicilan belum tersedia.'),
+              if(selectedInstallments.isNotEmpty) ...[
+                const Text('Jadwal cicilan',style:TextStyle(fontWeight:FontWeight.w600)),
+                for(final item in selectedInstallments) ListTile(contentPadding:EdgeInsets.zero,
+                  leading:const Icon(Icons.receipt_long_outlined),title:Text(item.plan.name),
+                  subtitle:Text(item.paid?'Lunas':'Angsuran ke-${item.installment.number}'),
+                  trailing:Text(idr(item.installment.amount)),onTap:widget.onBills),
               ],
               FilledButton.icon(onPressed: () => widget.onRecord(selected), icon: const Icon(Icons.add),
                 label: const Text('Catat di tanggal ini'),
