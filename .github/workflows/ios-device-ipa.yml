@@ -3,13 +3,14 @@ name: MoneyFlow iPhone IPA (unsigned)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, moneyflow-v3-refactor]
     paths:
       - 'lib/**'
       - 'ios/**'
       - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'scripts/verify_ios_assets.py'
       - '.github/workflows/ios-device-ipa.yml'
 
 permissions:
@@ -42,13 +43,11 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Generate iOS app icons from MoneyFlow logo
-        run: |
-          dart run flutter_launcher_icons
-          test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+      - name: Verify committed MoneyFlow iOS icon and launch assets
+        run: python3 scripts/verify_ios_assets.py
 
       - name: Analyze code
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze
 
       - name: Test MoneyFlow
         run: flutter test

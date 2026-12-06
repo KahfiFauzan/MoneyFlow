@@ -44,3 +44,6 @@ remain visible. To inspect LNK4099 again, configure CMake with
 windows/runner/CMakeLists.txt), and reconfigure the build.
 If the app actually fails to build, keep the first error and final build
 summary. See the Windows build workflow for CI results.
+
+### iPhone / iPad
+See [iOS build and signing guide](docs/IOS.md). The development branch produces an unsigned device IPA artifact through GitHub Actions; Apple signing is required for installation.
