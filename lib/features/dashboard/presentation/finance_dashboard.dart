@@ -149,7 +149,7 @@ class _BalanceHero extends StatelessWidget {
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:Text(tr(context,'Total saldo tercatat','Recorded balance'),style:const TextStyle(color:muted,fontSize:12))),
-            IconButton(onPressed:onToggle,tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
+            IconButton(key:const ValueKey('dashboard-balance-privacy'),onPressed:onToggle,tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
               color:muted,visualDensity:VisualDensity.compact,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,size:19)),
           ]),
           FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
