@@ -3,12 +3,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
+import 'wallet_card_gallery.dart';
 
 Future<void> openWalletEditor(BuildContext context, {
   required Future<void> Function(Wallet) onSave, Wallet? existing,
-}) async { await showShadDialog<void>(context: context,
-  builder: (_) => _WalletEditor(onSave: onSave, existing: existing));
-}
+}) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
+  builder: (_) => _WalletEditor(onSave: onSave, existing: existing)));
 
 class _WalletEditor extends StatefulWidget {
   const _WalletEditor({required this.onSave, this.existing});
@@ -17,72 +17,106 @@ class _WalletEditor extends StatefulWidget {
   @override
   State<_WalletEditor> createState() => _WalletEditorState();
 }
+
 class _WalletEditorState extends State<_WalletEditor> {
   late final name = TextEditingController(text: widget.existing?.name ?? '');
-  late String type = widget.existing == null ? 'Tunai' : 'Bank';
-  late String preset = CardCatalog.byId(widget.existing?.cardPreset)?.id ?? 'mandiri-livin';
-  late String style = CardCatalog.styles.contains(widget.existing?.cardStyle) ? widget.existing!.cardStyle! : CardCatalog.byId(preset)!.finish;
-  String? error;
+  late String type = CardCatalog.types.contains(widget.existing?.type) ? widget.existing!.type : 'Bank';
+  late CardPreset card = CardCatalog.resolve(type, name.text, widget.existing?.cardPreset);
+  late String style = CardCatalog.resolveStyle(card, widget.existing?.cardPreset, widget.existing?.cardStyle);
   bool busy = false;
+  String? error;
+
   @override
   void dispose() { name.dispose(); super.dispose(); }
+
+  void choose(CardPreset next) => setState(() {
+    card = next;
+    type = next.walletType;
+    style = next.finish;
+    error = null;
+    if (widget.existing == null && name.text.trim().isEmpty) {
+      name.text = next.issuer;
+    }
+  });
+
   Future<void> save() async {
     if (busy) return;
-    if (name.text.trim().isEmpty) {
-      setState(() => error = 'Masukkan nama dompet.');
+    final title = name.text.trim();
+    if (title.isEmpty || title.length > 32) {
+      setState(() => error = 'Nama dompet harus 1–32 karakter.');
       return;
     }
     setState(() { busy = true; error = null; });
     try {
-      await widget.onSave(Wallet(id: widget.existing?.id ?? '', name: name.text.trim(),
-        type: type, cardPreset: type == 'Bank' ? preset : null,
-        cardStyle: type == 'Bank' ? style : null));
+      await widget.onSave(Wallet(id: widget.existing?.id ?? '', name: title,
+        type: widget.existing?.type ?? type, cardPreset: card.id, cardStyle: style));
       if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) setState(() { busy = false; error = e.toString(); });
+    } catch (_) {
+      if (mounted) {
+        setState(() { busy = false; error = 'Dompet gagal disimpan. Periksa nama atau koneksi.'; });
+      }
     }
   }
-  Widget select(String label, Map<String, String> choices, String current, ValueChanged<String> onChange) =>
-    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-      const SizedBox(height: 6),
-      IgnorePointer(ignoring: busy, child: ShadSelect<String>(
-        key: ValueKey('$label-$current'), initialValue: current,
-        options: choices.entries.map((entry) => ShadOption<String>(
-          value: entry.key, child: Text(entry.value, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
-        selectedOptionBuilder: (context, value) => Text(choices[value] ?? value,
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-        onChanged: (value) {
-          if (value != null && !busy) { onChange(value); }
-        },
-      )),
-    ]);
 
   @override
-  Widget build(BuildContext context) => ShadDialog(
-    title: Text(widget.existing == null ? 'Tambah dompet' : 'Desain kartu bank'),
-    actions: [ShadButton.outline(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Batal')),
-      ShadButton(onPressed: busy ? null : save, child: Text(busy ? 'Menyimpan...' : 'Simpan'))],
-    child: SizedBox(width: 340, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (widget.existing == null) ...[
-        ShadInput(controller: name, placeholder: const Text('Nama dompet'), onChanged: (_) => setState(() {})),
-        const SizedBox(height: 12),
-        select('Jenis', {for (final value in ['Tunai', 'Bank', 'E-wallet', 'E-money', 'Lainnya']) value: value},
-          type, (value) => setState(() => type = value)),
-      ],
-      if (type == 'Bank') ...[
-        const SizedBox(height: 16),
-        select('Model kartu', {for (final card in CardCatalog.presets) card.id: '${card.issuer} · ${card.label}'},
-          preset, (value) => setState(() { preset = value; style = CardCatalog.byId(value)!.finish; })),
-        const SizedBox(height: 12),
-        select('Warna / desain', {for (final value in CardCatalog.styles) value: value},
-          style, (value) => setState(() => style = value)),
-        const SizedBox(height: 14),
-        BankCardPreview(name: name.text.isEmpty ? 'Dompet bank' : name.text, style: style, preset: CardCatalog.byId(preset)),
-        const SizedBox(height: 8), const Text('Desain ilustratif, bukan kartu pembayaran. Tidak memerlukan nomor kartu, CVV atau PIN.'),
-      ],
-      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ])),
-
-  );
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return PopScope(canPop: !busy, child: Scaffold(
+      appBar: AppBar(title: Text(widget.existing == null ? 'Tambah dompet' : 'Ubah tampilan dompet'),
+        leading: IconButton(tooltip: 'Batal', onPressed: busy ? null : () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded))),
+      body: SafeArea(top: false, child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600), child: Column(children: [
+          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), children: [
+            Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340),
+              child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                child: BankCardPreview(key: ValueKey('${card.id}-$style'), name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
+                  preset: card, type: type, style: style, compactFace: true)))),
+            const SizedBox(height: 14),
+            Text('Nama dompet', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+            const SizedBox(height: 6),
+            ShadInput(controller: name, enabled: !busy && widget.existing == null,
+              placeholder: const Text('Contoh: BCA pribadi'), onChanged: (_) => setState(() {})),
+            if (widget.existing != null) ...[
+              const SizedBox(height: 5),
+              Text('Nama dan jenis dompet lama dipertahankan agar riwayat transaksi tetap terhubung.',
+                style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
+            ],
+            const SizedBox(height: 16),
+            WalletCardGallery(type: type, selected: card.id, lockedType: widget.existing != null,
+              enabled: !busy, onType: (value) => choose(CardCatalog.forType(value).first),
+              onSelect: choose),
+            const SizedBox(height: 18),
+            const Text('Warna kartu', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 9, runSpacing: 9, children: [
+              for (final finish in CardCatalog.styles)
+                Tooltip(message: finish, child: Semantics(button: true, selected: finish == style,
+                  label: 'Warna $finish', child: InkWell(
+                    onTap: busy ? null : () => setState(() => style = finish),
+                    customBorder: const CircleBorder(),
+                    child: Container(width: 42, height: 42, decoration: BoxDecoration(
+                      color: BankCardPreview.colors[finish], shape: BoxShape.circle,
+                      border: Border.all(color: finish == style ? colors.primary : colors.border,
+                        width: finish == style ? 3 : 1)),
+                      child: finish == style ? Icon(Icons.check_rounded, size: 19,
+                        color: ['Silver','Gold','Platinum','Cream'].contains(finish) ? const Color(0xFF172033) : Colors.white) : null),
+                  ))),
+            ]),
+            const SizedBox(height: 12),
+            Text('Ilustrasi kartu untuk pencatatan saldo, bukan kartu pembayaran atau koneksi bank.',
+              style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
+          ])),
+          const Divider(height: 1),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 12), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: colors.destructive)))),
+              ShadButton(expands: true, height: 48, enabled: !busy, onPressed: save,
+                child: Text(busy ? 'Menyimpan...' : 'Simpan dompet')),
+            ])),
+        ]),
+      ))),
+    ));
+  }
 }

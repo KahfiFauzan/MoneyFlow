@@ -36,6 +36,6 @@ class WalletsPage extends StatelessWidget {
     onTransfer: onTransfer, onRecurring: onRecurring, onAnalytics: onAnalytics,
     onStyle: onStyle, onEdit: onEdit, onDelete: onDelete, extra: cards,
     onDetail: (wallet) => openWalletDetail(context, wallet, summary,
-      onStyle: wallet.type == 'Bank' && onStyle != null ? () => onStyle!(wallet) : null),
+      onStyle: onStyle != null ? () => onStyle!(wallet) : null),
   );
 }

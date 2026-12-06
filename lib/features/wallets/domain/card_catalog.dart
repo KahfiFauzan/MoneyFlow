@@ -1,36 +1,80 @@
 class CardPreset {
-  const CardPreset(this.id, this.issuer, this.label, this.finish);
-  final String id, issuer, label, finish;
+  const CardPreset(this.id, this.issuer, this.label, this.finish, {this.walletType = 'Bank'});
+  final String id, issuer, label, finish, walletType;
 }
 
 abstract final class CardCatalog {
-  static const styles = ['Blue','Silver','Black','Gold','Platinum','Titanium','Navy','Red','Green'];
+  static const types = ['Bank', 'E-wallet', 'E-money', 'Tunai', 'Lainnya'];
+  static const styles = ['Blue','Silver','Black','Gold','Platinum','Titanium','Navy','Red','Green',
+    'Orange','Cyan','Purple','Teal','Emerald','Cream','Indigo'];
   static const presets = [
-    CardPreset('mandiri-livin','Mandiri','Livin’ by Mandiri / Virtual','Blue'),
-    CardPreset('mandiri-silver','Mandiri','Debit Silver','Silver'),
-    CardPreset('mandiri-gold','Mandiri','Debit Gold','Gold'),
-    CardPreset('mandiri-platinum','Mandiri','Debit Platinum','Platinum'),
-    CardPreset('mandiri-titanium','Mandiri','Titanium · gaya ilustrasi','Titanium'),
-    CardPreset('mandiri-prioritas','Mandiri','Debit Prioritas','Black'),
-    CardPreset('bca-prioritas','BCA','Prioritas · gaya ilustrasi','Black'),
-    CardPreset('bca-xpresi','BCA','Tahapan Xpresi','Blue'),
+    CardPreset('bca-xpresi','BCA','Tahapan Xpresi','Indigo'),
     CardPreset('bca-blue','BCA','Paspor Blue','Blue'),
     CardPreset('bca-gold','BCA','Paspor Gold','Gold'),
     CardPreset('bca-platinum','BCA','Paspor Platinum','Platinum'),
-    CardPreset('blu','blu by BCA Digital','Rekening blu','Blue'),
-    CardPreset('bri-tokopedia','BRI','Tokopedia Card · ilustrasi','Black'),
-    CardPreset('bni','BNI','Debit BNI','Navy'),
+    CardPreset('bca-prioritas','BCA','Prioritas','Black'),
+    CardPreset('mandiri-livin','Mandiri','Livin’ · virtual','Blue'),
+    CardPreset('mandiri-silver','Mandiri','Debit Silver','Silver'),
+    CardPreset('mandiri-gold','Mandiri','Debit Gold','Gold'),
+    CardPreset('mandiri-platinum','Mandiri','Debit Platinum','Platinum'),
+    CardPreset('mandiri-titanium','Mandiri','Titanium','Titanium'),
+    CardPreset('mandiri-prioritas','Mandiri','Prioritas','Black'),
+    CardPreset('bni','BNI','Taplus · debit','Orange'),
     CardPreset('bni-gold','BNI','Debit Gold','Gold'),
     CardPreset('bni-platinum','BNI','Debit Platinum','Platinum'),
     CardPreset('bri','BRI','Debit BRI','Blue'),
-    CardPreset('bri-britama','BRI','BritAma · gaya ilustrasi','Navy'),
-    CardPreset('bri-britama-x','BRI','BritAma X · gaya ilustrasi','Black'),
+    CardPreset('bri-britama','BRI','BritAma','Navy'),
+    CardPreset('bri-britama-x','BRI','BritAma X','Black'),
     CardPreset('bri-gold','BRI','Debit Gold','Gold'),
-    CardPreset('bsi','BSI','Debit BSI','Green'),
+    CardPreset('bri-tokopedia','Tokopedia Card','Kartu kredit BRI · catatan','Black'),
+    CardPreset('bsi','BSI','Debit BSI','Teal'),
+    CardPreset('blu','blu by BCA Digital','Rekening blu','Cyan'),
+    CardPreset('jago','Bank Jago','Rekening Jago','Orange'),
+    CardPreset('seabank','SeaBank','Rekening SeaBank','Orange'),
     CardPreset('cimb','CIMB Niaga','Debit CIMB Niaga','Red'),
-    CardPreset('jago','Bank Jago','Rekening Jago','Gold'),
-    CardPreset('seabank','SeaBank','Rekening SeaBank','Red'),
-    CardPreset('other','Bank lainnya','Kartu / rekening lainnya','Titanium'),
+    CardPreset('permata','PermataBank','Rekening Permata','Emerald'),
+    CardPreset('danamon','Danamon','Rekening Danamon','Orange'),
+    CardPreset('ocbc','OCBC','Rekening OCBC','Red'),
+    CardPreset('jenius','Jenius','Rekening Jenius','Cyan'),
+    CardPreset('bank-neo','Bank Neo Commerce','Rekening neo','Gold'),
+    CardPreset('superbank','Superbank','Rekening Superbank','Purple'),
+    CardPreset('other','Bank lainnya','Rekening bank','Navy'),
+    CardPreset('shopeepay','ShopeePay','Saldo ShopeePay','Orange',walletType:'E-wallet'),
+    CardPreset('gopay','GoPay','Saldo GoPay','Cyan',walletType:'E-wallet'),
+    CardPreset('dana','DANA','Saldo DANA','Blue',walletType:'E-wallet'),
+    CardPreset('ovo','OVO','Saldo OVO','Purple',walletType:'E-wallet'),
+    CardPreset('linkaja','LinkAja','Saldo LinkAja','Red',walletType:'E-wallet'),
+    CardPreset('ewallet-other','E-wallet','Dompet digital','Navy',walletType:'E-wallet'),
+    CardPreset('flazz','BCA','Flazz','Blue',walletType:'E-money'),
+    CardPreset('mandiri-emoney','Mandiri','e-money','Gold',walletType:'E-money'),
+    CardPreset('brizzi','BRI','BRIZZI','Cyan',walletType:'E-money'),
+    CardPreset('tapcash','BNI','TapCash','Orange',walletType:'E-money'),
+    CardPreset('emoney-other','E-money','Kartu uang elektronik','Teal',walletType:'E-money'),
+    CardPreset('cash','Tunai','Uang tunai','Emerald',walletType:'Tunai'),
+    CardPreset('cash-cream','Tunai','Uang tunai · krem','Cream',walletType:'Tunai'),
+    CardPreset('custom','Dompet','Pencatatan manual','Navy',walletType:'Lainnya'),
   ];
-  static CardPreset? byId(String? id) => presets.where((p)=>p.id==id).firstOrNull;
+
+  static CardPreset? byId(String? id) => presets.where((p) => p.id == id).firstOrNull;
+  static List<CardPreset> forType(String type) => presets.where((p) => p.walletType == type).toList();
+
+  static CardPreset resolve(String type, String name, String? preset) {
+    final stored = byId(preset);
+    if (stored != null && stored.walletType == type) return stored;
+    final normalized = name.trim().toLowerCase();
+    final inferred = forType(type).where((p) =>
+      p.issuer.toLowerCase() == normalized || p.label.toLowerCase() == normalized ||
+      p.id == normalized).firstOrNull;
+    if (inferred != null) return inferred;
+    final fallback = switch (type) {
+      'Bank' => 'other', 'E-wallet' => 'ewallet-other', 'E-money' => 'emoney-other',
+      'Tunai' => 'cash', _ => 'custom',
+    };
+    return byId(fallback)!;
+  }
+
+  // Legacy accounts without a saved preset receive the provider's default
+  // artwork instead of inheriting the old generic grey card.
+  static String resolveStyle(CardPreset preset, String? savedPreset, String? savedStyle) =>
+    savedPreset == preset.id && styles.contains(savedStyle) ? savedStyle! : preset.finish;
 }

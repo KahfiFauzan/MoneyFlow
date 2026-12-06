@@ -125,24 +125,44 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
     }
   }
 
-  Widget select(String label, List<String> choices, String? value, ValueChanged<String> change) =>
-    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget select(String label, List<String> choices, String? value, ValueChanged<String> change) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
       const SizedBox(height: 5),
-      IgnorePointer(ignoring: busy, child: ShadSelect<String>(
-        key: ValueKey('$label-$value-${choices.join("|")}'),
-        initialValue: choices.contains(value) ? value : null,
-        placeholder: const Text('Pilih'),
-        options: choices.map((option) => ShadOption<String>(value: option,
-          child: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
-        selectedOptionBuilder: (context, option) => Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onChanged: (option) {
-          if (!busy && option != null) {
-            change(option);
-          }
-        },
-      )),
+      Semantics(button: true, label: '$label: ${value ?? 'Pilih'}',
+        child: Material(color: colors.card, borderRadius: BorderRadius.circular(10),
+          child: InkWell(borderRadius: BorderRadius.circular(10),
+            onTap: busy || choices.isEmpty ? null : () async {
+              final selected = await showModalBottomSheet<String>(context: context,
+                showDragHandle: true, useSafeArea: true, isScrollControlled: true,
+                builder: (sheet) => SafeArea(top: false, child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .65),
+                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      Padding(padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
+                      for (final option in choices)
+                        ListTile(contentPadding: EdgeInsets.zero, title: Text(option),
+                          trailing: value == option ? const Icon(Icons.check_rounded) : null,
+                          onTap: () => Navigator.pop(sheet, option)),
+                    ])))));
+              if (mounted && !busy && selected != null) {
+                change(selected);
+              }
+            },
+            child: Container(height: 46, padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(border: Border.all(color: colors.border),
+                borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                Expanded(child: Text(value ?? 'Pilih', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                const SizedBox(width: 8),
+                Icon(Icons.expand_more_rounded, size: 18, color: colors.mutedForeground),
+              ])),
+          ),
+        )),
     ]);
+  }
 
   @override
   Widget build(BuildContext context) {

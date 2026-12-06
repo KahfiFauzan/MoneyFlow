@@ -31,21 +31,23 @@ class FinanceRepository {
     }
     validateCardStyle(type, cardPreset, cardStyle);
     await _wallets.add({'name': clean, 'type': type,
-      if (type == 'Bank') ...{'cardPreset': cardPreset, 'cardStyle': cardStyle},
+      if (cardPreset != null) 'cardPreset': cardPreset,
+      if (cardStyle != null) 'cardStyle': cardStyle,
       'createdAt': FieldValue.serverTimestamp()});
   }
 
   void validateCardStyle(String type, String? preset, String? style) {
-    if (type == 'Bank' && ((preset != null && CardCatalog.byId(preset) == null) ||
-        (style != null && !CardCatalog.styles.contains(style)))) {
-      throw ArgumentError('Pilihan kartu tidak valid.');
+    final normalizedType = CardCatalog.types.contains(type) ? type : 'Lainnya';
+    if ((preset != null && CardCatalog.byId(preset)?.walletType != normalizedType) ||
+        (style != null && !CardCatalog.styles.contains(style))) {
+      throw ArgumentError('Pilihan desain dompet tidak valid.');
     }
   }
 
   Future<void> updateWalletCard(Wallet wallet, String preset, String style) async {
-    validateCardStyle('Bank', preset, style);
-    // Preserve the legacy wallet name used by transaction documents.
-    await _wallets.doc(wallet.id).update({'type': 'Bank', 'cardPreset': preset,
+    validateCardStyle(wallet.type, preset, style);
+    // Names and wallet types identify legacy accounts. Change appearance only.
+    await _wallets.doc(wallet.id).update({'cardPreset': preset,
       'cardStyle': style, 'updatedAt': FieldValue.serverTimestamp()});
   }
 

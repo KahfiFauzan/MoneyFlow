@@ -37,3 +37,6 @@ Production and local preview now share QuickEntryPage. Tap Catat (+), use the nu
 
 ## Visual review and live AI
 The web preview CI produces Chrome screenshots at 320x720, 390x844, and 430x932 in light and dark modes after a successful build. The screenshots are of the actual Flutter preview, not a design mockup. A browser screenshot is not a complete interaction test. Inspect the moneyflow-chrome-screenshots artifact for each successful run. For live Cloudflare AI use the separate authenticated application at port 8083 and deploy the exact CORS configuration described in server/assistant/README.md. No account data is transmitted from the isolated preview.
+
+## Provider card gallery
+From Dompet, press Tambah. Pick Bank, E-wallet, E-money, Tunai or Lainnya, search for a provider, tap a visual card, and change its finish. The selected preview updates immediately. Save to create a demo wallet; use Desain on any existing wallet to change appearance without renaming the wallet or changing its transaction history. The actual app uses the same gallery and stores preset/style fields in the existing wallet document. Asisten now uses inline opt-in instead of a confirmation modal; Cloud AI is available only in the authenticated app.

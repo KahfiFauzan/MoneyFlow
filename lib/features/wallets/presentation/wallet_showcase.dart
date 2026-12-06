@@ -136,11 +136,12 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   },
                   itemBuilder: (context, i) {
                     final wallet = wallets[i];
+                    final preset = CardCatalog.resolve(wallet.type, wallet.name, wallet.cardPreset);
                     return AnimatedBuilder(animation: cards,
                       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
                         child: BankCardPreview(name: wallet.name,
-                          style: wallet.cardStyle ?? (wallet.type == 'Bank' ? 'Blue' : 'Titanium'),
-                          preset: CardCatalog.byId(wallet.cardPreset), type: wallet.type,
+                          style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle),
+                          preset: preset, type: wallet.type,
                           compactFace: true, hideBalance: hidden)),
                       builder: (context, child) {
                         final page = cards.hasClients && cards.position.hasContentDimensions
@@ -195,8 +196,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   WalletQuickAction('Transfer', Icons.swap_horiz, widget.onTransfer == null ? null : () => widget.onTransfer!(chosen)),
                   WalletQuickAction('Rutin', Icons.repeat_rounded, widget.onRecurring),
                   WalletQuickAction('Laporan', Icons.pie_chart_outline, widget.onAnalytics),
-                  if (chosen.type == 'Bank' && widget.onStyle != null)
-                    WalletQuickAction('Kartu', Icons.tune_rounded, () => widget.onStyle!(chosen)),
+                  if (widget.onStyle != null)
+                    WalletQuickAction('Desain', Icons.style_outlined, () => widget.onStyle!(chosen)),
                 ],
                 onDetail: chosen != null && !hidden ? () => widget.onDetail(chosen) : null,
                 onEdit: widget.onEdit, onDelete: widget.onDelete, extra: widget.extra),

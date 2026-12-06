@@ -42,10 +42,15 @@ class _PreviewShellState extends State<PreviewShell> {
   late List<Subscription> subscriptions = sampleSubscriptions();
 
   List<Wallet> sampleWallets() => [
-    const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Blue'),
+    const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Indigo'),
     const Wallet(id:'mandiri',name:'Mandiri',type:'Bank',cardPreset:'mandiri-gold',cardStyle:'Gold'),
-    const Wallet(id:'blu',name:'blu',type:'Bank',cardPreset:'blu',cardStyle:'Blue'),
-    const Wallet(id:'gopay',name:'GoPay',type:'E-wallet',cardStyle:'Titanium'),
+    const Wallet(id:'blu',name:'blu',type:'Bank',cardPreset:'blu',cardStyle:'Cyan'),
+    const Wallet(id:'gopay',name:'GoPay',type:'E-wallet',cardPreset:'gopay',cardStyle:'Cyan'),
+    const Wallet(id:'shopeepay',name:'ShopeePay',type:'E-wallet',cardPreset:'shopeepay',cardStyle:'Orange'),
+    const Wallet(id:'bni',name:'BNI',type:'Bank',cardPreset:'bni',cardStyle:'Orange'),
+    const Wallet(id:'bsi',name:'BSI',type:'Bank',cardPreset:'bsi',cardStyle:'Teal'),
+    const Wallet(id:'tokopedia',name:'Tokopedia Card',type:'Bank',cardPreset:'bri-tokopedia',cardStyle:'Black'),
+    const Wallet(id:'cash',name:'Tunai',type:'Tunai',cardPreset:'cash',cardStyle:'Emerald'),
   ];
 
   List<FinanceEntry> sampleEntries() {
@@ -188,7 +193,7 @@ class _PreviewShellState extends State<PreviewShell> {
       WalletShowcase(wallets:wallets,summary:summary,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
-        onDetail:(wallet)=>openWalletDetail(context,wallet,summary),onEdit:(entry)=>record(entry:entry)),
+        onDetail:(wallet)=>openWalletDetail(context,wallet,summary,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(summary:summary,onCalendar:()=>select(5)),
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),

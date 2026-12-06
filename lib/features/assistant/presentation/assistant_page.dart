@@ -58,15 +58,8 @@ class _AssistantPageState extends State<AssistantPage> {
       setState(() { online = false; connectionError = null; });
       return;
     }
-    final consent = await showShadDialog<bool>(context: context, builder: (dialog) => ShadDialog(
-      title: const Text('Gunakan AI online?'),
-      description: const Text('Pertanyaan, riwayat AI terakhir dan ringkasan nominal akan dikirim ke layanan cloud. Data dompet dan jadwal langganan tambahan tetap dihitung secara lokal. Jangan kirim PIN, OTP, atau kata sandi.'),
-      actions: [
-        ShadButton.outline(onPressed: () => Navigator.pop(dialog, false), child: const Text('Batal')),
-        ShadButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Aktifkan')),
-      ],
-    ));
-    if (!mounted || consent != true) return;
+    // The inline disclosure is visible before this explicit opt-in.
+    // Nothing is transmitted until the user activates the online mode.
     setState(() { checking = true; connectionError = null; });
     try {
       await client.checkHealth();
@@ -165,12 +158,18 @@ class _AssistantPageState extends State<AssistantPage> {
           if (!widget.previewMode && client.configured)
             ShadButton.outline(height: 32, padding: const EdgeInsets.symmetric(horizontal: 9),
               enabled: !busy && !checking, onPressed: toggleOnline,
-              child: Text(checking ? 'Memeriksa…' : online ? 'Pakai lokal' : 'Cloudflare AI', style: const TextStyle(fontSize: 12))),
+              child: Text(checking ? 'Memeriksa…' : online ? 'Pakai lokal' : 'Aktifkan Cloud AI', style: const TextStyle(fontSize: 12))),
           const SizedBox(width: 5),
           Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
             padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
             onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
         ])),
+      if (!widget.previewMode && client.configured)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
+          child: Text(online
+            ? 'Cloud AI aktif. Pertanyaan dan ringkasan nominal dapat dikirim ke Worker; ketuk Pakai lokal untuk berhenti.'
+            : 'Opsional: Aktifkan Cloud AI untuk mengirim pertanyaan, riwayat AI terakhir, dan ringkasan nominal ke Worker. Mode lokal tidak mengirimnya.',
+            style: TextStyle(color: colors.mutedForeground, fontSize: 11, height: 1.35))),
       const Divider(height: 1),
       if (connectionError != null)
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

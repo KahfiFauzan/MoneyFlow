@@ -30,6 +30,9 @@ void main() {
       await tester.tap(key);
       await tester.pumpAndSettle();
     }
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('quick-entry-amount')), -180,
+      scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('Rp 30.000'),findsOneWidget);
     await tester.tap(find.text('Simpan transaksi'));
     await tester.pumpAndSettle();
