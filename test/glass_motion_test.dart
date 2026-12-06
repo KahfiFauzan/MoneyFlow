@@ -27,6 +27,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('ambient color motion stops when paused or the page is hidden', (tester) async {
+    var enabled = true;
+    var visible = true;
+    late StateSetter update;
+    await tester.pumpWidget(ShadApp(theme: AppTheme.dark, materialThemeBuilder: AppTheme.material,
+      home: Scaffold(body: StatefulBuilder(builder: (context, setState) {
+        update = setState;
+        return GlassWorkspace(animateColors: enabled, child: TickerMode(
+          enabled: visible, child: const SizedBox(width: 300, child: GlassHero(child: Text('Balance')))));
+      }))));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('moneyflow-ambient-colors')), findsOneWidget);
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(const Duration(seconds: 2));
+    update(() => visible = false);
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+    update(() => visible = true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isTrue);
+    update(() => enabled = false);
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.text('Balance'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('page motion preserves page state and settles without a repeating ticker', (tester) async {
     var index = 0;
     await tester.pumpWidget(ShadApp(theme: AppTheme.light, materialThemeBuilder: AppTheme.material,

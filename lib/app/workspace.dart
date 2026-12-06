@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/formatters.dart';
@@ -56,8 +57,21 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
+  bool animateColors = true;
+  static const _motionPreference = 'moneyflow_ambient_colors';
+  Future<void> loadColorMotion() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) { setState(() => animateColors = prefs.getBool(_motionPreference) ?? true); }
+    } catch (_) {}
+  }
+  Future<void> toggleColorMotion() async {
+    setState(() => animateColors = !animateColors);
+    final enabled = animateColors;
+    try { final prefs = await SharedPreferences.getInstance(); await prefs.setBool(_motionPreference, enabled); } catch (_) {}
+  }
   List<Wallet> guideWallets=const [];
-  @override void initState(){super.initState();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,widget.user.uid,navigateGuide);});}
+  @override void initState(){super.initState();loadColorMotion();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,widget.user.uid,navigateGuide);});}
   void navigateGuide(GuideDestination destination){
     if(!mounted)return;
     switch(destination){
@@ -213,6 +227,7 @@ class _WorkspaceState extends State<Workspace> {
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
           if(v=='guide' && context.mounted) openGuide();
+          if(v=='ambient' && context.mounted) await toggleColorMotion();
           if (v == 'logout') { try { await reminders.cancel(); await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
@@ -220,11 +235,17 @@ class _WorkspaceState extends State<Workspace> {
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),
+          PopupMenuItem(value:'ambient', child: Row(children: [
+            Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined, size: 18),
+            const SizedBox(width: 10), Expanded(child: Text(animateColors
+              ? tr(context,'Matikan animasi warna','Pause color motion')
+              : tr(context,'Aktifkan animasi warna','Enable color motion'))),
+          ])),
           const PopupMenuItem(value: 'about', child: Text('Tentang MoneyFlow')),
           const PopupMenuItem(value: 'logout', child: Text('Keluar')),
         ]),
       ]),
-      body: GlassWorkspace(child: Column(children: [
+      body: GlassWorkspace(animateColors: animateColors, child: Column(children: [
         const Divider(height: 1),
         Expanded(child: Row(children: [
           if (wide) ...[

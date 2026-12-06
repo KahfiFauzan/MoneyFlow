@@ -48,6 +48,7 @@ class _PreviewShellState extends State<PreviewShell> {
   late int page = widget.initialPage;
   int sequence = 0;
   int demoSession = 0;
+  bool animateColors = Uri.base.queryParameters['motion'] != 'off';
   int? demoBudget = 2500000;
   bool hidden = false;
   late List<Wallet> wallets = sampleWallets();
@@ -275,13 +276,13 @@ class _PreviewShellState extends State<PreviewShell> {
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
-      child:GlassWorkspace(child:Column(children:[
+      child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
         FrostedSurface(radius:0,tintOpacity:.74,
           padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · Glass & motion',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · Ambient colors',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
@@ -289,6 +290,7 @@ class _PreviewShellState extends State<PreviewShell> {
           IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
+          if(wide) IconButton(tooltip:animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'), icon: Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined),onPressed:()=>setState(()=>animateColors=!animateColors)),
           IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
           IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
@@ -316,6 +318,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
+            ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors)),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
           ])),

@@ -41,6 +41,9 @@ async function main() {
         params.set('page',screen || 'wallets');
         params.set('guide','off');
         if (desktop) params.set('layout','desktop');
+        // The normal screenshots are deterministic; record the real running
+        // animation separately below.
+        params.set('motion','off');
         await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
         await page.evaluate(()=>document.fonts.ready);
@@ -49,6 +52,28 @@ async function main() {
         await page.close();
         if (failures.length) throw Error(failures.join('\n'));
     }
+    const motion = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+    const motionFailures = [];
+    motion.on('pageerror',error=>motionFailures.push(error.message));
+    await motion.addInitScript(()=>{
+      window.__mfFirstFrame=false;
+      window.addEventListener('flutter-first-frame',()=>{window.__mfFirstFrame=true;},{once:true});
+    });
+    await motion.goto('http://127.0.0.1:8788/?theme=dark&page=home&guide=off',{waitUntil:'domcontentloaded'});
+    await motion.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
+    await motion.evaluate(()=>document.fonts.ready);
+    const frames = path.join(out,'ambient-motion-frames');
+    fs.mkdirSync(frames,{recursive:true});
+    await motion.waitForTimeout(300);
+    // Capture real Flutter-rendered frames, including one complete color cycle.
+    const start = Date.now();
+    for(let frame=0;frame<48;frame++){
+      const delay = start + frame*250 - Date.now();
+      if(delay>0) await motion.waitForTimeout(delay);
+      await motion.screenshot({path:path.join(frames,String(frame).padStart(3,'0')+'.png')});
+    }
+    await motion.close();
+    if(motionFailures.length) throw Error(motionFailures.join('\n'));
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
