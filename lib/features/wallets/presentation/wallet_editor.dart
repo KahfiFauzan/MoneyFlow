@@ -3,26 +3,28 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
+import 'card_finish.dart';
 import 'wallet_card_gallery.dart';
 
 Future<void> openWalletEditor(BuildContext context, {
-  required Future<void> Function(Wallet) onSave, Wallet? existing,
+  required Future<void> Function(Wallet) onSave, Wallet? existing, CardPreset? initialPreset,
 }) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
-  builder: (_) => _WalletEditor(onSave: onSave, existing: existing)));
+  builder: (_) => _WalletEditor(onSave: onSave, existing: existing, initialPreset: initialPreset)));
 
 class _WalletEditor extends StatefulWidget {
-  const _WalletEditor({required this.onSave, this.existing});
+  const _WalletEditor({required this.onSave, this.existing, this.initialPreset});
   final Future<void> Function(Wallet) onSave;
   final Wallet? existing;
+  final CardPreset? initialPreset;
   @override
   State<_WalletEditor> createState() => _WalletEditorState();
 }
 
 class _WalletEditorState extends State<_WalletEditor> {
-  late final name = TextEditingController(text: widget.existing?.name ?? '');
-  late String type = widget.existing == null ? 'Bank' :
+  late final name = TextEditingController(text: widget.existing?.name ?? widget.initialPreset?.issuer ?? '');
+  late String type = widget.existing == null ? widget.initialPreset?.walletType ?? 'Bank' :
     CardCatalog.types.contains(widget.existing!.type) ? widget.existing!.type : 'Lainnya';
-  late CardPreset card = widget.existing == null ? CardCatalog.byId('bca-xpresi')! :
+  late CardPreset card = widget.existing == null ? widget.initialPreset ?? CardCatalog.byId('bca-xpresi')! :
     CardCatalog.resolve(type, name.text, widget.existing?.cardPreset);
   late String style = CardCatalog.resolveStyle(card, widget.existing?.cardPreset, widget.existing?.cardStyle);
   bool busy = false;
@@ -105,11 +107,11 @@ class _WalletEditorState extends State<_WalletEditor> {
                     onTap: busy ? null : () => setState(() => style = finish),
                     customBorder: const CircleBorder(),
                     child: Container(width: 42, height: 42, decoration: BoxDecoration(
-                      color: BankCardPreview.colors[finish], shape: BoxShape.circle,
+                      color: CardFinish.resolve(card, finish).base, shape: BoxShape.circle,
                       border: Border.all(color: finish == style ? colors.primary : colors.border,
                         width: finish == style ? 3 : 1)),
                       child: finish == style ? Icon(Icons.check_rounded, size: 19,
-                        color: ['Silver','Gold','Platinum','Cream'].contains(finish) ? const Color(0xFF172033) : Colors.white) : null),
+                        color: CardFinish.resolve(card, finish).foreground) : null),
                   ))),
             ]),
             const SizedBox(height: 12),

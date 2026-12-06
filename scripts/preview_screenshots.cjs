@@ -12,8 +12,14 @@ async function main() {
     args:['--no-sandbox','--disable-dev-shm-usage'],
   });
   try {
+    const cases = [];
     for (const [width,height] of [[320,720],[390,844],[430,932]]) {
-      for (const theme of ['light','dark']) {
+      for (const theme of ['light','dark']) cases.push({width,height,theme});
+    }
+    for (const gallery of ['bca-xpresi','mandiri-gold','bni','bri-britama','bsi','bri-tokopedia','shopeepay','gopay','dana','ovo','cash']) {
+      cases.push({width:390,height:844,theme:'light',gallery});
+    }
+    for (const {width,height,theme,gallery} of cases) {
         const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
         const failures = [];
         page.on('pageerror',error=>failures.push(error.message));
@@ -21,13 +27,15 @@ async function main() {
           window.__mfFirstFrame=false;
           window.addEventListener('flutter-first-frame',()=>{window.__mfFirstFrame=true;},{once:true});
         });
-        await page.goto('http://127.0.0.1:8788/?theme='+theme,{waitUntil:'domcontentloaded'});
+        const params = new URLSearchParams({theme});
+        if (gallery) params.set('gallery',gallery);
+        await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
         await page.evaluate(()=>document.fonts.ready);
-        await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+'.png')});
+        if (gallery) await page.waitForTimeout(650); // settle the editor route transition
+        await page.screenshot({path:path.join(out,width+'x'+height+'-'+theme+(gallery?'-'+gallery:'')+'.png')});
         await page.close();
         if (failures.length) throw Error(failures.join('\n'));
-      }
     }
   } finally { await browser.close(); }
 }

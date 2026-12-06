@@ -18,14 +18,16 @@ import '../features/finance/presentation/transaction_list.dart';
 import '../features/subscriptions/domain/subscription.dart';
 import '../features/subscriptions/presentation/subscriptions_page.dart';
 import '../features/wallets/domain/wallet.dart';
+import '../features/wallets/domain/card_catalog.dart';
 import '../features/wallets/presentation/wallet_showcase.dart';
 import '../features/wallets/presentation/wallet_detail.dart';
 import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
 
 class PreviewShell extends StatefulWidget {
-  const PreviewShell({super.key, required this.dark, required this.onTheme});
+  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset});
   final bool dark;
+  final CardPreset? initialPreset;
   final VoidCallback onTheme;
   @override
   State<PreviewShell> createState() => _PreviewShellState();
@@ -40,6 +42,19 @@ class _PreviewShellState extends State<PreviewShell> {
   late List<Wallet> wallets = sampleWallets();
   late List<FinanceEntry> entries = sampleEntries();
   late List<Subscription> subscriptions = sampleSubscriptions();
+
+  @override
+  void initState() {
+    super.initState();
+    final preset = widget.initialPreset;
+    if (preset != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          editWallet(null, preset);
+        }
+      });
+    }
+  }
 
   List<Wallet> sampleWallets() => [
     const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Indigo'),
@@ -119,8 +134,8 @@ class _PreviewShellState extends State<PreviewShell> {
         });
       });
 
-  Future<void> editWallet([Wallet? existing]) => openWalletEditor(context,
-    existing: existing, onSave: (draft) async {
+  Future<void> editWallet([Wallet? existing, CardPreset? initialPreset]) => openWalletEditor(context,
+    existing: existing, initialPreset: initialPreset, onSave: (draft) async {
       if (existing == null && wallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
         throw StateError('Nama dompet sudah digunakan.');
       }

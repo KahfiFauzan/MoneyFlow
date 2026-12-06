@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'core/app_theme.dart';
+import 'features/wallets/domain/card_catalog.dart';
 import 'preview/preview_shell.dart';
 
 // This entry point never initializes Firebase or touches account data.
@@ -25,6 +26,7 @@ class _PreviewAppState extends State<PreviewApp> {
     darkTheme: AppTheme.dark,
     materialThemeBuilder: AppTheme.material,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-    home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark)),
+    home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
+      initialPreset: CardCatalog.byId(Uri.base.queryParameters['gallery'])),
   );
 }

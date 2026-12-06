@@ -29,10 +29,11 @@ class WalletShowcase extends StatefulWidget {
 }
 
 class _WalletShowcaseState extends State<WalletShowcase> {
-  final cards = PageController(viewportFraction: .79);
+  final cards = PageController(viewportFraction: .84);
   final sheet = DraggableScrollableController();
   int index = 0;
   bool hidden = false;
+  String? pressedId;
 
   @override
   void dispose() {
@@ -44,23 +45,31 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   @override
   void didUpdateWidget(covariant WalletShowcase oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (index >= widget.wallets.length) {
-      index = math.max(0, widget.wallets.length - 1);
+    final selectedId = oldWidget.wallets.isNotEmpty && index < oldWidget.wallets.length
+      ? oldWidget.wallets[index].id : null;
+    final matching = widget.wallets.indexWhere((wallet) => wallet.id == selectedId);
+    final next = matching >= 0 ? matching : index.clamp(0, math.max(0, widget.wallets.length - 1)).toInt();
+    if (next != index) {
+      index = next;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && cards.hasClients) cards.jumpToPage(index);
+        if (mounted && cards.hasClients && widget.wallets.isNotEmpty) {
+          cards.jumpToPage(index);
+        }
       });
     }
   }
 
-  void move(int step) {
-    if (!cards.hasClients) return;
+  void goTo(int target) {
+    if (!cards.hasClients || target < 0 || target >= widget.wallets.length) return;
     if (MediaQuery.disableAnimationsOf(context)) {
-      cards.jumpToPage(index + step);
+      cards.jumpToPage(target);
     } else {
-      cards.animateToPage(index + step, duration: const Duration(milliseconds: 240),
+      cards.animateToPage(target, duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic);
     }
   }
+
+  void move(int step) => goTo(index + step);
 
   void toggleSheet(double resting) {
     if (!sheet.isAttached) return;
@@ -87,9 +96,10 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     return LayoutBuilder(builder: (context, bounds) {
       final width = math.min(bounds.maxWidth, 540.0);
       final height = bounds.maxHeight;
-      final deckHeight = (width * .79 - 12) / 1.586 + 14;
-      // Keep the cards visible on short phones; the sheet can expand independently.
-      final availableDeck = math.min(deckHeight, math.max(112.0, height * .48));
+      // Preserve the physical card ratio, even on a short viewport.
+      final deckWidth = math.min(420.0, math.min(width * .84 - 10,
+        math.max(80.0, (height * .48 - 14) * 320 / 202)));
+      final availableDeck = deckWidth * 202 / 320 + 14;
       final headerHeight = chosen == null ? 152.0 : 105 + availableDeck + 68;
       final resting = (1 - headerHeight / math.max(height, 1.0)).clamp(.24, .75).toDouble();
 
@@ -137,20 +147,42 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   itemBuilder: (context, i) {
                     final wallet = wallets[i];
                     final preset = CardCatalog.resolve(wallet.type, wallet.name, wallet.cardPreset);
-                    return AnimatedBuilder(animation: cards,
-                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-                        child: BankCardPreview(name: wallet.name,
-                          style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle),
-                          preset: preset, type: wallet.type,
-                          compactFace: true, hideBalance: hidden)),
-                      builder: (context, child) {
-                        final page = cards.hasClients && cards.position.hasContentDimensions
-                          ? cards.page ?? index.toDouble() : index.toDouble();
-                        final distance = (page - i).abs().clamp(0.0, 1.0).toDouble();
-                        final scale = motion == Duration.zero ? 1.0 : 1 - distance * .065;
-                        return Transform.translate(offset: Offset(0, motion == Duration.zero ? 0 : distance * 7),
-                          child: Transform.scale(scale: scale, child: child));
-                      });
+                    final active = index == i;
+                    final onTap = active
+                      ? hidden
+                        ? widget.onStyle == null ? null : () => widget.onStyle!(wallet)
+                        : () => widget.onDetail(wallet)
+                      : () => goTo(i);
+                    return AnimatedBuilder(animation: cards, builder: (context, _) {
+                      final page = cards.hasClients && cards.position.hasContentDimensions
+                        ? cards.page ?? index.toDouble() : index.toDouble();
+                      final delta = (page - i).clamp(-1.0, 1.0).toDouble();
+                      final distance = delta.abs();
+                      final reduced = motion == Duration.zero;
+                      final scale = reduced ? 1.0 : (1 - distance * .055) *
+                        (pressedId == wallet.id ? .985 : 1);
+                      return Transform.translate(offset: Offset(0, reduced ? 0 : distance * 7),
+                        child: Transform.scale(scale: scale,
+                          child: Center(child: SizedBox(width: deckWidth, height: deckWidth * 202 / 320,
+                            child: Semantics(selected: active, button: onTap != null,
+                              label: active ? 'Detail dompet ${wallet.name}' : 'Pilih dompet ${wallet.name}',
+                              child: InkWell(key: ValueKey('wallet-card-${wallet.id}'),
+                                onTap: onTap, borderRadius: BorderRadius.circular(16),
+                                onHighlightChanged: (value) {
+                                  if (!reduced && mounted) {
+                                    setState(() => pressedId = value ? wallet.id : null);
+                                  }
+                                },
+                                child: BankCardPreview(name: wallet.name,
+                                  style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle),
+                                  preset: preset, type: wallet.type, compactFace: true, hideBalance: hidden,
+                                  artOffset: reduced ? 0 : delta * 7),
+                              ),
+                            ),
+                          )),
+                        ),
+                      );
+                    });
                   })),
                 SizedBox(height: 32, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   IconButton(tooltip: 'Dompet sebelumnya', color: foreground, visualDensity: VisualDensity.compact,

@@ -1,133 +1,240 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
-/// Independently drawn motifs inspired by local banking colour families.
-/// This does not reproduce bank card artwork or payment security elements.
+/// Original, clipped 320x202 artwork. All motifs are behind the text layer.
+/// Provider names identify a recorded wallet; these are not issuer card assets.
 class CardArtwork extends CustomPainter {
-  const CardArtwork({required this.issuer, required this.preset, required this.ink, required this.light});
-  final String issuer;
-  final String? preset;
-  final Color ink;
+  const CardArtwork({required this.issuer, required this.preset,
+    required this.base, required this.light, this.offset = 0});
+  final String issuer, preset;
+  final Color base;
   final bool light;
+  final double offset;
+
+  Color get silver => const Color(0xFFD6E1EF);
+  Color get gold => const Color(0xFFE9C875);
+  Color get ink => light ? const Color(0xFF20374F) : Colors.white;
+
+  void fill(Canvas canvas, Path path, Color color, [double opacity = 1]) {
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: opacity));
+  }
+
+  void stroke(Canvas canvas, Path path, Color color, {double opacity = .55, double width = 1}) {
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke..strokeWidth = width..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round);
+  }
+
+  void box(Canvas canvas, Rect rect, double radius, Color color, {double alpha = 1}) {
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  void ring(Canvas canvas, Offset center, double radius, Color color, double width, double alpha) {
+    canvas.drawCircle(center, radius, Paint()..color = color.withValues(alpha: alpha)
+      ..style = PaintingStyle.stroke..strokeWidth = width);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final line = Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1.1;
-    final accent = Paint()..style = PaintingStyle.fill;
-    if (preset == 'shopeepay' || preset == 'dana' || preset == 'gopay' || preset == 'ovo' || preset == 'linkaja') {
-      final tint = Paint()..color = (light ? const Color(0xFF344C62) : Colors.white).withValues(alpha: .19);
-      if (preset == 'shopeepay') {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.62,h*.28,w*.46,h*.62), Radius.circular(w*.06)),tint);
-        canvas.drawArc(Rect.fromLTWH(w*.73,h*.13,w*.23,h*.32),3.14,3.14,false,line..strokeWidth=3);
-      } else if (preset == 'gopay') {
-        for (var i=0; i<3; i++) {
-          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.60+i*w*.08,h*.22+i*h*.07,w*.49,h*.58), const Radius.circular(24)),line..strokeWidth=3);
+    canvas.save();
+    canvas.scale(size.width / 320, size.height / 202);
+    canvas.clipRect(const Rect.fromLTWH(0, 0, 320, 202));
+    // Keep provider and product labels on a calm surface, irrespective of swipe.
+    canvas.clipRect(const Rect.fromLTWH(142, 0, 178, 202));
+    canvas.translate(offset, 0);
+    switch (preset) {
+      case 'bca-xpresi':
+        fill(canvas, Path()..moveTo(245,0)..lineTo(299,0)..lineTo(202,202)..lineTo(145,202)..close(),
+          const Color(0xFF84B3EF), .86);
+        fill(canvas, Path()..moveTo(232,0)..lineTo(275,0)..lineTo(333,133)..lineTo(333,202)
+          ..lineTo(307,202)..close(), const Color(0xFFB6D8FC), .65);
+        fill(canvas, Path()..moveTo(301,0)..lineTo(336,0)..lineTo(336,96)..close(), gold);
+        stroke(canvas, Path()..moveTo(246,0)..lineTo(150,202), silver, width: 1.3);
+      case 'mandiri-livin':
+        _ribbon(canvas, const Color(0xFFF0C75E), const Color(0xFF78A8DE), narrow: true);
+      case 'mandiri-gold':
+      case 'mandiri-silver':
+      case 'mandiri-platinum':
+      case 'mandiri-titanium':
+      case 'mandiri-prioritas':
+        _ribbon(canvas, light ? const Color(0xFF947440) : gold,
+          light ? const Color(0xFFF8EACB) : const Color(0xFF7393BF));
+      case 'bni':
+      case 'bni-gold':
+      case 'bni-platinum':
+        fill(canvas, Path()..moveTo(256,0)..lineTo(330,0)..lineTo(330,202)..lineTo(215,202)
+          ..quadraticBezierTo(251,107,256,0)..close(), const Color(0xFFC74918), .94);
+        fill(canvas, Path()..moveTo(237,0)..lineTo(256,0)..quadraticBezierTo(251,107,215,202)
+          ..lineTo(194,202)..quadraticBezierTo(233,108,237,0)..close(),
+          const Color(0xFF08776D), .94);
+        stroke(canvas, Path()..moveTo(279,6)..quadraticBezierTo(280,111,246,196),
+          Colors.white, opacity: .45, width: 1.2);
+      case 'bri-tokopedia':
+        _mosaic(canvas, const Color(0xFF74D7A0), const Color(0xFF89BDF0));
+      case 'bri-britama-x':
+        _mosaic(canvas, const Color(0xFF8FBDF5), const Color(0xFFADC0D8));
+      case 'bsi':
+        fill(canvas, Path()..moveTo(247,0)..lineTo(330,46)..lineTo(330,202)
+          ..lineTo(213,202)..lineTo(159,112)..close(), const Color(0xFF81D8C3), .48);
+        for (var i=0;i<4;i++) {
+          final d=i*15.0;
+          stroke(canvas, Path()..moveTo(247+d,0)..lineTo(169+d,112)..lineTo(220+d,202),
+            i==1 ? gold : const Color(0xFFB2E4D8), opacity: .65, width: i==1 ? 2.4 : 1.1);
         }
-        canvas.drawCircle(Offset(w*.85,h*.57),w*.035,tint);
-      } else if (preset == 'dana') {
-        for (var i=0; i<4; i++) {
-          canvas.drawPath(Path()..moveTo(w*.60,h*.08+i*h*.18)..cubicTo(w*.78,h*.31+i*h*.18,w*.87,h*.04+i*h*.18,w,h*.24+i*h*.18),line..strokeWidth=3);
+      case 'shopeepay':
+        box(canvas,const Rect.fromLTWH(204,65,112,105),20,const Color(0xFFFFD0B5),alpha:.32);
+        stroke(canvas,Path()..moveTo(234,65)..cubicTo(234,19,285,19,285,65),
+          const Color(0xFFFFE4D4),width:7,opacity:.78);
+        box(canvas,const Rect.fromLTWH(242,109,36,9),4,const Color(0xFFFFE4D4),alpha:.85);
+      case 'gopay':
+        box(canvas,const Rect.fromLTWH(194,53,140,104),22,const Color(0xFF8AD9F0),alpha:.21);
+        box(canvas,const Rect.fromLTWH(213,69,126,99),22,const Color(0xFF8AD9F0),alpha:.35);
+        box(canvas,const Rect.fromLTWH(237,94,99,47),18,const Color(0xFFAEE6F4),alpha:.45);
+        canvas.drawCircle(const Offset(259,117),5,Paint()..color=const Color(0xFFE4FAFF));
+      case 'dana':
+        _waves(canvas,const Color(0xFFA6D9FF), const Color(0xFF6EBAF5));
+      case 'ovo':
+        canvas.drawOval(const Rect.fromLTWH(173,25,184,157),Paint()..color=const Color(0xFFB2A4E3).withValues(alpha:.24));
+        canvas.drawOval(const Rect.fromLTWH(217,52,135,109),Paint()..color=const Color(0xFFD0C3FA).withValues(alpha:.38));
+        ring(canvas,const Offset(295,104),39,const Color(0xFFE2D8FF),1.3,.6);
+      case 'linkaja':
+        fill(canvas,Path()..moveTo(263,0)..lineTo(330,0)..lineTo(330,202)..lineTo(174,202)..close(),
+          const Color(0xFFF4B2B6),.36);
+        fill(canvas,Path()..moveTo(304,0)..lineTo(320,0)..lineTo(244,202)..lineTo(228,202)..close(),
+          const Color(0xFFF8CDD0),.64);
+      case 'flazz':
+        _bands(canvas,const Color(0xFF9DD6FA),horizontal:true);
+      case 'mandiri-emoney':
+        _bands(canvas,light ? const Color(0xFF987139) : gold,horizontal:false);
+      case 'brizzi':
+        _mosaic(canvas,const Color(0xFF8AD9F0),silver);
+      case 'tapcash':
+        _mosaic(canvas,const Color(0xFFFFD392),const Color(0xFF68D0BD));
+      case 'cash':
+      case 'cash-cream':
+        _cash(canvas);
+      case 'blu':
+        for(var i=0;i<4;i++) {
+          final d=i*23.0;
+          ring(canvas,Offset(333,84),55+d,const Color(0xFF8AD9F0),11,.18+i*.08);
         }
-      } else if (preset == 'ovo') {
-        canvas.drawOval(Rect.fromLTWH(w*.61,h*.11,w*.50,h*.75),tint);
-        canvas.drawOval(Rect.fromLTWH(w*.73,h*.24,w*.28,h*.49),Paint()..color=const Color(0xFFB2A4E3).withValues(alpha:.36));
-      } else {
-        canvas.drawPath(Path()..moveTo(w*.77,0)..lineTo(w,0)..lineTo(w,h)..lineTo(w*.58,h)..close(),tint);
-        canvas.drawPath(Path()..moveTo(w*.92,0)..lineTo(w*.76,h)..lineTo(w*.89,h)..lineTo(w,0)..close(),line..style=PaintingStyle.fill);
-      }
-    } else if (issuer == 'Tunai') {
-      final fill = Paint()..color=(light ? const Color(0xFF567047) : const Color(0xFFB4E2AF)).withValues(alpha:.25);
-      canvas.save();
-      canvas.translate(w*.81,h*.52);
-      canvas.rotate(-.18);
-      for (var i=0;i<3;i++) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-w*.13+i*7,-h*.24+i*9,w*.36,h*.39),const Radius.circular(8)),fill);
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-w*.13+i*7,-h*.24+i*9,w*.36,h*.39),const Radius.circular(8)),line);
-      }
-      canvas.restore();
-    } else if (issuer == 'BSI') {
-      accent.color=const Color(0xFF81D8C3).withValues(alpha:.44);
-      canvas.drawPath(Path()..moveTo(w*.78,0)..lineTo(w,h*.28)..lineTo(w,h)..lineTo(w*.68,h)..lineTo(w*.53,h*.54)..close(),accent);
-      for (var i=0;i<4;i++) {
-        canvas.drawPath(Path()..moveTo(w*.79+i*w*.04,0)..lineTo(w*.58+i*w*.04,h*.55)..lineTo(w*.76+i*w*.04,h),line);
-      }
-    } else if (issuer == 'Bank Jago' || issuer == 'SeaBank' || issuer == 'Danamon' || issuer == 'Superbank') {
-      accent.color=const Color(0xFFFFD392).withValues(alpha:.44);
-      canvas.drawCircle(Offset(w*.97,h*.15),w*.29,accent);
-      canvas.drawCircle(Offset(w*.91,h*.86),w*.24,line..strokeWidth=4);
-    } else if (preset == 'flazz' || preset == 'mandiri-emoney' || preset == 'brizzi' || preset == 'tapcash') {
-      for (var i=0;i<5;i++) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.65+i*9,h*.12+i*10,w*.49,h*.76),const Radius.circular(18)),line..strokeWidth=2.2);
-      }
-    } else if (preset == 'bca-xpresi') {
-      accent.color = const Color(0xFF84B3EF).withValues(alpha: .78);
-      canvas.drawPath(Path()..moveTo(w*.72,0)..lineTo(w,0)..lineTo(w*.62,h)..lineTo(w*.35,h)..close(), accent);
-      accent.color = const Color(0xFFE9BE71).withValues(alpha: .95);
-      canvas.drawPath(Path()..moveTo(w*.95,0)..lineTo(w,0)..lineTo(w,h*.55)..lineTo(w*.77,h)..lineTo(w*.65,h)..close(), accent);
-    } else if (issuer == 'BNI') {
-      accent.color = const Color(0xFFF08D43).withValues(alpha: light ? .56 : .78);
-      canvas.drawPath(Path()..moveTo(w*.79,0)..lineTo(w,0)..lineTo(w,h)..lineTo(w*.88,h)
-        ..quadraticBezierTo(w*.58,h*.60,w*.79,0)..close(), accent);
-      for (var i = 0; i < 4; i++) {
-        final shift = i * w * .055;
-        canvas.drawPath(Path()..moveTo(w*.72+shift,0)
-          ..quadraticBezierTo(w*.43+shift,h*.55,w*.84+shift,h), line);
-      }
-    } else if (issuer == 'Mandiri') {
-      // Distinct abstract folded ribbon, with a darker edge on gold finishes.
-      final ribbon = light ? const Color(0xFF8C672E) : const Color(0xFFE0B55B);
-      final second = light ? const Color(0xFFF7E7B9) : const Color(0xFF638ED2);
-      accent.color = ribbon.withValues(alpha: .85);
-      canvas.drawPath(Path()..moveTo(w*.57,0)..lineTo(w*.75,0)
-        ..cubicTo(w*.56,h*.46,w*1.05,h*.54,w*.86,h)
-        ..lineTo(w*.67,h)..cubicTo(w*.87,h*.53,w*.37,h*.42,w*.57,0)..close(), accent);
-      accent.color = second.withValues(alpha: .84);
-      canvas.drawPath(Path()..moveTo(w*.83,0)..lineTo(w,0)..lineTo(w,h*.24)
-        ..cubicTo(w*.77,h*.44,w*.95,h*.78,w*.92,h)
-        ..lineTo(w*.77,h)..cubicTo(w*.96,h*.64,w*.58,h*.37,w*.83,0)..close(), accent);
-      for (var i=0; i<5; i++) {
-        final shift=i*w*.024;
-        canvas.drawPath(Path()..moveTo(w*.60+shift,0)..cubicTo(w*.43+shift,h*.39,w*.95+shift,h*.56,w*.78+shift,h),line);
-      }
-    } else if (preset == 'bri-tokopedia' || preset == 'bri-britama-x') {
-      final stroke = Paint()..color = (preset == 'bri-tokopedia' ? const Color(0xFF74D7A0) : const Color(0xFF9CB9E9)).withValues(alpha:.70)
-        ..strokeWidth=2.2..strokeCap=StrokeCap.round;
-      for (var i=0;i<5;i++) {
-        for (var j=0;j<5;j++) {
-          final x=w*.58+i*w*.082, y=h*.10+j*h*.18;
-          canvas.drawLine(Offset(x,y),Offset(x+w*.045,y),stroke);
-          if ((i+j).isEven) {
-            canvas.drawLine(Offset(x+w*.045,y),Offset(x+w*.045,y+h*.085),stroke);
+      case 'seabank':
+        _waves(canvas,const Color(0xFFF8BA84),const Color(0xFFFFDBB7));
+      case 'jago':
+        box(canvas,const Rect.fromLTWH(224,12,113,102),35,const Color(0xFFFFD392),alpha:.58);
+        box(canvas,const Rect.fromLTWH(187,119,143,71),28,const Color(0xFFFFE7BC),alpha:.31);
+      case 'cimb':
+        fill(canvas,Path()..moveTo(249,0)..lineTo(330,0)..lineTo(330,202)..lineTo(198,202)
+          ..lineTo(254,105)..lineTo(198,0)..close(),const Color(0xFFF2B3BC),.48);
+      case 'ocbc':
+        ring(canvas,const Offset(319,94),86,const Color(0xFFF2B3BC),24,.55);
+        ring(canvas,const Offset(319,94),46,const Color(0xFFF8DCE1),2,.6);
+      case 'permata':
+        for(var i=0;i<3;i++) {
+          canvas.save();
+          canvas.translate(280,105);
+          canvas.rotate((i-1)*.66);
+          canvas.drawOval(const Rect.fromLTWH(-24,-76,48,122),
+            Paint()..color=const Color(0xFFA6D8B8).withValues(alpha:.25+i*.1));
+          canvas.restore();
+        }
+      case 'danamon':
+        for(var i=0;i<8;i++) {
+          final a=-math.pi/2+i*math.pi/7;
+          final end=Offset(320+math.cos(a)*122,101+math.sin(a)*122);
+          canvas.drawLine(const Offset(320,101),end,Paint()..strokeWidth=5
+            ..color=const Color(0xFFFFE0A7).withValues(alpha:.48));
+        }
+      case 'bank-neo':
+        box(canvas,const Rect.fromLTWH(228,28,105,64),12,const Color(0xFF987139),alpha:.65);
+        box(canvas,const Rect.fromLTWH(190,99,145,72),12,const Color(0xFFF8EACB),alpha:.5);
+      case 'jenius':
+        ring(canvas,const Offset(295,102),67,const Color(0xFFC0E7F7),12,.6);
+        box(canvas,const Rect.fromLTWH(256,94,90,16),8,const Color(0xFFC0E7F7),alpha:.55);
+      case 'superbank':
+        box(canvas,const Rect.fromLTWH(234,10,110,90),42,const Color(0xFFC9B9F4),alpha:.5);
+        box(canvas,const Rect.fromLTWH(185,105,115,88),42,const Color(0xFFC9B9F4),alpha:.28);
+      default:
+        if (issuer == 'BCA') {
+          final accent = light ? const Color(0xFF65758A) : const Color(0xFF8BBDEB);
+          for(var i=0;i<6;i++) {
+            ring(canvas,const Offset(335,25),40+i*19.0,accent,i==2?8:1.2,.58);
           }
+        } else if (issuer == 'BRI') {
+          _waves(canvas, light ? const Color(0xFF8C672E) : const Color(0xFF79B8F2), ink);
+        } else {
+          _bands(canvas, Color.lerp(base, ink, .55)!, horizontal:false);
         }
-      }
-    } else if (issuer == 'BRI') {
-      accent.color = const Color(0xFF67A9E5).withValues(alpha: .32);
-      canvas.drawPath(Path()..moveTo(w*.72,0)..lineTo(w,0)..lineTo(w,h)
-        ..lineTo(w*.58,h)..quadraticBezierTo(w*.91,h*.42,w*.72,0)..close(),accent);
-      for (var i=0;i<6;i++) {
-        final shift=i*w*.04;
-        canvas.drawPath(Path()..moveTo(w*.55+shift,0)
-          ..quadraticBezierTo(w*.92+shift,h*.40,w*.59+shift,h),line);
-      }
-    } else if (preset == 'blu') {
-      for (var i=0;i<5;i++) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.62+i*10,h*.10+i*10,w*.55,h*.8),
-          const Radius.circular(28)),line);
-      }
-    } else if (issuer == 'BCA') {
-      for (var i=0;i<6;i++) {
-        canvas.drawCircle(Offset(w*.98,h*.14),w*.18+i*w*.042,line);
-      }
-    } else {
-      for (var i=0;i<5;i++) {
-        final offset=i*w*.045;
-        canvas.drawLine(Offset(w*.58+offset,h),Offset(w+offset,h*.06),line);
+    }
+    canvas.restore();
+  }
+
+  void _ribbon(Canvas canvas, Color accent, Color highlight, {bool narrow=false}) {
+    final a=narrow?235.0:208.0;
+    fill(canvas,Path()..moveTo(a,0)..lineTo(a+41,0)
+      ..cubicTo(a-42,84,343,113,275,202)..lineTo(231,202)
+      ..cubicTo(294,119,a-64,87,a,0)..close(),accent,.9);
+    fill(canvas,Path()..moveTo(286,0)..lineTo(330,0)..lineTo(330,42)
+      ..cubicTo(264,82,350,153,300,202)..lineTo(276,202)
+      ..cubicTo(330,143,246,85,286,0)..close(),highlight,.74);
+    stroke(canvas,Path()..moveTo(a+12,0)..cubicTo(a-46,87,326,110,244,202),
+      highlight,width:1.4,opacity:.75);
+  }
+
+  void _mosaic(Canvas canvas, Color a, Color b) {
+    for(var y=0;y<5;y++) {
+      for(var x=0;x<5;x++) {
+        final left=187+x*28.0, top=21+y*36.0;
+        final accent=(x+y)%3==0?b:a;
+        final shape=Path()..moveTo(left,top)..relativeLineTo(13,0);
+        if((x+y).isEven) {
+          shape.relativeLineTo(0,13);
+        }
+        stroke(canvas,shape,accent,width:3.8,opacity:.9);
+        if((x*2+y)%4==1) {
+          box(canvas,Rect.fromLTWH(left+2,top+11,5,5),1.5,accent,alpha:.7);
+        }
       }
     }
   }
 
+  void _waves(Canvas canvas, Color a, Color b) {
+    for(var i=0;i<4;i++) {
+      final d=i*28.0;
+      stroke(canvas,Path()..moveTo(172,8+d)..cubicTo(232,88+d,265,-22+d,335,39+d),
+        i.isEven?a:b,width:i==1?15:3.5,opacity:i==1?.42:.7);
+    }
+  }
+
+  void _bands(Canvas canvas, Color accent, {required bool horizontal}) {
+    for(var i=0;i<4;i++) {
+      if(horizontal) {
+        box(canvas,Rect.fromLTWH(172,33+i*33.0,170,14),7,accent,alpha:.28+i*.14);
+      } else {
+        stroke(canvas,Path()..moveTo(228+i*24.0,0)..lineTo(162+i*24.0,202),
+          accent,width:i==1?16:2,opacity:.42+i*.08);
+      }
+    }
+  }
+
+  void _cash(Canvas canvas) {
+    final note = light ? const Color(0xFF567047) : const Color(0xFFB4E2AF);
+    canvas.save();
+    canvas.translate(257,103);
+    canvas.rotate(-.17);
+    for(var i=0;i<3;i++) {
+      final rect=Rect.fromLTWH(-68+i*10.0,-43+i*10.0,130,76);
+      box(canvas,rect,8,note,alpha:.22+i*.14);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(6),const Radius.circular(5)),
+        Paint()..color=note.withValues(alpha:.7)..style=PaintingStyle.stroke..strokeWidth=1);
+    }
+    ring(canvas,const Offset(20,15),18,note,1.6,.85);
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(covariant CardArtwork old) =>
-    old.issuer!=issuer || old.preset!=preset || old.ink!=ink || old.light!=light;
+  bool shouldRepaint(covariant CardArtwork oldDelegate) =>
+    oldDelegate.issuer != issuer || oldDelegate.preset != preset || oldDelegate.base != base ||
+    oldDelegate.light != light || oldDelegate.offset != offset;
 }

@@ -31,8 +31,8 @@ class FinanceRepository {
     }
     validateCardStyle(type, cardPreset, cardStyle);
     await _wallets.add({'name': clean, 'type': type,
-      if (cardPreset != null) 'cardPreset': cardPreset,
-      if (cardStyle != null) 'cardStyle': cardStyle,
+      'cardPreset': ?cardPreset,
+      'cardStyle': ?cardStyle,
       'createdAt': FieldValue.serverTimestamp()});
   }
 
