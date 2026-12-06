@@ -16,16 +16,16 @@ abstract final class AppTheme {
   static final light = ShadThemeData(
     brightness: Brightness.light,
     colorScheme: const ShadBlueColorScheme.light(
-      background: Color(0xFFF8FAFC), foreground: Color(0xFF172438),
+      background: Color(0xFFF5F6F8), foreground: Color(0xFF1C2736),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
-      primary: Color(0xFF254A91), primaryForeground: Color(0xFFFFFFFF),
-      secondary: Color(0xFFEDF1F6), secondaryForeground: Color(0xFF172438),
-      muted: Color(0xFFEDF1F6), mutedForeground: Color(0xFF59687D),
-      accent: Color(0xFFE9EFF9), accentForeground: Color(0xFF254A91),
+      primary: Color(0xFF203C65), primaryForeground: Color(0xFFFFFFFF),
+      secondary: Color(0xFFECEFF3), secondaryForeground: Color(0xFF1C2736),
+      muted: Color(0xFFECEFF3), mutedForeground: Color(0xFF59687D),
+      accent: Color(0xFFE9EFF9), accentForeground: Color(0xFF203C65),
       border: Color(0xFFDCE3ED), input: Color(0xFFDCE3ED),
-      ring: Color(0xFF254A91),
+      ring: Color(0xFF203C65),
     ),
-    radius: const BorderRadius.all(Radius.circular(8)),
+    radius: const BorderRadius.all(Radius.circular(12)),
   );
 
   static final dark = ShadThemeData(
@@ -40,13 +40,13 @@ abstract final class AppTheme {
       border: Color(0xFF354863), input: Color(0xFF354863),
       ring: Color(0xFF93C5FD),
     ),
-    radius: const BorderRadius.all(Radius.circular(8)),
+    radius: const BorderRadius.all(Radius.circular(12)),
   );
 
   static ThemeData material(BuildContext context, ThemeData base) {
     final s = (base.brightness == Brightness.dark ? dark : light).colorScheme;
     final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: s.border),
     );
     return base.copyWith(

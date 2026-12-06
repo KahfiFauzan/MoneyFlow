@@ -21,7 +21,7 @@ class AuthField extends StatelessWidget {
     children: [
       Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 7),
-      ShadInput(controller: controller, enabled: enabled, keyboardType: keyboardType,
+      ShadInput(controller: controller, enabled: enabled, keyboardType: keyboardType ?? TextInputType.text,
         autofillHints: autofillHints, obscureText: obscure,
         autocorrect: !obscure && keyboardType != TextInputType.emailAddress,
         enableSuggestions: !obscure, onSubmitted: onSubmitted,

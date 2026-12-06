@@ -75,3 +75,6 @@ Reference: [SAVVR recurring payments](https://savvr.app/help/catat/transaksi-rut
 - Keep Android application ID and Firebase project unchanged for in-place upgrade compatibility.
 
 The current branch uses standalone design widget packages. Do not reintroduce deprecated Flutter Material/Cupertino imports. Run strict `flutter analyze` and `flutter test` before building the APK.
+
+## Interactive mobile iteration
+Use the user-provided screens as interaction references, not visual assets: independently designed card art, neutral light canvas, restrained navy accent, actual draggable activity panel and a labelled shadcn button dock. Login and reset use ShadInput and ShadButton variants. The same wallet editor is used for preview and production. Use platform components only for native functionality. Review rendered screens before accepting the design; a code change is not visual approval.

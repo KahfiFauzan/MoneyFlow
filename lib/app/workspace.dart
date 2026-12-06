@@ -135,8 +135,7 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(title: selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
-        backgroundColor: selected == 2 ? const Color(0xFF17243A) : null,
-        foregroundColor: selected == 2 ? Colors.white : null, actions: [
+        actions: [
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {

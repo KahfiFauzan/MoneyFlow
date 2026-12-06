@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,
@@ -9,31 +10,26 @@ class MobileDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const navy = Color(0xFF17243A);
+    final colors = ShadTheme.of(context).colorScheme;
     return SafeArea(top: false, child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
       child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: Material(
-          color: navy, borderRadius: BorderRadius.circular(36),
-          child: Padding(padding: const EdgeInsets.all(6), child: Row(children: [
-            _DockItem(label: 'Beranda', icon: Icons.home_outlined,
-              selected: selected == 0, onTap: () => onSelect(0)),
-            _DockItem(label: 'Dompet', icon: Icons.account_balance_wallet_outlined,
-              selected: selected == 2, onTap: () => onSelect(2)),
-            Expanded(child: Center(child: Semantics(button: true, label: 'Catat transaksi',
-              child: Tooltip(message: 'Catat transaksi', child: Material(
-                color: const Color(0xFFBBD5FF), shape: const CircleBorder(),
-                child: InkWell(customBorder: const CircleBorder(), onTap: onAdd,
-                  child: const SizedBox(width: 52, height: 52,
-                    child: Icon(Icons.add_rounded, color: navy, size: 29))),
-              )),
-            ))),
-            _DockItem(label: 'Laporan', icon: Icons.pie_chart_outline,
-              selected: selected == 3, onTap: () => onSelect(3)),
-            _DockItem(label: 'Jelajah', icon: Icons.grid_view_rounded,
-              selected: selected == 1 || selected == 4, onTap: onExplore),
-          ])),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: colors.card,
+            border: Border.all(color: colors.border),
+            borderRadius: BorderRadius.circular(28)),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+            child: Row(children: [
+              _DockItem('Beranda', Icons.home_outlined, selected == 0, () => onSelect(0)),
+              _DockItem('Dompet', Icons.account_balance_wallet_outlined, selected == 2, () => onSelect(2)),
+              Expanded(child: Center(child: Tooltip(message: 'Catat transaksi',
+                child: ShadButton(width: 46, height: 46, padding: EdgeInsets.zero,
+                  onPressed: onAdd, child: const Icon(Icons.add_rounded, size: 25))))),
+              _DockItem('Laporan', Icons.pie_chart_outline, selected == 3, () => onSelect(3)),
+              _DockItem('Jelajah', Icons.grid_view_rounded, selected == 1 || selected >= 4, onExplore),
+            ]),
+          ),
         ),
       )),
     ));
@@ -41,24 +37,27 @@ class MobileDock extends StatelessWidget {
 }
 
 class _DockItem extends StatelessWidget {
-  const _DockItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _DockItem(this.label, this.icon, this.selected, this.onTap);
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(child: Semantics(
-    button: true, selected: selected, label: label,
-    child: Tooltip(message: label, child: InkWell(
-      borderRadius: BorderRadius.circular(28), onTap: onTap,
-      child: AnimatedContainer(duration: const Duration(milliseconds: 180),
-        height: 52, margin: const EdgeInsets.symmetric(horizontal: 2),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF5F7FC) : Colors.transparent,
-          borderRadius: BorderRadius.circular(28)),
-        child: Icon(icon, size: 23,
-          color: selected ? const Color(0xFF17243A) : const Color(0xFFAAB6C8))),
-    )),
-  ));
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final ink = selected ? colors.primary : colors.mutedForeground;
+    return Expanded(child: Semantics(selected: selected, child: Tooltip(message: label,
+      child: ShadButton.ghost(height: 52, padding: EdgeInsets.zero,
+        foregroundColor: ink,
+        backgroundColor: selected ? colors.accent : Colors.transparent,
+        onPressed: onTap,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 21),
+          const SizedBox(height: 3),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 9, color: ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
+        ])),
+    )));
+  }
 }

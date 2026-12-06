@@ -12,6 +12,9 @@ flutter run -d chrome -t lib/preview_main.dart --web-port=8082
 The preview opens a wallet-first mobile shell constrained to a maximum width of 460 logical pixels. It reuses the production wallet carousel, activity panel, calendar, subscription page, mobile dock and reports. It has a separate in-memory dataset, a local record/transfer editor and mock wallets; Firebase and the cloud assistant are never initialized. The reset action and a full restart restore examples.
 
 Try:
+- Drag the activity sheet upward or tap its handle; collapse it to see the cards.
+- Add a bank wallet and choose the card model and finish; edit the selected bank card via Kartu.
+- Jelajah > Preview login opens the same login screen with a simulated authentication adapter. No emails or OAuth requests are sent.
 - Swipe the card deck or use the chevrons. Activity changes to match the selected wallet.
 - Hide the amounts. The deck and activity panel do not expose amounts while hidden.
 - Record a transaction or a transfer. The sample ledger and wallet totals update.
@@ -21,4 +24,4 @@ Try:
 
 Production has Firebase authentication, persistent transactions, the existing e-money/NFC and assistant features. The preview intentionally does not include every production feature, real bank artwork, actual card payments, installment or loan tracking, or live AI.
 
-The in-app wordmark is text-only; native launcher art is not changed by this patch. The dock is separated from content to avoid covering scrollable rows. The activity panel is a scrollable section, not a draggable overlay. Visual checks are still required on real Android/iOS devices. Google Sign-In and new Firestore rules require the existing configuration steps.
+The in-app wordmark is text-only; native launcher art is not changed by this patch. The dock is separated from content to avoid covering scrollable rows. The activity panel is a DraggableScrollableSheet; drag the list or tap the handle to expand/collapse. Visual checks are still required on real Android/iOS devices. Google Sign-In and new Firestore rules require the existing configuration steps.

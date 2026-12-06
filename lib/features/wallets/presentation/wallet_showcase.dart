@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
-import '../../finance/presentation/transaction_list.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
+import 'wallet_activity_panel.dart';
 
 class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
@@ -26,13 +27,15 @@ class WalletShowcase extends StatefulWidget {
 }
 
 class _WalletShowcaseState extends State<WalletShowcase> {
-  final controller = PageController(viewportFraction: .82);
+  final cards = PageController(viewportFraction: .86);
+  final sheet = DraggableScrollableController();
   int index = 0;
   bool hidden = false;
 
   @override
   void dispose() {
-    controller.dispose();
+    cards.dispose();
+    sheet.dispose();
     super.dispose();
   }
 
@@ -42,132 +45,121 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     if (index >= widget.wallets.length) {
       index = math.max(0, widget.wallets.length - 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && controller.hasClients) controller.jumpToPage(index);
+        if (mounted && cards.hasClients) cards.jumpToPage(index);
       });
     }
+  }
+
+  void move(int step) {
+    if (!cards.hasClients) return;
+    cards.animateToPage(index + step, duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic);
+  }
+
+  void toggleSheet(double resting) {
+    if (!sheet.isAttached) return;
+    final target = sheet.size > resting + .12 ? resting : .98;
+    sheet.animateTo(target, duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic);
   }
 
   @override
   Widget build(BuildContext context) {
     final wallets = widget.wallets;
     final chosen = wallets.isEmpty ? null : wallets[index.clamp(0, wallets.length - 1).toInt()];
-    final rows = chosen == null ? <FinanceEntry>[] : widget.summary.sorted.where((row) => row.wallet == chosen.name).toList();
-    final surface = Theme.of(context).colorScheme.surface;
+    final rows = chosen == null ? <FinanceEntry>[] : widget.summary.sorted
+      .where((row) => row.wallet == chosen.name).toList();
+    final colors = ShadTheme.of(context).colorScheme;
+
     return LayoutBuilder(builder: (context, bounds) {
-      final width = math.min(bounds.maxWidth, 560.0);
-      final cardHeight = (width * .82 / 1.586).clamp(128.0, 224.0).toDouble();
-      return ColoredBox(color: const Color(0xFF17243A), child: Center(
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            Padding(padding: const EdgeInsets.fromLTRB(22, 14, 22, 4), child: Row(children: [
-              Expanded(child: Text('${wallets.length} dompet · total saldo',
-                style: const TextStyle(color: Color(0xFFBAC9DE), fontSize: 13))),
-              TextButton(onPressed: widget.onAdd,
-                style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: const Color(0xFF2D3C55)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.add, size: 18), SizedBox(width: 4), Text('Tambah'),
-                ])),
-            ])),
-            Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 14), child: Row(children: [
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                child: Text(hidden ? '••••••••' : idr(widget.summary.balance),
-                  style: const TextStyle(fontSize: 34, letterSpacing: -1, fontWeight: FontWeight.w600, color: Colors.white)))),
-              IconButton(onPressed: () => setState(() => hidden = !hidden),
-                tooltip: hidden ? 'Tampilkan nominal' : 'Sembunyikan nominal',
-                color: const Color(0xFFBAC9DE),
-                icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 21)),
-            ])),
-            if (chosen == null)
-              const Padding(padding: EdgeInsets.fromLTRB(22, 20, 22, 36), child: Text(
-                'Tambahkan dompet pertama untuk mencatat saldo dan aktivitas.',
-                style: TextStyle(color: Colors.white70)))
-            else ...[
-              SizedBox(height: cardHeight + 14, child: PageView.builder(
-                controller: controller, itemCount: wallets.length,
-                onPageChanged: (value) => setState(() => index = value),
-                itemBuilder: (context, i) {
-                  final wallet = wallets[i];
-                  return AnimatedScale(scale: index == i ? 1 : .94,
-                    duration: const Duration(milliseconds: 180),
-                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-                      child: Center(child: BankCardPreview(
-                        name: wallet.name, style: wallet.cardStyle ?? (wallet.type == 'Bank' ? 'Blue' : 'Titanium'),
-                        preset: CardCatalog.byId(wallet.cardPreset), type: wallet.type,
-                        balance: widget.summary.walletBalance(wallet.name), hideBalance: hidden))),
-                  );
-                })),
-              Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 20), child: Row(
-                mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconButton(tooltip: 'Dompet sebelumnya', color: Colors.white70,
-                    onPressed: index == 0 ? null : () => controller.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
+      final width = math.min(bounds.maxWidth, 540.0);
+      final height = bounds.maxHeight;
+      final deckHeight = math.min(width * .86 / 1.586 + 12, 218.0);
+      // Keep the cards visible on short phones; the sheet can expand independently.
+      final availableDeck = math.min(deckHeight, math.max(112.0, height * .37));
+      final headerHeight = chosen == null ? 164.0 : 112 + availableDeck + 38;
+      final resting = (1 - headerHeight / math.max(height, 1.0)).clamp(.24, .75).toDouble();
+
+      return ColoredBox(color: colors.background, child: Center(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540),
+          child: Stack(children: [
+            Positioned.fill(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(padding: const EdgeInsets.fromLTRB(22, 8, 14, 0), child: Row(children: [
+                Expanded(child: Text('Total saldo tercatat', style: TextStyle(
+                  color: colors.mutedForeground, fontSize: 13, fontWeight: FontWeight.w500))),
+                ShadButton.outline(height: 34, padding: const EdgeInsets.symmetric(horizontal: 10),
+                  onPressed: widget.onAdd, leading: const Icon(Icons.add, size: 16),
+                  child: const Text('Tambah')),
+              ])),
+              Padding(padding: const EdgeInsets.fromLTRB(22, 2, 14, 10), child: Row(children: [
+                Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: Text(hidden ? '••••••••' : idr(widget.summary.balance),
+                    style: TextStyle(fontSize: 34, letterSpacing: -1.4, height: 1.1,
+                      fontWeight: FontWeight.w600, color: colors.foreground)))),
+                IconButton(onPressed: () => setState(() => hidden = !hidden),
+                  tooltip: hidden ? 'Tampilkan nominal' : 'Sembunyikan nominal',
+                  color: colors.mutedForeground,
+                  icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20)),
+              ])),
+              if (chosen == null)
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                  child: Text('Tambahkan dompet pertama.', style: TextStyle(color: colors.mutedForeground)))
+              else ...[
+                SizedBox(height: availableDeck, child: PageView.builder(
+                  controller: cards, itemCount: wallets.length,
+                  onPageChanged: (value) => setState(() => index = value),
+                  itemBuilder: (context, i) {
+                    final wallet = wallets[i];
+                    return AnimatedScale(scale: index == i ? 1 : .94,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                        child: Center(child: BankCardPreview(name: wallet.name,
+                          style: wallet.cardStyle ?? (wallet.type == 'Bank' ? 'Blue' : 'Titanium'),
+                          preset: CardCatalog.byId(wallet.cardPreset), type: wallet.type,
+                          balance: widget.summary.walletBalance(wallet.name), hideBalance: hidden))));
+                  })),
+                SizedBox(height: 38, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  IconButton(tooltip: 'Dompet sebelumnya', visualDensity: VisualDensity.compact,
+                    onPressed: index == 0 ? null : () => move(-1),
                     icon: const Icon(Icons.chevron_left, size: 20)),
-                  Flexible(child: Text('${index + 1} / ${wallets.length}  ·  ${chosen.name}', maxLines: 1,
-                    overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12))),
-                  IconButton(tooltip: 'Dompet berikutnya', color: Colors.white70,
-                    onPressed: index >= wallets.length - 1 ? null : () => controller.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
+                  for (int i = 0; i < math.min(wallets.length, 8); i++)
+                    AnimatedContainer(duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == index ? 15 : 5, height: 5,
+                      decoration: BoxDecoration(
+                        color: i == index ? colors.primary : colors.border,
+                        borderRadius: BorderRadius.circular(4))),
+                  if (wallets.length > 8) Text(' ${index + 1}/${wallets.length}',
+                    style: TextStyle(color: colors.mutedForeground, fontSize: 11)),
+                  IconButton(tooltip: 'Dompet berikutnya', visualDensity: VisualDensity.compact,
+                    onPressed: index >= wallets.length - 1 ? null : () => move(1),
                     icon: const Icon(Icons.chevron_right, size: 20)),
                 ])),
-            ],
-            Material(color: surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-              child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 350),
-                child: Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(child: Text(chosen == null ? 'Aktivitas' : 'Aktivitas ${chosen.name}',
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.5))),
-                      if (chosen != null && !hidden) TextButton(onPressed: () => widget.onDetail(chosen), child: const Text('Lihat semua')),
-                      if (chosen != null && chosen.type == 'Bank' && widget.onStyle != null)
-                        IconButton(tooltip: 'Ubah desain kartu', onPressed: () => widget.onStyle!(chosen), icon: const Icon(Icons.more_horiz)),
-                    ]),
-                    if (chosen != null) ...[
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        _WalletAction('Catat', Icons.add_rounded, () => widget.onRecord(chosen), primary: true),
-                        _WalletAction('Transfer', Icons.swap_horiz, widget.onTransfer == null ? null : () => widget.onTransfer!(chosen)),
-                        _WalletAction('Rutin', Icons.repeat_rounded, widget.onRecurring),
-                        _WalletAction('Laporan', Icons.pie_chart_outline, widget.onAnalytics),
-                      ]),
-                      const SizedBox(height: 20),
-                    ],
-                    if (hidden) const Padding(padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
-                    else if (rows.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Text('Belum ada aktivitas di dompet ini.', textAlign: TextAlign.center))
-                    else TransactionList(entries: rows.take(6).toList(), onEdit: widget.onEdit, onDelete: widget.onDelete),
-                    if (!hidden && widget.extra != null) ...[
-                      const SizedBox(height: 22), const Divider(), const SizedBox(height: 12), widget.extra!,
-                    ],
-                  ]),
-                ),
-              ),
+              ],
+            ])),
+            DraggableScrollableSheet(
+              controller: sheet, initialChildSize: resting, minChildSize: .24,
+              maxChildSize: .98, snap: true,
+              snapSizes: [if (resting > .24 && resting < .98) resting],
+              builder: (context, scroll) => WalletActivityPanel(
+                controller: scroll,
+                title: chosen == null ? 'Aktivitas' : 'Aktivitas ${chosen.name}',
+                rows: rows, hidden: hidden, onExpand: () => toggleSheet(resting),
+                actions: chosen == null ? [] : [
+                  WalletQuickAction('Catat', Icons.add_rounded, () => widget.onRecord(chosen), primary: true),
+                  WalletQuickAction('Transfer', Icons.swap_horiz, widget.onTransfer == null ? null : () => widget.onTransfer!(chosen)),
+                  WalletQuickAction('Rutin', Icons.repeat_rounded, widget.onRecurring),
+                  WalletQuickAction('Laporan', Icons.pie_chart_outline, widget.onAnalytics),
+                  if (chosen.type == 'Bank' && widget.onStyle != null)
+                    WalletQuickAction('Kartu', Icons.tune_rounded, () => widget.onStyle!(chosen)),
+                ],
+                onDetail: chosen != null && !hidden ? () => widget.onDetail(chosen) : null,
+                onEdit: widget.onEdit, onDelete: widget.onDelete, extra: widget.extra),
             ),
-          ],
-        )),
+          ]),
+        ),
       ));
     });
-  }
-}
-
-class _WalletAction extends StatelessWidget {
-  const _WalletAction(this.label, this.icon, this.onTap, {this.primary = false});
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final bool primary;
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16),
-      child: Opacity(opacity: onTap == null ? .4 : 1, child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(
-            shape: BoxShape.circle, color: primary ? const Color(0xFFBBD5FF) : scheme.surfaceContainerHighest.withValues(alpha: .7)),
-            child: Icon(icon, size: 23, color: primary ? const Color(0xFF17243A) : scheme.onSurface)),
-          const SizedBox(height: 7), Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-        ]),
-      )),
-    ));
   }
 }

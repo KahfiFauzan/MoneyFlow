@@ -21,3 +21,6 @@ The official google_sign_in plugin does not support Windows. Email/password cont
 Run flutter analyze and flutter test, then test Google sign-in with a real account on the configured platforms. CI cannot verify console configuration or an actual user session. Existing UID and ledger access should be checked after sign-in.
 
 References: https://firebase.google.com/docs/auth/flutter/federated-auth and https://pub.dev/packages/google_sign_in_ios.
+
+## Recovery UI and Android diagnostics
+Password reset has a dedicated view with inline success/error state. A successful Firebase request is not coupled to a snackbar. Unknown email addresses receive the same public response. Google setup errors are distinguished from canceled/interrupted sign-ins. The committed Android JSON currently has a web client but no Android SHA-specific OAuth entry. Register the fingerprint of the actual installed APK and refresh the config; source changes alone cannot complete that server-side setup. If automatic web client detection is unavailable, set the public web OAuth client ID with --dart-define=MONEYFLOW_GOOGLE_WEB_CLIENT_ID=... (never a client secret). The Android Gradle plugin is patched to 9.3.2 for the JDK 17 lint crash; lint remains enabled.

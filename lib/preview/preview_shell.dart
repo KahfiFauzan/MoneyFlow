@@ -15,6 +15,8 @@ import '../features/subscriptions/presentation/subscriptions_page.dart';
 import '../features/wallets/domain/wallet.dart';
 import '../features/wallets/presentation/wallet_showcase.dart';
 import '../features/wallets/presentation/wallet_detail.dart';
+import '../features/wallets/presentation/wallet_editor.dart';
+import 'preview_auth.dart';
 import 'preview_record.dart';
 
 class PreviewShell extends StatefulWidget {
@@ -91,15 +93,21 @@ class _PreviewShellState extends State<PreviewShell> {
     });
   }
 
-  Future<void> addWallet() async {
-    final name=await showDialog<String>(context:context,builder:(_)=>const _PreviewWalletDialog());
-    if (!mounted || name==null || name.trim().isEmpty) return;
-    if (wallets.any((w)=>w.name.toLowerCase()==name.trim().toLowerCase())) {
-      notify(context,'Nama dompet sudah digunakan.');
-      return;
-    }
-    setState(()=>wallets.add(Wallet(id:'demo-${++sequence}',name:name.trim(),type:'Tunai')));
-  }
+  Future<void> editWallet([Wallet? existing]) => openWalletEditor(context,
+    existing: existing, onSave: (draft) async {
+      if (existing == null && wallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
+        throw StateError('Nama dompet sudah digunakan.');
+      }
+      if (!mounted) return;
+      setState(() {
+        if (existing == null) {
+          wallets.add(Wallet(id: 'demo-${++sequence}', name: draft.name,
+            type: draft.type, cardPreset: draft.cardPreset, cardStyle: draft.cardStyle));
+        } else {
+          wallets = wallets.map((w) => w.id == draft.id ? draft : w).toList();
+        }
+      });
+    });
 
   Future<void> saveSubscription(Subscription row) async {
     row.validate();
@@ -151,7 +159,7 @@ class _PreviewShellState extends State<PreviewShell> {
         ],
       ]),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true)]),
-      WalletShowcase(wallets:wallets,summary:summary,onAdd:addWallet,
+      WalletShowcase(wallets:wallets,summary:summary,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
         onDetail:(wallet)=>openWalletDetail(context,wallet,summary)),
@@ -181,27 +189,9 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
+            ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
           ])),
       ]),
     ))));
   }
-}
-
-class _PreviewWalletDialog extends StatefulWidget {
-  const _PreviewWalletDialog();
-  @override
-  State<_PreviewWalletDialog> createState()=>_PreviewWalletDialogState();
-}
-class _PreviewWalletDialogState extends State<_PreviewWalletDialog> {
-  final name=TextEditingController();
-  @override
-  void dispose(){name.dispose();super.dispose();}
-  @override
-  Widget build(BuildContext context)=>AlertDialog(
-    title:const Text('Tambah dompet contoh'),
-    content:TextField(controller:name,decoration:const InputDecoration(labelText:'Nama dompet')),
-    actions:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Batal')),
-      FilledButton(onPressed:()=>Navigator.pop(context,name.text),child:const Text('Tambah')),
-    ]);
 }

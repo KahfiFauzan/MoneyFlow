@@ -52,9 +52,7 @@ class _SignInPageState extends State<SignInPage> {
       await action();
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        setState(() => error = e.code == 'google-canceled'
-          ? 'Pemilihan akun dibatalkan. Jika ini terjadi setelah memilih akun, periksa SHA-1 dan OAuth Android.'
-          : authMessage(e.code));
+        setState(() => error = authMessage(e.code));
       }
       return;
     } catch (_) {
