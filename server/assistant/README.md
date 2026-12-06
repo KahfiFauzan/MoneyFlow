@@ -1,0 +1,26 @@
+# MoneyFlow Assistant
+
+Server-side generative inference with Cloudflare Workers AI and Firebase authentication. The existing model is prompted with an application knowledge base and examples; this is not fine-tuning. The server classifies the scope before generation, validates structured responses, recomputes financial aggregates, redacts obvious credentials, rate limits authenticated users and avoids logging request contents. Guardrails and model accuracy are not guaranteed; users should check important figures.
+
+## Deploy
+From repository root in PowerShell:
+```powershell
+cd server/assistant
+npm install
+npm test
+npx wrangler login
+npm run deploy
+```
+Copy the deployed HTTPS URL and append /assistant. The Worker uses the Firebase project ID already configured in MoneyFlow (moneyfliow). Update the project ID if using a different Firebase project. No AI API key is embedded in Flutter.
+
+From repository root:
+```powershell
+flutter pub get
+flutter run --dart-define=MONEYFLOW_AI_ENDPOINT=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/assistant
+```
+For Flutter web, configure exact allowed origin(s) in ALLOWED_ORIGINS (comma-separated) and redeploy. For mobile no browser Origin header is normally present. Enable the online mode in the Asisten page after reading its data-sharing notice.
+
+Workers AI has account-level free usage limits, and the per-user rate limiter is approximate by Cloudflare location. Keep the Workers Free plan if you do not want paid overage. Each online question can invoke the model twice. No direct bank access, automated payments, investments, or real-time card balance access.
+
+## Tests
+npm test runs validation and mocked handler tests. It does not establish that live inference, Firebase credentials, rate limiter or deployed endpoint work. After deployment, use an actual Firebase account to test allowed/outside/unsafe prompts and a provider failure. Only the deployed Worker URL can activate live inference.

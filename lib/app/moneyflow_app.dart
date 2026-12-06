@@ -18,13 +18,12 @@ class _MoneyFlowAppState extends State<MoneyFlowApp> {
   final auth = AuthRepository();
   late final changes = auth.changes;
   @override
-  Widget build(BuildContext context) => ShadApp.custom(
+  Widget build(BuildContext context) => ShadApp(
     theme: AppTheme.light, darkTheme: AppTheme.dark,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-    appBuilder: (context) => MaterialApp(
-      debugShowCheckedModeBanner: false, title: 'MoneyFlow',
-      theme: AppTheme.material(context, ShadTheme.of(context).toThemeData()),
-      home: StreamBuilder<User?>(stream: changes, builder: (context, snapshot) {
+    debugShowCheckedModeBanner: false, title: 'MoneyFlow',
+    materialThemeBuilder: AppTheme.material,
+    home: StreamBuilder<User?>(stream: changes, builder: (context, snapshot) {
         if (snapshot.hasError) return const Scaffold(body: Center(child: Text('Sesi gagal dimuat. Buka ulang aplikasi.')));
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -37,6 +36,5 @@ class _MoneyFlowAppState extends State<MoneyFlowApp> {
             widget.preferences.setBool('moneyflow_dark', value);
           });
       }),
-    ),
   );
 }

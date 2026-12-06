@@ -81,7 +81,8 @@ class _WorkspaceState extends State<Workspace> {
         DashboardPage(summary: summary, repository: repository, onAdd: () => addEntry(values), onTransactions: () => setState(() => selected = 1)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),
-          onTransfer: () => openTransactionEditor(context, repository, values, transfer: true), cards: CardsSection(repository: cards)),
+          onTransfer: () => openTransactionEditor(context, repository, values, transfer: true),
+          onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),
         AnalyticsPage(summary: summary),
         StreamBuilder<int?>(stream: budgetStream, builder: (context, snapshot) => AssistantPage(summary: summary, budget: snapshot.data)),
       ]);

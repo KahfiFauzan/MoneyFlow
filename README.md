@@ -5,9 +5,10 @@ Personal finance tracker for Android, iOS and supported Flutter desktop/web targ
 ## Features
 - Wallet-based transaction ledger, edit/delete/search/filter and paired internal transfers
 - Monthly budgets, cash-flow and spending analysis
+- Bank wallet card templates: Mandiri, BCA Xpresi, Paspor, and other issuers; selectable Blue, Black, Gold, Platinum, Titanium and more
 - E-money card records with manual balance observations
 - Android NFC tag association (not issuer balance reading or top-up)
-- Local finance assistant and optional authenticated AI endpoint
+- Local finance assistant and Cloudflare Workers AI backend (deploy and opt in to use live inference)
 - Responsive navigation, light and dark mode
 
 ## Development
@@ -20,6 +21,9 @@ flutter test
 flutter run
 ```
 Configure Firebase for your own environment and ensure Firestore rules protect per-user data and allow the new subcollections. See the architecture document before configuring online AI.
+
+## Generative assistant
+[Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint.
 
 ## Android download
 [Published v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk) — older release; does not contain the v0.3.0 changes until a new APK is built and published.

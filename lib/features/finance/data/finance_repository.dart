@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/finance_entry.dart';
 import '../../wallets/domain/wallet.dart';
+import '../../wallets/domain/card_catalog.dart';
 import '../../../core/formatters.dart';
 
 class FinanceRepository {
@@ -21,14 +22,31 @@ class FinanceRepository {
     }
     return byName.values.toList()..sort((a, b) => a.name.compareTo(b.name));
   });
-  Future<void> addWallet(String name, String type) async {
+  Future<void> addWallet(String name, String type, {String? cardPreset, String? cardStyle}) async {
     final clean = name.trim();
     if (clean.isEmpty || clean.length > 32) throw ArgumentError('Nama dompet tidak valid.');
     final existing = await _wallets.get();
     if (existing.docs.any((d) => (d.data()['name'] ?? '').toString().toLowerCase() == clean.toLowerCase())) {
       throw StateError('Nama dompet sudah digunakan.');
     }
-    await _wallets.add({'name': clean, 'type': type, 'createdAt': FieldValue.serverTimestamp()});
+    validateCardStyle(type, cardPreset, cardStyle);
+    await _wallets.add({'name': clean, 'type': type,
+      if (type == 'Bank') ...{'cardPreset': cardPreset, 'cardStyle': cardStyle},
+      'createdAt': FieldValue.serverTimestamp()});
+  }
+
+  void validateCardStyle(String type, String? preset, String? style) {
+    if (type == 'Bank' && ((preset != null && CardCatalog.byId(preset) == null) ||
+        (style != null && !CardCatalog.styles.contains(style)))) {
+      throw ArgumentError('Pilihan kartu tidak valid.');
+    }
+  }
+
+  Future<void> updateWalletCard(Wallet wallet, String preset, String style) async {
+    validateCardStyle('Bank', preset, style);
+    // Preserve the legacy wallet name used by transaction documents.
+    await _wallets.doc(wallet.id).update({'type': 'Bank', 'cardPreset': preset,
+      'cardStyle': style, 'updatedAt': FieldValue.serverTimestamp()});
   }
 
   Future<void> saveEntry({
