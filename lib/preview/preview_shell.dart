@@ -9,11 +9,8 @@ import '../shared/brand_lockup.dart';
 import '../shared/desktop_navigation.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
-import '../features/dashboard/presentation/balance_overview.dart';
-import '../features/dashboard/presentation/adaptive_overview.dart';
-import '../features/dashboard/presentation/balance_trend.dart';
 import '../features/dashboard/presentation/budget_progress.dart';
-import '../features/dashboard/presentation/home_actions.dart';
+import '../features/dashboard/presentation/finance_dashboard.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
 import '../features/finance/domain/quick_entry.dart';
@@ -29,7 +26,6 @@ import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
-import '../features/dashboard/presentation/planning_panel.dart';
 import '../shared/getting_started.dart';
 import '../shared/moneyflow_language.dart';
 import '../features/financing/presentation/financing_editor.dart';
@@ -249,23 +245,16 @@ class _PreviewShellState extends State<PreviewShell> {
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
     final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan'];
     final views=[
-      AdaptiveOverview(header: const AccountGreeting(displayName: demoAccountName), primary:[
-        BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
-        const SizedBox(height:16),
-        HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4),onBills:()=>select(7)),
-        const SizedBox(height:12),PlanningPanel(plans:financing,hidden:hidden,onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),onCalendar:()=>select(5),onGuide:openGuide),
-        ],secondary:[
-        if(!hidden)...[
-          BudgetProgress(spent:summary.monthExpense,budget:demoBudget,
-            onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
-              if (mounted) setState(()=>demoBudget=amount==0?null:amount);
-            })),
-          const SizedBox(height:18),const Divider(height:1),const SizedBox(height:18),
-          BalanceTrend(summary:summary,onAnalytics:()=>select(3)),
-          const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
-          TransactionList(entries:summary.sorted.take(5).toList(),onEdit:(entry)=>record(entry:entry)),
-        ],
-      ],footer:const CreatorCredit()),
+      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,
+        hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
+        budget:BudgetProgress(spent:summary.monthExpense,budget:demoBudget,
+          onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
+            if(mounted){setState(()=>demoBudget=amount==0?null:amount);}
+          })),
+        onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),
+        onTransactions:()=>select(1),onAnalytics:()=>select(3),onSubscriptions:()=>select(4),
+        onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),
+        onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onEdit:(entry)=>record(entry:entry)),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
       WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
@@ -288,15 +277,15 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · UI v4',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · UI v5',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
+            child: MediaQuery.sizeOf(context).width < 480 ? const SizedBox.shrink() : Text(tr(context,'Asisten','Assistant'))),
           IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
-          if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
+          IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
           IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
           })),

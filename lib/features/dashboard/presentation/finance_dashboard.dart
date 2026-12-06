@@ -1,0 +1,353 @@
+import 'dart:math' as math;
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../../../shared/app_identity.dart';
+import '../../../shared/moneyflow_language.dart';
+import '../../finance/domain/finance_entry.dart';
+import '../../finance/domain/finance_summary.dart';
+import '../../finance/presentation/transaction_list.dart';
+import '../../financing/domain/financing_plan.dart';
+import '../../wallets/domain/wallet.dart';
+import 'balance_trend.dart';
+import 'planning_panel.dart';
+
+/// One data-driven dashboard for both authenticated and demo workspaces.
+class FinanceDashboard extends StatelessWidget {
+  const FinanceDashboard({super.key,required this.summary,required this.wallets,
+    required this.plans,required this.hidden,required this.onToggle,
+    required this.budget,required this.onAdd,required this.onWallets,
+    required this.onTransactions,required this.onAnalytics,required this.onSubscriptions,
+    this.accountName,this.onTransfer,this.onBills,this.onSimulation,this.onCalendar,
+    this.onAssistant,this.onGuide,this.onEdit});
+  final FinanceSummary summary;
+  final List<Wallet> wallets;
+  final List<FinancingPlan>? plans;
+  final bool hidden;
+  final Widget budget;
+  final String? accountName;
+  final VoidCallback onToggle,onAdd,onWallets,onTransactions,onAnalytics,onSubscriptions;
+  final VoidCallback? onTransfer,onBills,onSimulation,onCalendar,onAssistant,onGuide;
+  final ValueChanged<FinanceEntry>? onEdit;
+  @override
+  Widget build(BuildContext context){
+    final colors=ShadTheme.of(context).colorScheme;
+    final due=plans==null?null:dueWithin(plans!,summary.now,7);
+    final obligations=plans==null?null:plans!.where((p)=>!p.complete).length;
+    final amounts=<_Number>[
+      _Number(tr(context,'Pemasukan bulan ini','Monthly income'),summary.monthIncome,Icons.south_west_rounded,const Color(0xFF70BDA6)),
+      _Number(tr(context,'Pengeluaran bulan ini','Monthly spending'),summary.monthExpense,Icons.north_east_rounded,const Color(0xFFD9979D)),
+      _Number(tr(context,'Tagihan H-7 + lewat tempo','Due in 7 days + overdue'),due?.toDouble(),Icons.event_outlined,const Color(0xFFB4B8F1),onTap:onBills),
+    ];
+    Widget gap()=>const SizedBox(height:14);
+    final actions=_DashboardSurface(child:Row(children:[
+      _Shortcut(tr(context,'Catat','Record'),Icons.add_rounded,onAdd,primary:true),
+      _Shortcut(tr(context,'Transfer','Transfer'),Icons.swap_horiz_rounded,onTransfer),
+      _Shortcut(tr(context,'Dompet','Wallets'),Icons.account_balance_wallet_outlined,onWallets),
+      _Shortcut(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,onBills??onSubscriptions),
+      _Shortcut(tr(context,'Simulasi','Calculate'),Icons.calculate_outlined,onSimulation??onBills),
+    ]));
+    final spending=_DashboardSurface(child:_SpendingBreakdown(summary:summary,onAnalytics:onAnalytics));
+    final trend=_DashboardSurface(child:BalanceTrend(summary:summary,onAnalytics:onAnalytics));
+    final accounts=_DashboardSurface(child:_AccountGrid(wallets:wallets,summary:summary,onOpen:onWallets));
+    final recent=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      _PanelTitle(tr(context,'Aktivitas terbaru','Recent activity'),action:tr(context,'Lihat semua','View all'),onTap:onTransactions),
+      const SizedBox(height:4),
+      TransactionList(entries:summary.sorted.take(5).toList(),onEdit:onEdit),
+    ]));
+    final assist=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Row(children:[
+        Container(width:36,height:36,decoration:BoxDecoration(color:colors.accent,borderRadius:BorderRadius.circular(10)),
+          child:Icon(Icons.chat_bubble_outline_rounded,color:colors.primary,size:19)),
+        const SizedBox(width:10),
+        Expanded(child:Text('MoneyFlow Assistant',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700))),
+      ]),
+      const SizedBox(height:12),
+      Text(tr(context,'Pahami catatan keuanganmu','Understand your financial records'),
+        style:TextStyle(color:colors.mutedForeground,fontSize:12,height:1.4)),
+      const SizedBox(height:10),
+      for(final item in [
+        (Icons.pie_chart_outline,tr(context,'Analisis pengeluaran','Spending analysis')),
+        (Icons.event_available_outlined,tr(context,'Ringkasan tagihan','Installment summary')),
+        (Icons.savings_outlined,tr(context,'Rencana anggaran','Budget planning')),
+      ])
+        Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+          Icon(item.$1,size:17,color:colors.primary),const SizedBox(width:8),
+          Expanded(child:Text(item.$2,style:const TextStyle(fontSize:12))),
+        ])),
+      const SizedBox(height:10),
+      if(onAssistant!=null) ShadButton.outline(expands:true,height:38,onPressed:onAssistant,
+        child:Text(tr(context,'Buka Asisten','Open assistant'))),
+    ]));
+    final planning=onBills==null?null:PlanningPanel(plans:plans,hidden:hidden,onBills:onBills!,
+      onSimulation:onSimulation??onBills!,onCalendar:onCalendar,onGuide:onGuide);
+    return LayoutBuilder(builder:(context,bounds){
+      final wide=bounds.maxWidth>=940;
+      final medium=bounds.maxWidth>=660;
+      final hero=_BalanceHero(summary:summary,hidden:hidden,onToggle:onToggle,metrics:amounts,wide:medium,obligations:obligations);
+      Widget group(List<Widget> children)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children);
+      return ListView(key:const ValueKey('moneyflow-dashboard-v5'),
+        padding:EdgeInsets.fromLTRB(medium?22:14,12,medium?22:14,28),children:[
+          Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1450),child:group([
+            Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+              Expanded(child:AccountGreeting(displayName:accountName)),
+              if(onGuide!=null) IconButton(onPressed:onGuide,tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline_rounded,size:20)),
+            ]),
+            const SizedBox(height:14),
+            hero,gap(),actions,gap(),
+            if(hidden)...[
+              if(planning!=null)planning,
+              gap(),
+              Text(tr(context,'Nominal dan grafik disembunyikan.','Amounts and charts are hidden.'),style:TextStyle(color:colors.mutedForeground)),
+            ] else if(wide)...[
+              Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Expanded(flex:7,child:group([spending,gap(),accounts,gap(),recent])),
+                const SizedBox(width:14),
+                Expanded(flex:5,child:group([if(planning!=null)...[planning,gap()],assist,gap(),_DashboardSurface(child:budget),gap(),trend])),
+              ]),
+            ] else if(medium)...[
+              Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Expanded(child:group([spending,gap(),accounts,gap(),recent])),
+                const SizedBox(width:14),
+                Expanded(child:group([if(planning!=null)...[planning,gap()],_DashboardSurface(child:budget),gap(),trend,gap(),assist])),
+              ]),
+            ] else ...[
+              spending,gap(),
+              if(planning!=null)...[planning,gap()],
+              accounts,gap(),_DashboardSurface(child:budget),gap(),recent,gap(),trend,gap(),assist,
+            ],
+            const SizedBox(height:18),const CreatorCredit(),
+          ]))),
+        ]);
+    });
+  }
+}
+
+class _Number {
+  const _Number(this.label,this.value,this.icon,this.color,{this.onTap});
+  final String label;
+  final double? value;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+}
+class _BalanceHero extends StatelessWidget {
+  const _BalanceHero({required this.summary,required this.hidden,required this.onToggle,
+    required this.metrics,required this.wide,required this.obligations});
+  final FinanceSummary summary;
+  final bool hidden,wide;
+  final VoidCallback onToggle;
+  final List<_Number> metrics;
+  final int? obligations;
+  @override Widget build(BuildContext context){
+    const ink=Color(0xFFF2F6FF),muted=Color(0xFFB8C7E4);
+    final scheme=ShadTheme.of(context).colorScheme;
+    final amount=hidden?'••••••':idr(summary.balance);
+    final balance=Material(color:const Color(0xFF23395D),shape:RoundedRectangleBorder(
+      borderRadius:BorderRadius.circular(15),side:const BorderSide(color:Color(0xFF455C86))),
+      child:Padding(padding:const EdgeInsets.fromLTRB(15,10,15,14),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Expanded(child:Text(tr(context,'Total saldo tercatat','Recorded balance'),style:const TextStyle(color:muted,fontSize:12))),
+            IconButton(onPressed:onToggle,tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
+              color:muted,visualDensity:VisualDensity.compact,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,size:19)),
+          ]),
+          FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+            child:Text(amount,style:TextStyle(color:ink,fontWeight:FontWeight.w700,fontSize:wide?29:32,letterSpacing:-.7))),
+          const SizedBox(height:8),
+          if(!wide)...[
+            const Divider(color:Color(0xFF526485),height:1),
+            const SizedBox(height:10),
+            Row(children:[for(final m in metrics.take(2)) Expanded(child:Padding(
+              padding:const EdgeInsets.only(right:6),
+              child:_MetricContent(metric:m,hidden:hidden,darkHero:true)))]),
+            const SizedBox(height:10),
+            const Divider(color:Color(0xFF526485),height:1),
+            const SizedBox(height:8),
+          ],
+          Row(children:[
+            Expanded(child:Text(tr(context,'Arus kas bersih','Net cash flow'),style:const TextStyle(color:muted,fontSize:11))),
+            Flexible(child:Text(hidden?'••••••':idr(summary.net),textAlign:TextAlign.end,
+              style:const TextStyle(color:ink,fontWeight:FontWeight.w600,fontSize:13))),
+          ]),
+        ])));
+    if(!wide){
+      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        balance,
+        const SizedBox(height:8),
+        _DashboardSurface(padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),child:InkWell(
+          onTap:metrics.last.onTap,borderRadius:BorderRadius.circular(10),child:Row(children:[
+            Icon(Icons.event_outlined,color:scheme.primary,size:20),const SizedBox(width:9),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(metrics.last.label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)),
+              if(obligations!=null)Text('${obligations!} ${tr(context,'cicilan aktif','active plans')}',style:TextStyle(fontSize:11,color:scheme.mutedForeground)),
+            ])),
+            Flexible(child:Text(hidden?'••••••':metrics.last.value==null?'—':idr(metrics.last.value!),
+              textAlign:TextAlign.end,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w700))),
+            const SizedBox(width:4),Icon(Icons.chevron_right,color:scheme.mutedForeground,size:18),
+          ]))),
+      ]);
+    }
+    return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(flex:5,child:balance),
+      for(final m in metrics)...[
+        const SizedBox(width:10),
+        Expanded(flex:4,child:_DashboardSurface(padding:const EdgeInsets.all(13),child:InkWell(
+          onTap:m.onTap,borderRadius:BorderRadius.circular(10),child:SizedBox(height:99,
+            child:_MetricContent(metric:m,hidden:hidden))))),
+      ],
+    ]);
+  }
+}
+class _MetricContent extends StatelessWidget {
+  const _MetricContent({required this.metric,required this.hidden,this.darkHero=false});
+  final _Number metric;
+  final bool hidden,darkHero;
+  @override Widget build(BuildContext context){
+    final colors=ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+      Row(children:[
+        Icon(metric.icon,size:15,color:darkHero?metric.color:colors.primary),
+        const SizedBox(width:5),
+        Expanded(child:Text(metric.label,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:TextStyle(fontSize:11,color:darkHero?const Color(0xFFB8C7E4):colors.mutedForeground))),
+      ]),
+      const SizedBox(height:7),
+      FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+        child:Text(hidden?'••••••':metric.value==null?'—':idr(metric.value!),
+          style:TextStyle(fontSize:darkHero?18:20,fontWeight:FontWeight.w700,
+            color:darkHero?const Color(0xFFF2F6FF):colors.foreground))),
+    ]);
+  }
+}
+class _DashboardSurface extends StatelessWidget {
+  const _DashboardSurface({required this.child,this.padding=const EdgeInsets.all(14)});
+  final Widget child;
+  final EdgeInsets padding;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    return Material(color:c.card,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
+      side:BorderSide(color:c.border)),child:Padding(padding:padding,child:child));
+  }
+}
+class _PanelTitle extends StatelessWidget {
+  const _PanelTitle(this.title,{required this.action,required this.onTap});
+  final String title,action;
+  final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Row(children:[
+    Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700,letterSpacing:-.25))),
+    TextButton(onPressed:onTap,style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6),
+      minimumSize:const Size(44,36)),child:Text(action,style:const TextStyle(fontSize:12))),
+  ]);
+}
+class _Shortcut extends StatelessWidget {
+  const _Shortcut(this.label,this.icon,this.onTap,{this.primary=false});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool primary;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    return Expanded(child:Semantics(button:true,enabled:onTap!=null,child:InkWell(
+      onTap:onTap,borderRadius:BorderRadius.circular(10),child:Opacity(opacity:onTap==null?.4:1,child:Padding(
+        padding:const EdgeInsets.symmetric(vertical:3),child:Column(children:[
+          Container(width:39,height:39,decoration:BoxDecoration(
+            color:primary?c.primary:c.accent,borderRadius:BorderRadius.circular(10)),
+            child:Icon(icon,size:20,color:primary?c.primaryForeground:c.primary)),
+          const SizedBox(height:6),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600)),
+        ]))))));
+  }
+}
+class _AccountGrid extends StatelessWidget {
+  const _AccountGrid({required this.wallets,required this.summary,required this.onOpen});
+  final List<Wallet> wallets;
+  final FinanceSummary summary;
+  final VoidCallback onOpen;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    final balances=<String,double>{};
+    for(final entry in summary.entries){
+      balances.update(entry.wallet,(v)=>v+entry.amount,ifAbsent:()=>entry.amount);
+    }
+    final shown=wallets.take(6).toList();
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      _PanelTitle(tr(context,'Dompet saya','My wallets'),action:tr(context,'Lihat semua','View all'),onTap:onOpen),
+      if(shown.isEmpty)Padding(padding:const EdgeInsets.all(8),child:Text(tr(context,'Belum ada dompet.','No wallets yet.')))
+      else LayoutBuilder(builder:(context,b){
+        final columns=b.maxWidth>=450?3:2;
+        final w=(b.maxWidth-8*(columns-1))/columns;
+        return Wrap(spacing:8,runSpacing:8,children:[
+          for(final wallet in shown) SizedBox(width:w,child:Material(color:c.muted,
+            borderRadius:BorderRadius.circular(10),child:InkWell(onTap:onOpen,borderRadius:BorderRadius.circular(10),child:Padding(
+              padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Row(children:[
+                  Icon(wallet.type=='Bank'?Icons.account_balance_outlined:Icons.account_balance_wallet_outlined,size:15,color:c.primary),
+                  const SizedBox(width:5),
+                  Expanded(child:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600))),
+                ]),
+                const SizedBox(height:6),
+                FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+                  child:Text(idr(balances[wallet.name]??0),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w700))),
+              ]))))),
+        ]);
+      }),
+    ]);
+  }
+}
+class _SpendingBreakdown extends StatelessWidget {
+  const _SpendingBreakdown({required this.summary,required this.onAnalytics});
+  final FinanceSummary summary;
+  final VoidCallback onAnalytics;
+  static const palette=[Color(0xFF799FE7),Color(0xFF9B8BD8),Color(0xFF64B6B1),Color(0xFFE0B16E),Color(0xFF9BA9C5)];
+  @override Widget build(BuildContext context){
+    final colors=ShadTheme.of(context).colorScheme;
+    final data=summary.categories.entries.toList();
+    final total=data.fold<double>(0,(s,e)=>s+e.value);
+    final categories=<MapEntry<String,double>>[
+      ...data.take(4),
+      if(data.length>4)MapEntry(tr(context,'Lainnya','Other'),data.skip(4).fold<double>(0,(s,e)=>s+e.value)),
+    ];
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      _PanelTitle(tr(context,'Ringkasan pengeluaran','Spending breakdown'),action:tr(context,'Analitik','Analytics'),onTap:onAnalytics),
+      Text('${monthLabel(summary.now)} ${summary.now.year}',style:TextStyle(color:colors.mutedForeground,fontSize:11)),
+      const SizedBox(height:12),
+      if(total<=0)Padding(padding:const EdgeInsets.symmetric(vertical:15),child:Text(tr(context,'Belum ada pengeluaran bulan ini.','No spending recorded this month.'),style:TextStyle(color:colors.mutedForeground,fontSize:13)))
+      else Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+        SizedBox(width:106,height:106,child:Stack(alignment:Alignment.center,children:[
+          Positioned.fill(child:RepaintBoundary(child:CustomPaint(painter:_DonutPainter(categories.map((e)=>e.value/total).toList(),palette)))),
+          SizedBox(width:72,child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Text(tr(context,'Total','Total'),style:TextStyle(color:colors.mutedForeground,fontSize:10)),
+            FittedBox(fit:BoxFit.scaleDown,child:Text(idr(total),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700))),
+          ])),
+        ])),
+        const SizedBox(width:13),
+        Expanded(child:Column(children:[
+          for(var i=0;i<categories.length;i++) Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
+            Container(width:8,height:8,decoration:BoxDecoration(color:palette[i],shape:BoxShape.circle)),
+            const SizedBox(width:6),
+            Expanded(child:Text(categories[i].key,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11))),
+            Text('${(categories[i].value/total*100).toStringAsFixed(0)}%',style:TextStyle(fontSize:11,fontWeight:FontWeight.w600,color:colors.mutedForeground)),
+          ])),
+        ])),
+      ]),
+    ]);
+  }
+}
+class _DonutPainter extends CustomPainter {
+  const _DonutPainter(this.fractions,this.colors);
+  final List<double> fractions;
+  final List<Color> colors;
+  @override void paint(Canvas canvas,Size size){
+    final radius=math.min(size.width,size.height)/2-8;
+    if(radius<=0){return;}
+    final rect=Rect.fromCircle(center:size.center(Offset.zero),radius:radius);
+    var start=-math.pi/2;
+    for(var i=0;i<fractions.length;i++){
+      final angle=fractions[i]*2*math.pi;
+      canvas.drawArc(rect,start,angle,false,Paint()..color=colors[i]..style=PaintingStyle.stroke..strokeWidth=13);
+      start+=angle;
+    }
+  }
+  @override bool shouldRepaint(covariant _DonutPainter old)=>old.fractions.length!=fractions.length||
+    List.generate(fractions.length,(i)=>i).any((i)=>i>=old.fractions.length||old.fractions[i]!=fractions[i]);
+}

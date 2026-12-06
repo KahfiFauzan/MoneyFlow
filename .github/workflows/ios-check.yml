@@ -2,7 +2,7 @@ name: MoneyFlow iOS Build Check
 
 on:
   push:
-    branches: [main, moneyflow-v3-refactor]
+    branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -100,7 +100,7 @@ jobs:
 
       - name: Upload diagnostic logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moneyflow-ios-ci-logs
           path: |
@@ -112,7 +112,7 @@ jobs:
 
       - name: Upload simulator build for inspection
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moneyflow-ios-simulator
           path: build/ios/iphonesimulator/Runner.app

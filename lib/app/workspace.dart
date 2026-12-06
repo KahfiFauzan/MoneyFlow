@@ -135,7 +135,7 @@ class _WorkspaceState extends State<Workspace> {
           onSubscriptions: () => openSubscriptions(values),
           onBills: () => setState(() => selected = 5), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
-          onCalendar:()=>openCalendar(values),onGuide:openGuide,
+          onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:()=>setState(()=>selected=4),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
@@ -197,12 +197,13 @@ class _WorkspaceState extends State<Workspace> {
           ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 10),
             onPressed: () => setState(() => selected = 4),
             leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
+            child: MediaQuery.sizeOf(context).width < 480 ? const SizedBox.shrink() : Text(tr(context,'Asisten','Assistant'))),
         if (selected == 4)
           IconButton(tooltip: 'Kembali ke dompet', onPressed: () => setState(() => selected = 2),
             icon: const Icon(Icons.account_balance_wallet_outlined)),
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
+        if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
           if (v == 'name') await editName();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);

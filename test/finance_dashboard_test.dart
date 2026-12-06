@@ -1,0 +1,47 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:moneyflow/core/app_theme.dart';
+import 'package:moneyflow/features/dashboard/presentation/finance_dashboard.dart';
+import 'package:moneyflow/features/finance/domain/finance_entry.dart';
+import 'package:moneyflow/features/finance/domain/finance_summary.dart';
+import 'package:moneyflow/features/wallets/domain/wallet.dart';
+void main(){
+  for(final width in [320.0,768.0,1200.0]){
+    testWidgets('v5 dashboard at $width has working calculator, privacy and real spending',(tester)async{
+      tester.view.physicalSize=Size(width,900);
+      tester.view.devicePixelRatio=1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var opened=0;
+      var hidden=false;
+      final summary=FinanceSummary([
+        FinanceEntry(id:'1',title:'Income',category:'Gaji',wallet:'Bank A',amount:1000000,date:DateTime(2026,12,1)),
+        FinanceEntry(id:'2',title:'Lunch',category:'Makanan',wallet:'Bank A',amount:-100000,date:DateTime(2026,12,2)),
+      ],now:DateTime(2026,12,3));
+      await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+        home:Scaffold(body:StatefulBuilder(builder:(context,update)=>FinanceDashboard(summary:summary,
+          wallets:const [Wallet(id:'bank',name:'Bank A',type:'Bank')],plans:const [],hidden:hidden,
+          onToggle:()=>update(()=>hidden=!hidden),budget:const Text('Budget panel'),onAdd:(){},
+          onWallets:(){},onTransactions:(){},onAnalytics:(){},onSubscriptions:(){},
+          onBills:(){},onSimulation:()=>opened++)))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('moneyflow-dashboard-v5')),findsOneWidget);
+      final calculate=find.text('Simulasi');
+      await tester.ensureVisible(calculate);
+      await tester.tap(calculate.hitTestable());
+      await tester.pumpAndSettle();
+      expect(opened,1);
+      await tester.ensureVisible(find.text('Makanan'));
+      expect(find.text('100%'),findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Sembunyikan nominal ringkasan'));
+      await tester.tap(find.byTooltip('Sembunyikan nominal ringkasan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rp 900.000'),findsNothing);
+      expect(find.text('Rp 100.000'),findsNothing);
+      expect(find.text('Makanan'),findsNothing);
+      expect(tester.takeException(),isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

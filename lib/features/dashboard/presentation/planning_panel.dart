@@ -42,7 +42,7 @@ class PlanningPanel extends StatelessWidget {
             Text(idr(total),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w700,letterSpacing:-.5)),
             if(rows.isEmpty) Padding(padding:const EdgeInsets.symmetric(vertical:8),
               child:Text(tr(context,'Tidak ada cicilan yang perlu dibayar dalam 7 hari.','No installments due within 7 days.'),style:TextStyle(color:colors.mutedForeground,fontSize:12))),
-            for(final row in rows.take(3)) ...[
+            for(final row in rows.take(2)) ...[
               const Divider(height:16),
               InkWell(onTap:onBills,borderRadius:BorderRadius.circular(8),
                 child:Row(children:[
@@ -66,11 +66,11 @@ class PlanningPanel extends StatelessWidget {
               ]));
             final calendar=ShadButton.outline(expands:true,height:43,onPressed:onCalendar??onBills,
               child:Text(tr(context,'Kalender tagihan','Bill calendar'),overflow:TextOverflow.ellipsis));
-            return bounds.maxWidth>=340?Row(children:[Expanded(child:add),const SizedBox(width:8),Expanded(child:calendar)]):
+            return bounds.maxWidth>=290?Row(children:[Expanded(child:add),const SizedBox(width:8),Expanded(child:calendar)]):
               Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[add,const SizedBox(height:8),calendar]);
           }),
           if(onGuide!=null) Align(alignment:Alignment.centerLeft,child:TextButton.icon(
-            onPressed:onGuide,icon:const Icon(Icons.help_outline,size:17),label:Text(tr(context,'Cara menggunakan MoneyFlow','How to use MoneyFlow')))),
+            onPressed:onGuide,icon:const Icon(Icons.help_outline,size:15),label:Text(tr(context,'Panduan','Guide')))),
         ])),
     );
   }

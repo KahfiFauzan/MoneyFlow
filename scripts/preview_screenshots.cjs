@@ -20,7 +20,7 @@ async function main() {
       cases.push({width:390,height:844,theme:'light',gallery});
     }
     for (const theme of ['light','dark']) {
-      for (const screen of ['home','assistant','bills']) cases.push({width:390,height:844,theme,screen});
+      for (const screen of ['home','assistant','bills','wallet']) cases.push({width:390,height:844,theme,screen});
     }
     for (const theme of ['light','dark']) {
       for (const screen of ['home','assistant','wallet','bills']) cases.push({width:1440,height:900,theme,screen,desktop:true});

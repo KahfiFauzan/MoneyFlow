@@ -69,9 +69,9 @@ class _FinancingPageState extends State<FinancingPage> {
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
           child: Text(idr(total), style: const TextStyle(fontSize: 32, color: Color(0xFFF5F7FC),
             fontWeight: FontWeight.w600, letterSpacing: -.7))),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         const Divider(height: 1,color: Color(0xFF3D506B)),
-        const SizedBox(height: 14),
+        const SizedBox(height: 9),
         Text(tr(context,'Jatuh tempo 30 hari + lewat tempo','Due in 30 days + overdue'), style: TextStyle(fontSize: 12,color: Color(0xFFB9C8DC))),
         const SizedBox(height: 5),
         Text(idr(due), style: const TextStyle(fontSize: 22,color: Color(0xFFF5F7FC),fontWeight: FontWeight.w600)),
@@ -86,22 +86,22 @@ class _FinancingPageState extends State<FinancingPage> {
         Text(tr(context,'Perlu perhatian dalam 7 hari (termasuk terlambat)','Due within 7 days (including overdue)'),style:const TextStyle(fontWeight:FontWeight.w600)),
         Text(idr(dueWithin(active,now,7))),const SizedBox(height:12),
       ],
-      ShadButton(expands: true,height: 46,enabled: !busy,onPressed: () =>
-        openFinancingEditor(context,onSave: widget.onSave),
-        child: Text(tr(context,'+ Tambah tagihan','+ Add installment'))),
-      const SizedBox(height:8),
-      ShadButton.outline(expands:true,height:44,onPressed:()=>openFinancingEditor(context,onSave:widget.onSave,simulationOnly:true),
-        child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[const Icon(Icons.calculate_outlined,size:18),const SizedBox(width:7),Flexible(child:Text(tr(context,'Simulasi cicilan','Installment calculator')))])),
-      if (widget.onRecurring != null) ...[
-        const SizedBox(height: 8),
-        ShadButton.outline(expands:true,height:42,onPressed:widget.onRecurring,
-          child: Text(tr(context,'Langganan rutin','Subscriptions'))),
-      ],
-      if (widget.onAssistant != null) ...[
-        const SizedBox(height: 8),
-        ShadButton.outline(expands:true,height:42,onPressed:widget.onAssistant,
-          child: Text(tr(context,'Buka Asisten','Open Assistant'))),
-      ],
+      LayoutBuilder(builder:(context,b){
+        final add=ShadButton(expands:true,height:44,enabled:!busy,
+          onPressed:()=>openFinancingEditor(context,onSave:widget.onSave),
+          child:FittedBox(fit:BoxFit.scaleDown,child:Text(tr(context,'+ Tambah tagihan','+ Add installment'))));
+        final calculate=ShadButton.outline(expands:true,height:44,
+          onPressed:()=>openFinancingEditor(context,onSave:widget.onSave,simulationOnly:true),
+          child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+            const Icon(Icons.calculate_outlined,size:17),const SizedBox(width:5),Text(tr(context,'Simulasi cicilan','Installment calculator')),
+          ])));
+        return Row(children:[Expanded(child:add),const SizedBox(width:8),Expanded(child:calculate)]);
+      }),
+      if(widget.onRecurring!=null||widget.onAssistant!=null)
+        Wrap(spacing:8,children:[
+          if(widget.onRecurring!=null) TextButton(onPressed:widget.onRecurring,child:Text(tr(context,'Langganan rutin','Subscriptions'))),
+          if(widget.onAssistant!=null) TextButton(onPressed:widget.onAssistant,child:Text(tr(context,'Buka Asisten','Open Assistant'))),
+        ]),
       const SizedBox(height: 12),
       Text(widget.preview ? 'Data contoh. Semua perubahan hanya berlaku dalam sesi demo.' :
         'Pencatatan manual. Tidak terhubung ke akun PayLater, Pegadaian, atau bank.',
