@@ -153,6 +153,19 @@ class CardArtwork extends CustomPainter {
       case 'jenius':
         ring(canvas,const Offset(295,102),67,const Color(0xFFC0E7F7),12,.6);
         box(canvas,const Rect.fromLTWH(256,94,90,16),8,const Color(0xFFC0E7F7),alpha:.55);
+      case 'maybank':
+        // Original black-and-yellow folded bands; not the issuer's logo.
+        final dark = const Color(0xFF242729);
+        fill(canvas, Path()..moveTo(271,0)..lineTo(334,0)..lineTo(334,202)
+          ..lineTo(213,202)..quadraticBezierTo(267,116,271,0)..close(), dark, .94);
+        fill(canvas, Path()..moveTo(250,0)..lineTo(264,0)
+          ..quadraticBezierTo(256,112,197,202)..lineTo(181,202)
+          ..quadraticBezierTo(241,114,250,0)..close(), const Color(0xFFFFE599), .9);
+        for (var i=0;i<3;i++) {
+          final d=i*12.0;
+          stroke(canvas, Path()..moveTo(300+d,62)..quadraticBezierTo(261+d,105,259+d,151),
+            const Color(0xFFF2C742), width: 2.2, opacity: .85);
+        }
       case 'superbank':
         // Original interlocking arcs: warm gold and sea green.
         stroke(canvas, Path()..moveTo(336,31)..cubicTo(192,-5,182,93,268,102)

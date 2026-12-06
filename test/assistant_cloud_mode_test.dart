@@ -19,7 +19,7 @@ class _FakeWorker extends AssistantClient {
   }
 }
 
-Widget app(_FakeWorker worker, {bool preview = false}) => ShadApp(
+Widget _app(_FakeWorker worker, {bool preview = false}) => ShadApp(
   theme: AppTheme.light, materialThemeBuilder: AppTheme.material,
   home: Scaffold(body: AssistantPage(summary: FinanceSummary([]), budget: null,
     client: worker, previewMode: preview)));
@@ -31,7 +31,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final worker = _FakeWorker();
-    await tester.pumpWidget(app(worker));
+    await tester.pumpWidget(_app(worker));
     await tester.pumpAndSettle();
     expect(worker.checks, 0);
     expect(find.text('Lokal'), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final worker = _FakeWorker();
-    await tester.pumpWidget(app(worker, preview: true));
+    await tester.pumpWidget(_app(worker, preview: true));
     await tester.pumpAndSettle();
     expect(find.text('Demo lokal'), findsOneWidget);
     await tester.tap(find.text('Cloudflare AI'));

@@ -6,7 +6,7 @@ class CardPreset {
 abstract final class CardCatalog {
   static const types = ['Bank', 'E-wallet', 'E-money', 'Tunai', 'Lainnya'];
   static const styles = ['Blue','Silver','Black','Gold','Platinum','Titanium','Navy','Red','Green',
-    'Orange','Cyan','Purple','Teal','Emerald','Cream','Indigo'];
+    'Orange','Cyan','Purple','Teal','Emerald','Cream','Indigo','Yellow'];
   static const presets = [
     CardPreset('bca-xpresi','BCA','Tahapan Xpresi','Indigo'),
     CardPreset('bca-blue','BCA','Paspor Blue','Blue'),
@@ -38,6 +38,7 @@ abstract final class CardCatalog {
     CardPreset('jenius','Jenius','Rekening Jenius','Cyan'),
     CardPreset('bank-neo','Bank Neo Commerce','Rekening neo','Gold'),
     CardPreset('superbank','Superbank','Rekening Superbank','Green'),
+    CardPreset('maybank','Maybank','Debit · rekening Maybank','Yellow'),
     CardPreset('other','Bank lainnya','Rekening bank','Navy'),
     CardPreset('shopeepay','ShopeePay','Saldo ShopeePay','Orange',walletType:'E-wallet'),
     CardPreset('gopay','GoPay','Saldo GoPay','Cyan',walletType:'E-wallet'),

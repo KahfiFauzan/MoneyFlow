@@ -16,6 +16,7 @@ class CardFinish {
     'Orange': Color(0xFFC74918), 'Cyan': Color(0xFF006B8D),
     'Purple': Color(0xFF58328F), 'Teal': Color(0xFF006D68),
     'Emerald': Color(0xFF245C43), 'Cream': Color(0xFFF1E5CC), 'Indigo': Color(0xFF293D91),
+    'Yellow': Color(0xFFF2C742),
   };
 
   static CardFinish resolve(CardPreset preset, String style) {

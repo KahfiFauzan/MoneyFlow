@@ -71,6 +71,7 @@ class _PreviewShellState extends State<PreviewShell> {
     const Wallet(id:'tokopedia',name:'Tokopedia Card',type:'Bank',cardPreset:'bri-tokopedia',cardStyle:'Black'),
     const Wallet(id:'superbank',name:'Superbank',type:'Bank',cardPreset:'superbank',cardStyle:'Green'),
     const Wallet(id:'ovo',name:'OVO',type:'E-wallet',cardPreset:'ovo',cardStyle:'Purple'),
+    const Wallet(id:'maybank',name:'Maybank',type:'Bank',cardPreset:'maybank',cardStyle:'Yellow'),
     const Wallet(id:'cash',name:'Tunai',type:'Tunai',cardPreset:'cash',cardStyle:'Emerald'),
   ];
 

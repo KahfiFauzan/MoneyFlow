@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../domain/card_catalog.dart';
 import '../domain/wallet.dart';
-import 'card_finish.dart';
+import 'bank_card_preview.dart';
 
 /// A list of the user's existing wallets, not a catalog of unconnected banks.
 Future<String?> chooseWallet(BuildContext context, List<Wallet> wallets, String selectedId) =>
@@ -46,15 +46,13 @@ class _WalletPickerState extends State<_WalletPicker> {
               itemBuilder: (context, i) {
                 final wallet = filtered[i];
                 final preset = CardCatalog.resolve(wallet.type, wallet.name, wallet.cardPreset);
-                final finish = CardFinish.resolve(preset,
-                  CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle));
                 return ListTile(key: ValueKey('pick-wallet-${wallet.id}'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(width: 40, height: 26, decoration: BoxDecoration(
-                    color: finish.base, borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: colors.border))),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  leading: SizedBox(width: 72, height: 46, child: BankCardPreview(
+                    name: wallet.name, type: wallet.type, preset: preset, compactFace: true,
+                    style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle))),
                   title: Text(wallet.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('${preset.issuer} · ${wallet.type}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${preset.label} · ${wallet.type}', maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: Icon(wallet.id == widget.selectedId ? Icons.check_rounded : Icons.chevron_right,
                     color: colors.primary, size: 20),
                   onTap: () => Navigator.pop(context, wallet.id));

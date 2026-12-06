@@ -29,10 +29,10 @@ class WalletActivityPanel extends StatelessWidget {
     return Material(
       color: colors.card,
       clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: ListView(
         controller: controller,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           Center(child: Semantics(
             label: 'Perluas atau perkecil panel aktivitas',
@@ -40,7 +40,7 @@ class WalletActivityPanel extends StatelessWidget {
             child: GestureDetector(
               onTap: onExpand,
               behavior: HitTestBehavior.opaque,
-              child: SizedBox(height: 28, width: 80, child: Center(
+              child: SizedBox(height: 24, width: 80, child: Center(
                 child: Container(width: 36, height: 4,
                   decoration: BoxDecoration(color: colors.border,
                     borderRadius: BorderRadius.circular(3))),
@@ -54,18 +54,25 @@ class WalletActivityPanel extends StatelessWidget {
               ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 8),
                 onPressed: onDetail, child: const Text('Lihat semua')),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           if (actions.isNotEmpty) ...[
             Row(children: actions),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           if (!hidden && actions.isNotEmpty) ...[
-            DecoratedBox(decoration: BoxDecoration(color: colors.muted.withValues(alpha: .55),
+            DecoratedBox(decoration: BoxDecoration(color: colors.muted.withValues(alpha: .42),
+              border: Border.all(color: colors.border),
               borderRadius: BorderRadius.circular(12)), child: Padding(padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Expanded(child: _Flow('Masuk bulan ini', monthIncome, Icons.south_west_rounded)),
-                const SizedBox(width: 10),
-                Expanded(child: _Flow('Keluar bulan ini', monthExpense, Icons.north_east_rounded)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Arus kas bulan ini', style: TextStyle(color: colors.mutedForeground,
+                  fontSize: 11, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: _Flow('Masuk', monthIncome, Icons.south_west_rounded)),
+                  Container(width: 1, height: 34, color: colors.border),
+                  const SizedBox(width: 12),
+                  Expanded(child: _Flow('Keluar', monthExpense, Icons.north_east_rounded)),
+                ]),
               ]))),
             const SizedBox(height: 16),
             Text('Transaksi terbaru', style: TextStyle(color: colors.mutedForeground, fontSize: 12, fontWeight: FontWeight.w500)),

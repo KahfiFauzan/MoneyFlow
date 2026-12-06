@@ -49,7 +49,7 @@ class _WalletCardGalleryState extends State<WalletCardGallery> {
       const SizedBox(height: 16),
       Row(children: [
         const Expanded(child: Text('Pilih desain kartu', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-        Text('${visible.length} pilihan', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+        Text('${visible.length} desain', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
       ]),
       const SizedBox(height: 8),
       ShadInput(controller: query, enabled: widget.enabled, placeholder: const Text('Cari bank atau provider'),
@@ -62,17 +62,18 @@ class _WalletCardGalleryState extends State<WalletCardGallery> {
         LayoutBuilder(builder: (context, bounds) {
           final columns = bounds.maxWidth >= 510 ? 3 : bounds.maxWidth >= 270 ? 2 : 1;
           final width = (bounds.maxWidth - (columns - 1) * 10) / columns;
-          return Wrap(spacing: 10, runSpacing: 12, children: [
+          return Wrap(spacing: 10, runSpacing: 14, children: [
             for (final card in visible)
               SizedBox(width: width, child: Semantics(button: true, selected: card.id == widget.selected,
                 label: 'Pilih ${card.issuer} ${card.label}', child: InkWell(
                   key: ValueKey('preset-${card.id}'),
                   borderRadius: BorderRadius.circular(12),
                   onTap: widget.enabled ? () => widget.onSelect(card) : null,
-                  child: Container(padding: const EdgeInsets.all(5), decoration: BoxDecoration(
+                  child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(
+                    color: card.id == widget.selected ? colors.accent.withValues(alpha: .45) : colors.card,
                     border: Border.all(color: card.id == widget.selected ? colors.primary : colors.border,
                       width: card.id == widget.selected ? 2 : 1),
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(13)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Stack(children: [
                         BankCardPreview(name: card.issuer, style: card.finish, type: card.walletType,

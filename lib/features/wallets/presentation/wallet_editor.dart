@@ -5,6 +5,7 @@ import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 import 'card_finish.dart';
 import 'wallet_card_gallery.dart';
+import '../../../shared/fintech_surface.dart';
 
 Future<void> openWalletEditor(BuildContext context, {
   required Future<void> Function(Wallet) onSave, Wallet? existing, CardPreset? initialPreset, String? accountName,
@@ -79,11 +80,27 @@ class _WalletEditorState extends State<_WalletEditor> {
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600), child: Column(children: [
           if (MediaQuery.viewInsetsOf(context).bottom == 0 && MediaQuery.sizeOf(context).height > 520)
-            Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 12), child: Center(
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 286),
-                child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-                  child: BankCardPreview(key: ValueKey('${card.id}-$style'), name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
-                    preset: card, type: type, style: style, compactFace: true, accountName: widget.accountName))))),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: NavyAtmosphere(radius: 18, child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Expanded(child: Text('Pratinjau kartu', style: TextStyle(
+                      fontSize: 11, color: Color(0xFFABBBD1)))),
+                    Flexible(child: Text(card.issuer, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFF5F8FF),
+                        fontWeight: FontWeight.w600))),
+                  ]),
+                  const SizedBox(height: 8),
+                  Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 270),
+                    child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero : const Duration(milliseconds: 180),
+                      child: BankCardPreview(key: ValueKey('${card.id}-$style'),
+                        name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
+                        preset: card, type: type, style: style, compactFace: true,
+                        accountName: widget.accountName)))),
+                ]),
+              ))),
           const Divider(height: 1),
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), children: [
             Text('Nama dompet', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
@@ -96,26 +113,26 @@ class _WalletEditorState extends State<_WalletEditor> {
                 style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
             ],
             const SizedBox(height: 16),
-            WalletCardGallery(type: type, selected: card.id, lockedType: widget.existing != null,
-              enabled: !busy, onType: (value) => choose(CardCatalog.forType(value).first),
-              onSelect: choose),
-            const SizedBox(height: 18),
             const Text('Warna kartu', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Wrap(spacing: 9, runSpacing: 9, children: [
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               for (final finish in CardCatalog.styles)
-                Tooltip(message: finish, child: Semantics(button: true, selected: finish == style,
+                Padding(padding: const EdgeInsets.only(right: 8), child: Tooltip(message: finish, child: Semantics(button: true, selected: finish == style,
                   label: 'Warna $finish', child: InkWell(
                     onTap: busy ? null : () => setState(() => style = finish),
                     customBorder: const CircleBorder(),
-                    child: Container(width: 42, height: 42, decoration: BoxDecoration(
+                    child: Container(width: 36, height: 36, decoration: BoxDecoration(
                       color: CardFinish.resolve(card, finish).base, shape: BoxShape.circle,
                       border: Border.all(color: finish == style ? colors.primary : colors.border,
                         width: finish == style ? 3 : 1)),
                       child: finish == style ? Icon(Icons.check_rounded, size: 19,
                         color: CardFinish.resolve(card, finish).foreground) : null),
-                  ))),
-            ]),
+                  )))),
+            ])),
+            const SizedBox(height: 16),
+            WalletCardGallery(type: type, selected: card.id, lockedType: widget.existing != null,
+              enabled: !busy, onType: (value) => choose(CardCatalog.forType(value).first),
+              onSelect: choose),
             const SizedBox(height: 12),
             Text('Ilustrasi kartu untuk pencatatan saldo, bukan kartu pembayaran atau koneksi bank.',
               style: TextStyle(fontSize: 11, color: colors.mutedForeground)),

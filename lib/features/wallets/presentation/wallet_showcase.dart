@@ -102,7 +102,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       final deckWidth = math.min(420.0, math.min(width * .84 - 10,
         math.max(80.0, (height * .48 - 14) * 320 / 202)));
       final availableDeck = deckWidth * 202 / 320 + 14;
-      final headerHeight = chosen == null ? 152.0 : 105 + availableDeck + 68;
+      final headerHeight = chosen == null ? 152.0 : 105 + availableDeck + 78;
       final resting = (1 - headerHeight / math.max(height, 1.0)).clamp(.24, .75).toDouble();
 
       return NavyAtmosphere(child: Center(
@@ -187,38 +187,46 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                       );
                     });
                   })),
-                SizedBox(height: 32, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconButton(tooltip: 'Dompet sebelumnya', color: foreground, visualDensity: VisualDensity.compact,
-                    onPressed: index == 0 ? null : () => move(-1),
-                    icon: const Icon(Icons.chevron_left, size: 20)),
-                  Tooltip(message: 'Pilih dompet', child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () async {
-                      final id = await chooseWallet(context, wallets, chosen.id);
-                      if (!mounted || id == null) return;
-                      goTo(widget.wallets.indexWhere((wallet) => wallet.id == id));
-                    },
-                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${index + 1} / ${wallets.length}', style: const TextStyle(
-                          color: foreground, fontWeight: FontWeight.w600, fontSize: 12)),
-                        const SizedBox(width: 9),
-                        const Text('Daftar dompet', style: TextStyle(color: muted, fontSize: 12)),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.expand_more_rounded, size: 15, color: muted),
-                      ])))),
-                  IconButton(tooltip: 'Dompet berikutnya', color: foreground, visualDensity: VisualDensity.compact,
-                    onPressed: index >= wallets.length - 1 ? null : () => move(1),
-                    icon: const Icon(Icons.chevron_right, size: 20)),
-                ])),
-                Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Row(children: [
-                  Expanded(child: Text('Saldo ${chosen.name}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 13))),
-                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-                    child: Text(hidden ? '••••••' : idr(widget.summary.walletBalance(chosen.name)),
-                      style: const TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 17,
-                        fontFeatures: [ui.FontFeature.tabularFigures()])))),
-                ])),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: FrostedSurface(radius: 15, navy: true,
+                    padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+                    child: Row(children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Saldo ${chosen.name}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: muted, fontSize: 11)),
+                        const SizedBox(height: 3),
+                        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                          child: Text(hidden ? '••••••' : idr(widget.summary.walletBalance(chosen.name)),
+                            style: const TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 19,
+                              fontFeatures: [ui.FontFeature.tabularFigures()]))),
+                      ])),
+                      const SizedBox(width: 4),
+                      IconButton(tooltip: 'Dompet sebelumnya', color: foreground, visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(width: 36, height: 42),
+                        padding: EdgeInsets.zero, onPressed: index == 0 ? null : () => move(-1),
+                        icon: const Icon(Icons.chevron_left, size: 20)),
+                      Tooltip(message: 'Pilih dompet', child: InkWell(
+                        borderRadius: BorderRadius.circular(9),
+                        onTap: () async {
+                          final id = await chooseWallet(context, wallets, chosen.id);
+                          if (!mounted || id == null) return;
+                          goTo(widget.wallets.indexWhere((wallet) => wallet.id == id));
+                        },
+                        child: SizedBox(width: 64, height: 42, child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text('${index + 1} / ${wallets.length}', style: const TextStyle(
+                              color: foreground, fontWeight: FontWeight.w600, fontSize: 12)),
+                            const SizedBox(height: 2),
+                            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Text('Daftar', style: TextStyle(color: muted, fontSize: 10)),
+                              Icon(Icons.expand_more_rounded, size: 13, color: muted),
+                            ]),
+                          ])))),
+                      IconButton(tooltip: 'Dompet berikutnya', color: foreground, visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(width: 36, height: 42),
+                        padding: EdgeInsets.zero, onPressed: index >= wallets.length - 1 ? null : () => move(1),
+                        icon: const Icon(Icons.chevron_right, size: 20)),
+                    ]))),
               ],
             ]))),
             DraggableScrollableSheet(
