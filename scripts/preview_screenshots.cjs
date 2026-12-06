@@ -16,7 +16,7 @@ async function main() {
     for (const [width,height] of [[320,720],[390,844],[430,932]]) {
       for (const theme of ['light','dark']) cases.push({width,height,theme});
     }
-    for (const gallery of ['bca-xpresi','mandiri-gold','bni','bri-britama','bsi','bri-tokopedia','shopeepay','gopay','dana','ovo','cash']) {
+    for (const gallery of ['bca-xpresi','mandiri-gold','bni','bri-britama','bsi','bri-tokopedia','shopeepay','gopay','dana','ovo','superbank','cash']) {
       cases.push({width:390,height:844,theme:'light',gallery});
     }
     for (const theme of ['light','dark']) {

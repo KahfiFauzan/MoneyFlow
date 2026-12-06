@@ -64,11 +64,11 @@ Palet di bawah merupakan **arah desain original MoneyFlow**, bukan spesifikasi w
 | permata | #245C43 | #A6D8B8 | Kelopak geometris abstract |
 | danamon / bank-neo | #C74918 / #DFC58C | #FFE0A7 / #987139 | Bentuk sunburst minimal / blok tabungan geometris |
 | jenius | #006B8D | #C0E7F7 | Lingkaran terpotong dengan garis digital |
-| superbank | #58328F | #C9B9F4 | Motif modular melengkung |
+| superbank | #164A43 | #D8C65D / #9FD6BD | Dua jalur lengkung original; warna custom lama tetap berlaku |
 | shopeepay | #C74918 | #FFD0B5 | Siluet kantong belanja abstrak, digital, tanpa chip |
 | gopay | #006B8D | #8AD9F0 | Bidang dompet bertumpuk, digital |
 | dana | #1858A0 | #A6D9FF | Kurva biru muda, digital, ruang teks lapang |
-| ovo | #58328F | #B2A4E3 | Bentuk oval berlapis, digital |
+| ovo | #48268B | #B2A4E3 | Bentuk oval berlapis, digital |
 | linkaja | #AD253A | #F4B2B6 | Potongan diagonal pendek, digital |
 | flazz | #1858A0 | #9DD6FA | Pola pita horizontal original, e-money |
 | mandiri-emoney | #DFC58C | #987139 | Blok melengkung emas, e-money |
@@ -199,3 +199,6 @@ Workflow web yang sudah ada menghasilkan screenshot layar Dompet. Perluas pengam
 
 ### Account display label
 When an account display name is available, physical-bank card faces may show the user's own display name in uppercase. The wallet alias remains the ledger key and is still visible in the selected balance and detail. Gallery thumbnails remain provider-only; digital and cash faces keep their wallet labels. The isolated demo uses Kahfi. Never imply the displayed name is an authenticated cardholder name or a bank-issued credential. No new database field or issuer information is needed.
+
+### Pemilih dompet dan provider
+Daftar dompet aktif dapat dicari berdasarkan nama, jenis dan provider, lalu membuka kartu yang sesuai tanpa menambah akun atau mengubah saldo. Superbank dan OVO muncul di data demo, bukan dibuat otomatis di akun produksi. Katalog dan pemilih dompet berbeda: katalog menambah/desain kartu, pemilih hanya memilih dompet yang sudah tersimpan.

@@ -52,7 +52,7 @@ Use the current development palette as the starting point. Centralize tokens in 
 
 ## 4. Information architecture
 
-Primary mobile dock: **Beranda · Dompet · Catat (+) · Laporan · Jelajah**.
+Primary mobile dock: **Beranda · Dompet · Laporan · Jelajah · Catat**. Catat is a distinct trailing action, not a centered floating plus. Active destinations have a thin underline.
 
 - Catat opens a transaction entry surface from every main destination without requiring navigation to a dedicated list.
 - Dompet is the default destination in the current development build. Beranda remains one tap away.
@@ -179,3 +179,11 @@ Wallet creation opens a full-screen, searchable visual catalog. Select a wallet 
 The project owner requested a deeper navy/blue palette, soft blur, the short demo account name Kahfi, and a visible creator credit. Use **Created by Kahfi Fauzan** in the sign-in screen, Beranda footer, Jelajah and the About screen. The About screen also states that MoneyFlow is a ledger, not a bank or payment service. Account greetings and the physical card's display label use the current authenticated profile name, never the creator name by default. Preview alone uses Kahfi. No account name is added to AI request payloads or persisted as card credentials. Keep the wallet identity and ledger unchanged.
 
 Visual exception: use the reusable NavyAtmosphere and FrostedSurface only in the wallet backdrop, dock, balance overview and selected assistant surfaces. Use a clipped BackdropFilter at sigma 16 with readable tinted surfaces and a high-contrast solid fallback. Do not blur the entire page, transaction rows, or financial values. No animated glow or continuous blur animation. The wallet backdrop may use one restrained navy gradient and soft blue lighting; other content remains flat. Provider-specific colors and material finishes remain intact. Prefer shared widgets and actual Chrome renders. Check Home, Dompet, Asisten, About, login and card editor on narrow screens and both themes before release.
+
+## Original MoneyFlow identity revision
+
+The supplied three-screen concept is a visual-quality reference, not an implementation blueprint. Do not reproduce SAVVR screen composition, visual assets, logo, mascot, wording or trade dress. The product uses an original two-fold ledger mark with a cutout and the moneyflow. wordmark. The same vector geometry is used in-app, in the web favicon and Android adaptive launcher foreground. Other raster platform icons are not yet regenerated. Creator credit remains Created by Kahfi Fauzan.
+
+Use a trailing labeled Catat action and four underline-selected navigation destinations. Keep the actual wallet carousel and activity panel, but replace dots with a compact indexed searchable account picker. It lists only saved wallets and omits amounts to respect privacy. OVO and Superbank are present in demo data; production users explicitly create or choose their own wallets. Superbank defaults to deep sea green with warm gold arcs; OVO uses deep violet. Colors and motifs are original illustrations, not official assets; saved custom finishes remain valid.
+
+The assistant uses the same ledger mark rather than a 3D robot, and provides a local interactive savings scenario based on the largest recorded expense category, 5–50% reduction, and an explicit action to discuss the calculation in chat. This is not an AI prediction or a budget write. Cloud AI remains opt-in and authenticated; no fake active status, fabricated numbers, or payment/lock/limit controls that cannot operate. Keep clipped blur on the previously approved limited surfaces and reserve colored accents for meaning. Review actual renders for distinction and usability, not just the mockup. This is a design differentiation effort, not a legal clearance or proof of non-infringement.

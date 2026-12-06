@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import '../../../shared/fintech_surface.dart';
 import '../domain/card_catalog.dart';
 import '../domain/wallet.dart';
 import 'card_finish.dart';
@@ -51,9 +50,9 @@ class _WalletPickerState extends State<_WalletPicker> {
                   CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle));
                 return ListTile(key: ValueKey('pick-wallet-${wallet.id}'),
                   contentPadding: EdgeInsets.zero,
-                  leading: FrostedSurface(radius: 8, padding: const EdgeInsets.all(5),
-                    child: Container(width: 32, height: 20, decoration: BoxDecoration(
-                      color: finish.base, borderRadius: BorderRadius.circular(4)))),
+                  leading: Container(width: 40, height: 26, decoration: BoxDecoration(
+                    color: finish.base, borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: colors.border))),
                   title: Text(wallet.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text('${preset.issuer} · ${wallet.type}', maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: Icon(wallet.id == widget.selectedId ? Icons.check_rounded : Icons.chevron_right,

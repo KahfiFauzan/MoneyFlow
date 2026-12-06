@@ -51,3 +51,6 @@ The first card system build failed because Dart parsed a compact ternary followe
 ## Identity and glass review
 
 Preview uses the demo display name Kahfi. From Beranda or Jelajah, see the creator credit; choose Tentang MoneyFlow to open the shared About page. Visit `http://localhost:8082/?page=home&theme=dark` or `?page=assistant&theme=dark` for direct visual review. CI now includes four additional Home/Assistant screenshots across light and dark mode. No real accounts are used by preview.
+
+## Original identity review
+The demo includes OVO and Superbank. Tap Daftar dompet below the carousel, search a provider, and select the saved demo wallet. In Asisten, adjust Simulasi hemat and use Bahas simulasi di chat to get a local explanation of the exact selected scenario. Direct editor URLs include `?gallery=superbank` and `?gallery=ovo`. These are original illustrative designs, not real linked bank accounts. The Chrome workflow also captures the Superbank editor.
