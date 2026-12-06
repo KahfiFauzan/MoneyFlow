@@ -1,26 +1,173 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../../../shared/layout.dart';
+import '../../finance/domain/finance_summary.dart';
+import '../domain/finance_assistant.dart';
+import '../data/assistant_client.dart';
 
-class AssistantClient {
-  static const endpoint = String.fromEnvironment('MONEYFLOW_AI_ENDPOINT');
-  bool get configured {
-    final uri = Uri.tryParse(endpoint);
-    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
+class AssistantPage extends StatefulWidget {
+  const AssistantPage({super.key, required this.summary, required this.budget});
+  final FinanceSummary summary;
+  final int? budget;
+
+  @override
+  State<AssistantPage> createState() => _AssistantPageState();
+}
+
+class _AssistantPageState extends State<AssistantPage> {
+  final input = TextEditingController();
+  final scroll = ScrollController();
+  final assistant = const FinanceAssistant();
+  final client = AssistantClient();
+  final messages = <({String question, String answer, String source, String? facts})>[];
+  bool online = false, busy = false;
+  String? pending;
+
+  @override
+  void dispose() {
+    input.dispose();
+    scroll.dispose();
+    super.dispose();
   }
-  Future<String> ask(String question, Map<String, Object?> summary) async {
-    if (!configured) throw StateError('Endpoint AI belum dikonfigurasi.');
-    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
-    if (token == null) throw StateError('Sesi sudah berakhir.');
-    final response = await http.post(Uri.parse(endpoint),
-      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
-      body: jsonEncode({'question': question, 'summary': summary}),
-    ).timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200) throw StateError('Layanan AI tidak tersedia.');
-    final data = jsonDecode(response.body);
-    if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty) {
-      throw StateError('Respons AI tidak valid.');
+
+  void scrollToLatest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && scroll.hasClients) {
+        scroll.animateTo(scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Future<void> send([String? prompt]) async {
+    final question = (prompt ?? input.text).trim();
+    if (busy || question.isEmpty || question.length > 1000) return;
+    // Avoid sending common credential patterns even to the assistant server.
+    final credential = RegExp(r'\b(?:PIN|OTP|CVV|CVC|password|kata sandi)\b\s*[:=]\s*\S+|(?:\d[ -]?){12,19}', caseSensitive: false);
+    if (credential.hasMatch(question)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Jangan masukkan nomor kartu lengkap, PIN, OTP, atau kata sandi.')));
+      return;
     }
-    return (data['answer'] as String).trim();
+    input.clear();
+    final summary = widget.summary;
+    final budget = widget.budget;
+    setState(() { busy = true; pending = question; });
+    scrollToLatest();
+    String answer, source;
+    String? facts;
+    if (online && client.configured) {
+      try {
+        final history = messages.where((m) => m.source == 'AI generatif').toList();
+        final recent = history.length > 4 ? history.sublist(history.length - 4) : history;
+        final reply = await client.ask(question, assistant.contextFor(summary, budget: budget),
+          history: recent.map((m) => {'question':m.question, 'answer':m.answer}).toList());
+        answer = reply.answer;
+        source = reply.source == 'scope' ? 'Batas topik' : 'AI generatif';
+        if (source == 'AI generatif') {
+          facts = 'Per ' + dateLabel(summary.now) +
+            ' · Masuk ' + idr(summary.monthIncome) +
+            ' · Keluar ' + idr(summary.monthExpense) +
+            ' · Arus kas ' + idr(summary.net) +
+            (budget == null ? '' : ' · Sisa anggaran ' + idr(budget - summary.monthExpense));
+        }
+      } catch (_) {
+        answer = 'Layanan AI tidak dapat merespons. Hasil analisis lokal:\n\n' +
+            assistant.answer(question, summary, budget: budget);
+        source = 'Analisis lokal';
+      }
+    } else {
+      answer = assistant.answer(question, summary, budget: budget);
+      source = 'Analisis lokal';
+    }
+    if (mounted) {
+      setState(() {
+        messages.add((question:question, answer:answer, source:source, facts:facts));
+        busy = false;
+        pending = null;
+      });
+      scrollToLatest();
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Expanded(child: ListView(controller: scroll,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionTitle('Asisten', action: ShadButton.ghost(
+            onPressed: busy || messages.isEmpty ? null : () => setState(messages.clear),
+            child: const Text('Bersihkan'))),
+          const SizedBox(height: 6),
+          Text(online ? 'MoneyFlow · AI generatif' : 'Analisis lokal · data transaksi tercatat'),
+          if (!client.configured) const Padding(padding: EdgeInsets.only(top: 8),
+            child: Text('Server AI belum terhubung. Analisis lokal tetap tersedia.')),
+          if (client.configured) SwitchListTile(contentPadding: EdgeInsets.zero,
+            value: online, title: const Text('Gunakan AI online'),
+            subtitle: const Text('Pertanyaan, riwayat AI terakhir, dan ringkasan nominal dikirim ke model cloud. Jangan sertakan kredensial.'),
+            onChanged: busy ? null : (value) => setState(() => online = value)),
+          const Divider(height: 32),
+          if (messages.isEmpty && pending == null) ...[
+            const Text('Tanyakan transaksi, anggaran, kartu, atau cara menggunakan MoneyFlow.'),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final question in ['Bagaimana arus kas saya?', 'Bandingkan dengan bulan lalu',
+                'Berapa sisa anggaran?', 'Bagaimana cara lebih hemat?', 'Cara menggunakan kartu NFC?'])
+                ShadButton.outline(onPressed: () => send(question), child: Text(question)),
+            ]),
+          ],
+          for (final message in messages) ...[
+            _Question(text: message.question),
+            const SizedBox(height: 6),
+            Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(message.source, style: Theme.of(context).textTheme.labelSmall),
+              const SizedBox(height: 8), SelectableText(message.answer),
+              if (message.facts != null) ...[
+                const Divider(height: 24),
+                const Text('Data perhitungan aplikasi', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(message.facts!, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ])),
+            const SizedBox(height: 16),
+          ],
+          if (pending != null) ...[
+            _Question(text: pending!),
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(),
+          ],
+        ]),
+      ))],
+    )),
+    SafeArea(top: false, child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (online) const Padding(padding: EdgeInsets.only(bottom: 8),
+          child: Text('Periksa angka penting. AI tidak mengakses rekening atau melakukan pembayaran.',
+            style: TextStyle(fontSize: 11))),
+        Row(children: [
+          Expanded(child: ShadInput(controller: input, enabled: !busy, maxLength: 1000,
+            placeholder: const Text('Tulis pertanyaan'), onSubmitted: (_) => send())),
+          const SizedBox(width: 8),
+          ShadButton(onPressed: busy ? null : () => send(), child: const Icon(Icons.arrow_upward, size: 20)),
+        ]),
+      ]),
+    )),
+  ]);
+}
+
+class _Question extends StatelessWidget {
+  const _Question({required this.text});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Align(alignment: Alignment.centerRight,
+    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: ShadTheme.of(context).colorScheme.muted,
+          borderRadius: BorderRadius.circular(8)),
+        child: Text(text),
+      )));
 }
