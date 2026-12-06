@@ -58,3 +58,12 @@ A personal finance ledger, not a bank or an enterprise dashboard. Use a compact 
 
 ## Recurring payments experiment
 Reference: [SAVVR recurring payments](https://savvr.app/help/catat/transaksi-rutin), [Savr Finance](https://www.savrfinance.com/) and platform date pickers. Use one clear monthly equivalent, upcoming due amount, date-sorted services and explicit confirmation. Catalog entries supply service names only; users enter their actual prices. The feature does not pay providers or cancel real subscriptions. Avoid copying brand artwork or presenting sample prices as official. iOS uses a wheel date picker; Android/web use a calendar. Keep the preview entry point separate from production Firebase data. The shared Threads post was not accessible; its visual design has not been reproduced.
+
+## Mobile-first visual direction (user-provided screenshots)
+- Wallets use a navy canvas, swipeable bank/wallet card deck with adjacent cards visible, total balance visibility and a continuous rounded activity panel. Activity follows the selected wallet. Catat and Transfer preselect the wallet. Illustrations do not represent real issuer cards or credit limits.
+- Floating-style dock: Beranda, Dompet, central Catat, Laporan, Jelajah. Secondary actions live in a bottom sheet; wide production layouts retain a rail.
+- Calendar combines actual ledger dates and the next scheduled subscription occurrences. Select a day to inspect totals, entries and bills, or record an entry with that date prefilled.
+- Subscription cards use restrained service-specific colors above the full list. The feature tracks recurring expenses, not loan installments or automatic provider debits.
+- In-app brand is a text wordmark while the permanent app icon is reconsidered. Native launcher assets remain unchanged in this iteration.
+- Do not replicate the reference app's lime green, illustrations, exact card artwork, logo or brand.
+- Preview: `flutter run -d chrome -t lib/preview_main.dart --web-port=8082`. The isolated sample shell now opens the actual wallet showcase, with local ledger, subscription and calendar interactions. Preview changes reset on restart and never touch Firebase. The preview is not a substitute for real-device visual testing.

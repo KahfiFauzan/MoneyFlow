@@ -8,7 +8,8 @@ import '../../finance/domain/finance_summary.dart';
 import '../../finance/presentation/transaction_list.dart';
 
 class AnalyticsPage extends StatefulWidget {
-  const AnalyticsPage({super.key, required this.summary});
+  const AnalyticsPage({super.key, required this.summary, this.onCalendar});
+  final VoidCallback? onCalendar;
   final FinanceSummary summary;
   @override
   State<AnalyticsPage> createState()=>_AnalyticsPageState();
@@ -36,7 +37,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final incoming=AppTheme.incomeColor(context),outgoing=AppTheme.expenseColor(context);
     final colors=ShadTheme.of(context).colorScheme;
     return PageBody(children:[
-      const SectionTitle('Analitik'),const SizedBox(height:18),
+      SectionTitle('Laporan', action: widget.onCalendar == null ? null : ShadButton.outline(onPressed: widget.onCalendar,
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.calendar_month_outlined, size: 17), SizedBox(width: 6), Text('Kalender')]))), const SizedBox(height:18),
       Row(children:[
         Expanded(child:Text('Arus kas',style:Theme.of(context).textTheme.titleMedium)),
         for(final n in [3,6,12]) TextButton(

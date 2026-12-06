@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import '../core/formatters.dart';
+import '../shared/mobile_dock.dart';
+import '../shared/explore_sheet.dart';
+import '../shared/layout.dart';
+import '../features/analytics/presentation/analytics_page.dart';
+import '../features/calendar/presentation/finance_calendar.dart';
+import '../features/dashboard/presentation/balance_overview.dart';
+import '../features/dashboard/presentation/balance_trend.dart';
+import '../features/finance/domain/finance_entry.dart';
+import '../features/finance/domain/finance_summary.dart';
+import '../features/finance/presentation/transaction_list.dart';
+import '../features/subscriptions/domain/subscription.dart';
+import '../features/subscriptions/presentation/subscriptions_page.dart';
+import '../features/wallets/domain/wallet.dart';
+import '../features/wallets/presentation/wallet_showcase.dart';
+import '../features/wallets/presentation/wallet_detail.dart';
+import 'preview_record.dart';
+
+class PreviewShell extends StatefulWidget {
+  const PreviewShell({super.key, required this.dark, required this.onTheme});
+  final bool dark;
+  final VoidCallback onTheme;
+  @override
+  State<PreviewShell> createState() => _PreviewShellState();
+}
+
+class _PreviewShellState extends State<PreviewShell> {
+  int page = 2;
+  int sequence = 0;
+  bool hidden = false;
+  late List<Wallet> wallets = sampleWallets();
+  late List<FinanceEntry> entries = sampleEntries();
+  late List<Subscription> subscriptions = sampleSubscriptions();
+
+  List<Wallet> sampleWallets() => [
+    const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Blue'),
+    const Wallet(id:'mandiri',name:'Mandiri',type:'Bank',cardPreset:'mandiri-gold',cardStyle:'Gold'),
+    const Wallet(id:'blu',name:'blu',type:'Bank',cardPreset:'blu',cardStyle:'Blue'),
+    const Wallet(id:'gopay',name:'GoPay',type:'E-wallet',cardStyle:'Titanium'),
+  ];
+
+  List<FinanceEntry> sampleEntries() {
+    final now = DateTime.now();
+    FinanceEntry row(String title, double amount, String wallet, String category, int days) =>
+      FinanceEntry(id:'demo-${++sequence}',title:title,amount:amount,wallet:wallet,category:category,
+        date:DateTime(now.year,now.month,now.day-days,12));
+    return [
+      row('Gaji',6500000,'BCA','Gaji',5),
+      row('Makan siang',-28000,'BCA','Makanan',0),
+      row('Transportasi',-45000,'BCA','Transportasi',1),
+      row('Belanja bulanan',-320000,'BCA','Belanja',2),
+      row('Saldo awal',2300000,'Mandiri','Lainnya',7),
+      row('Internet',-350000,'Mandiri','Tagihan',2),
+      row('Saldo awal',800000,'blu','Lainnya',4),
+      row('Saldo awal',175000,'GoPay','Lainnya',3),
+      row('Kopi',-25000,'GoPay','Makanan',0),
+    ];
+  }
+
+  List<Subscription> sampleSubscriptions() {
+    final now=DateTime.now();
+    Subscription row(String name,String service,int amount,int days,String wallet) {
+      final due=DateTime(now.year,now.month,now.day+days);
+      return Subscription(id:'demo-${++sequence}',name:name,service:service,amount:amount,
+        wallet:wallet,cycle:BillingCycle.monthly,due:due,anchorDay:due.day);
+    }
+    return [
+      row('YouTube Premium','youtube',69000,1,'BCA'),
+      row('Spotify','spotify',55000,4,'GoPay'),
+      row('ChatGPT','chatgpt',320000,10,'Mandiri'),
+      row('iCloud+','icloud',15000,15,'BCA'),
+    ];
+  }
+
+  void select(int value) => setState(() => page = value);
+
+  Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false}) async {
+    final result = await openPreviewRecord(context, wallets.map((w)=>w.name).toList(),
+      initialWallet:wallet?.name, date:date, transfer:transfer);
+    if (!mounted || result == null) return;
+    setState(() {
+      final id = 'demo-${++sequence}';
+      entries.add(FinanceEntry(id:id,title:result.title,amount:result.amount,
+        category:transfer?'Transfer':result.amount>0?'Gaji':'Lainnya',
+        wallet:result.wallet,date:result.date,transferId:transfer?id:null));
+      if (transfer) {
+        entries.add(FinanceEntry(id:'demo-${++sequence}',title:'Transfer dari ${result.wallet}',
+          amount:-result.amount,category:'Transfer',wallet:result.target!,date:result.date,transferId:id));
+      }
+    });
+  }
+
+  Future<void> addWallet() async {
+    final name=await showDialog<String>(context:context,builder:(_)=>const _PreviewWalletDialog());
+    if (!mounted || name==null || name.trim().isEmpty) return;
+    if (wallets.any((w)=>w.name.toLowerCase()==name.trim().toLowerCase())) {
+      notify(context,'Nama dompet sudah digunakan.');
+      return;
+    }
+    setState(()=>wallets.add(Wallet(id:'demo-${++sequence}',name:name.trim(),type:'Tunai')));
+  }
+
+  Future<void> saveSubscription(Subscription row) async {
+    row.validate();
+    setState(() {
+      if(row.id.isEmpty) subscriptions.add(row.copyWith(id:'demo-${++sequence}'));
+      else {
+        final i=subscriptions.indexWhere((s)=>s.id==row.id);
+        if(i>=0)subscriptions[i]=row;
+      }
+    });
+  }
+
+  Future<void> setActive(Subscription row,bool active) async => setState(() {
+    subscriptions = subscriptions.map((s)=>s.id==row.id?s.copyWith(active:active):s).toList();
+  });
+
+  Future<void> deleteSubscription(Subscription row) async =>
+    setState(()=>subscriptions.removeWhere((s)=>s.id==row.id));
+
+  Future<void> pay(Subscription row) async {
+    final i=subscriptions.indexWhere((s)=>s.id==row.id);
+    if(i<0||!subscriptions[i].active||subscriptions[i].due!=row.due)throw StateError('Jadwal berubah.');
+    setState(() {
+      entries.add(FinanceEntry(id:'demo-${++sequence}',title:row.name,amount:-row.amount.toDouble(),
+        category:'Tagihan',wallet:row.wallet,date:DateTime.now()));
+      subscriptions[i]=row.copyWith(due:nextBillingDate(row.due,row.cycle,row.anchorDay));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary=FinanceSummary(entries);
+    final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender'];
+    final views=[
+      PageBody(children:[
+        BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
+        const SizedBox(height:20),
+        if(!hidden)...[
+          BalanceTrend(summary:summary,onAnalytics:()=>select(3)),
+          const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
+          TransactionList(entries:summary.sorted.take(5).toList()),
+        ],
+      ]),
+      PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true)]),
+      WalletShowcase(wallets:wallets,summary:summary,onAdd:addWallet,
+        onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
+        onRecurring:()=>select(4),onAnalytics:()=>select(3),
+        onDetail:(wallet)=>openWalletDetail(context,wallet,summary)),
+      AnalyticsPage(summary:summary,onCalendar:()=>select(5)),
+      SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
+        onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
+      FinanceCalendar(summary:summary,subscriptions:subscriptions,onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
+    ];
+    return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
+      constraints:const BoxConstraints(maxWidth:460),
+      child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(20,8,12,6),child:Row(children:[
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(titles[page],style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600,letterSpacing:-.6)),
+            Text('MoneyFlow · Preview lokal',style:Theme.of(context).textTheme.bodySmall),
+          ])),
+          IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
+            icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
+          IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
+            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();
+          })),
+        ])),
+        Expanded(child:IndexedStack(index:page,children:views)),
+        MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
+          onExplore:()=>openExploreSheet(context,[
+            ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
+            ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
+            ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
+            ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
+          ])),
+      ]),
+    ))));
+  }
+}
+
+class _PreviewWalletDialog extends StatefulWidget {
+  const _PreviewWalletDialog();
+  @override
+  State<_PreviewWalletDialog> createState()=>_PreviewWalletDialogState();
+}
+class _PreviewWalletDialogState extends State<_PreviewWalletDialog> {
+  final name=TextEditingController();
+  @override
+  void dispose(){name.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>AlertDialog(
+    title:const Text('Tambah dompet contoh'),
+    content:TextField(controller:name,decoration:const InputDecoration(labelText:'Nama dompet')),
+    actions:[
+      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Batal')),
+      FilledButton(onPressed:()=>Navigator.pop(context,name.text),child:const Text('Tambah')),
+    ]);
+}

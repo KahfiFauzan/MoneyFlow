@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/formatters.dart';
-import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/presentation/transaction_list.dart';
 import '../../subscriptions/domain/subscription.dart';

@@ -15,6 +15,8 @@ abstract final class CardCatalog {
     CardPreset('bca-blue','BCA','Paspor Blue','Blue'),
     CardPreset('bca-gold','BCA','Paspor Gold','Gold'),
     CardPreset('bca-platinum','BCA','Paspor Platinum','Platinum'),
+    CardPreset('blu','blu by BCA Digital','Rekening blu','Blue'),
+    CardPreset('bri-tokopedia','BRI','Tokopedia Card · ilustrasi','Black'),
     CardPreset('bni','BNI','Debit BNI','Navy'),
     CardPreset('bri','BRI','Debit BRI','Blue'),
     CardPreset('bsi','BSI','Debit BSI','Green'),

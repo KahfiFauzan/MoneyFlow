@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'core/app_theme.dart';
-import 'preview/subscription_preview.dart';
+import 'preview/preview_shell.dart';
 
 // This entry point never initializes Firebase or touches account data.
 void main() {
@@ -25,6 +25,6 @@ class _PreviewAppState extends State<PreviewApp> {
     darkTheme: AppTheme.dark,
     materialThemeBuilder: AppTheme.material,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-    home: SubscriptionPreview(dark: dark, onToggleTheme: () => setState(() => dark = !dark)),
+    home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark)),
   );
 }

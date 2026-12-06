@@ -72,6 +72,19 @@ class _CardPattern extends CustomPainter {
       canvas.drawPath(stripe,accent);
       final second = Path()..moveTo(w*.92,0)..lineTo(w,0)..lineTo(w,h*.38)..lineTo(w*.72,h)..lineTo(w*.60,h)..close();
       canvas.drawPath(second,Paint()..color=const Color(0xFFE1C67E).withValues(alpha:.72));
+    } else if (preset == 'bri-tokopedia') {
+      final strokes = Paint()..color=const Color(0xFF9CB9E9).withValues(alpha:.26)..strokeWidth=3..strokeCap=StrokeCap.round;
+      for (var i=0;i<4;i++) {
+        for (var j=0;j<4;j++) {
+          final x=w*.60+i*w*.095, y=h*.14+j*h*.20;
+          canvas.drawLine(Offset(x,y),Offset(x+w*.045,y),strokes);
+          if ((i+j).isEven) canvas.drawLine(Offset(x+w*.045,y),Offset(x+w*.045,y+h*.08),strokes);
+        }
+      }
+    } else if (preset == 'blu') {
+      for (var i=0;i<4;i++) {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w*.56+i*12,h*.16+i*12,w*.53,h*.7),const Radius.circular(24)),p);
+      }
     } else if(issuer=='Mandiri'){
       for(var i=0;i<4;i++){
         final offset=i*14.0;

@@ -21,6 +21,7 @@ import '../features/analytics/presentation/analytics_page.dart';
 import '../features/assistant/presentation/assistant_page.dart';
 import '../features/subscriptions/data/subscription_repository.dart';
 import '../features/subscriptions/presentation/subscription_screen.dart';
+import '../features/calendar/presentation/calendar_screen.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace({super.key, required this.user, required this.auth, required this.dark, required this.onThemeChanged});
@@ -79,6 +80,11 @@ class _WorkspaceState extends State<Workspace> {
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
       wallets: values.map((wallet) => wallet.name).toList())));
 
+  Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => CalendarScreen(finance: repository, subscriptions: subscriptions,
+      onRecord: (date) => addEntry(values, initialDate: date),
+      onRecurring: () => openSubscriptions(values))));
+
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
     if (!walletSnapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -101,7 +107,7 @@ class _WorkspaceState extends State<Workspace> {
           onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),
-        AnalyticsPage(summary: summary),
+        AnalyticsPage(summary: summary, onCalendar: () => openCalendar(values)),
         StreamBuilder<int?>(stream: budgetStream, builder: (context, snapshot) => AssistantPage(summary: summary, budget: snapshot.data)),
       ]);
       if (MediaQuery.sizeOf(context).width >= 820) return stack;
@@ -112,6 +118,7 @@ class _WorkspaceState extends State<Workspace> {
           onExplore: () => openExploreSheet(context, [
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
+            ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
             ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
             ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
             ExploreAction('Ubah nama', Icons.person_outline, editName),
