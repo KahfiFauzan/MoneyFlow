@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../data/auth_repository.dart';
+import '../../../shared/brand_lockup.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.auth});
@@ -43,16 +44,15 @@ class _SignInPageState extends State<SignInPage> {
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(
     padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [Image.asset('assets/images/moneyflow_logo.png', width: 40, height: 40),
-          const SizedBox(width: 12), const Text('MoneyFlow', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))]),
-        const SizedBox(height: 40),
+        const Align(alignment: Alignment.centerLeft, child: BrandLockup(large: true)),
+        const SizedBox(height: 32),
         Text(registering ? 'Buat akun' : 'Masuk ke akun', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 24),
         if (registering) ...[const Text('Nama'), const SizedBox(height: 6), ShadInput(controller: name), const SizedBox(height: 16)],
         const Text('Email'), const SizedBox(height: 6),
         ShadInput(controller: email, keyboardType: TextInputType.emailAddress),
         const SizedBox(height: 16), const Text('Kata sandi'), const SizedBox(height: 6),
-        ShadInput(controller: password, obscureText: true),
+        ShadInput(controller: password, obscureText: true, onSubmitted: (_) => submit()),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         const SizedBox(height: 24),
         ShadButton(onPressed: busy ? null : () => submit(), child: Text(busy ? 'Memproses...' : registering ? 'Daftar' : 'Masuk')),

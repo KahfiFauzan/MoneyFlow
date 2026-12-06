@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/formatters.dart';
 import '../shared/layout.dart';
+import '../shared/brand_lockup.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/finance/domain/finance_entry.dart';
@@ -78,7 +79,10 @@ class _WorkspaceState extends State<Workspace> {
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
       final summary = FinanceSummary(entrySnapshot.data!);
       return IndexedStack(index: selected, children: [
-        DashboardPage(summary: summary, repository: repository, onAdd: () => addEntry(values), onTransactions: () => setState(() => selected = 1)),
+        DashboardPage(summary: summary, repository: repository, onAdd: () => addEntry(values),
+          onTransactions: () => setState(() => selected = 1),
+          onWallets: () => setState(() => selected = 2),
+          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),
           onTransfer: () => openTransactionEditor(context, repository, values, transfer: true),
@@ -94,10 +98,7 @@ class _WorkspaceState extends State<Workspace> {
     if (budgetMonth != monthKey(now)) { budgetMonth = monthKey(now); budgetStream = repository.watchBudget(now); }
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
-      appBar: AppBar(title: Row(children: [
-        Image.asset('assets/images/moneyflow_logo.png', width: 28, height: 28),
-        const SizedBox(width: 10), const Text('MoneyFlow', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-      ]), actions: [
+      appBar: AppBar(title: const BrandLockup(), actions: [
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {

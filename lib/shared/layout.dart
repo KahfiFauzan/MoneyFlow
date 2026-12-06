@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
 class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-    children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)))]);
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final horizontal = constraints.maxWidth >= 720 ? 32.0 : 16.0;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36),
+      children: [Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)))],
+    );
+  });
 }
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.action});
@@ -14,8 +21,9 @@ class SectionTitle extends StatelessWidget {
   final Widget? action;
   @override
   Widget build(BuildContext context) => Row(children: [
-    Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
-    if (action != null) action!,
+    Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.w600, fontSize: 19, letterSpacing: -.3))),
+    if (action != null) ...[const SizedBox(width: 8), action!],
   ]);
 }
 class EmptyState extends StatelessWidget {

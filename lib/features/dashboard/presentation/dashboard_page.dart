@@ -6,45 +6,39 @@ import '../../../shared/layout.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/presentation/transaction_list.dart';
+import 'balance_overview.dart';
 
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, required this.summary, required this.repository, required this.onAdd, required this.onTransactions});
+  const DashboardPage({super.key, required this.summary, required this.repository,
+    required this.onAdd, required this.onTransactions, required this.onWallets,
+    this.onTransfer});
   final FinanceSummary summary;
   final FinanceRepository repository;
-  final VoidCallback onAdd, onTransactions;
+  final VoidCallback onAdd, onTransactions, onWallets;
+  final VoidCallback? onTransfer;
   @override
   Widget build(BuildContext context) => PageBody(children: [
-    SectionTitle('Ringkasan', action: ShadButton(onPressed: onAdd, child: const Text('Tambah transaksi'))),
-    const SizedBox(height: 24),
-    Text('Total saldo tercatat', style: TextStyle(color: ShadTheme.of(context).colorScheme.mutedForeground)),
-    const SizedBox(height: 6),
-    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-      child: Text(idr(summary.balance), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w600, letterSpacing: -1.4))),
-    const SizedBox(height: 20), const Divider(),
-    Text(monthLabel(summary.now) + ' ' + summary.now.year.toString(), style: Theme.of(context).textTheme.titleMedium),
-    const SizedBox(height: 12),
-    Row(children: [
-      Expanded(child: _Metric(label: 'Pemasukan', value: summary.monthIncome, color: AppTheme.incomeColor(context))),
-      Expanded(child: _Metric(label: 'Pengeluaran', value: summary.monthExpense, color: AppTheme.expenseColor(context))),
+    const SectionTitle('Ringkasan'),
+    const SizedBox(height: 20),
+    BalanceOverview(summary: summary),
+    const SizedBox(height: 18),
+    Wrap(spacing: 8, runSpacing: 8, children: [
+      ShadButton(onPressed: onAdd, child: const Row(mainAxisSize: MainAxisSize.min,
+        children: [Icon(Icons.add, size: 17), SizedBox(width: 6), Text('Transaksi')])),
+      ShadButton.outline(onPressed: onTransfer, child: const Row(mainAxisSize: MainAxisSize.min,
+        children: [Icon(Icons.swap_horiz, size: 17), SizedBox(width: 6), Text('Transfer')])),
+      ShadButton.ghost(onPressed: onWallets, child: const Text('Dompet')),
     ]),
-    const SizedBox(height: 12), const Divider(), const SizedBox(height: 16),
+    const SizedBox(height: 26),
     _Budget(summary: summary, repository: repository),
     const SizedBox(height: 28),
-    SectionTitle('Transaksi terbaru', action: ShadButton.ghost(onPressed: onTransactions, child: const Text('Lihat semua'))),
+    SectionTitle('Transaksi terbaru', action: ShadButton.ghost(
+      onPressed: onTransactions, child: const Text('Lihat semua'))),
+    const SizedBox(height: 4),
     TransactionList(entries: summary.sorted.take(5).toList()),
   ]);
 }
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value, required this.color});
-  final String label;
-  final double value;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label), const SizedBox(height: 6),
-    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(idr(value), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: color))),
-  ]);
-}
+
 class _Budget extends StatefulWidget {
   const _Budget({required this.summary, required this.repository});
   final FinanceSummary summary;

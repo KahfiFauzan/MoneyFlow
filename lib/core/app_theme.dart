@@ -2,31 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppTheme {
-  static const income = Color(0xFF15803D);
-  static const expense = Color(0xFFB91C1C);
-  static const incomeDark = Color(0xFF86EFAC);
-  static const expenseDark = Color(0xFFFCA5A5);
+  static const brand = Color(0xFF142A50);
+  static const income = Color(0xFF2453A6);
+  static const expense = Color(0xFFB43A3A);
+  static const incomeDark = Color(0xFF93C5FD);
+  static const expenseDark = Color(0xFFF0A0A0);
+
   static Color incomeColor(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? incomeDark : income;
   static Color expenseColor(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? expenseDark : expense;
 
-  static ShadThemeData light = ShadThemeData(
+  static final light = ShadThemeData(
     brightness: Brightness.light,
     colorScheme: const ShadBlueColorScheme.light(
-      background: Color(0xFFFAFBFC), foreground: Color(0xFF172033),
-      primary: Color(0xFF1D4ED8), border: Color(0xFFDFE4EC),
-      mutedForeground: Color(0xFF526176),
+      background: Color(0xFFF8FAFC), foreground: Color(0xFF172438),
+      card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
+      primary: Color(0xFF254A91), primaryForeground: Color(0xFFFFFFFF),
+      secondary: Color(0xFFEDF1F6), secondaryForeground: Color(0xFF172438),
+      muted: Color(0xFFEDF1F6), mutedForeground: Color(0xFF59687D),
+      accent: Color(0xFFE9EFF9), accentForeground: Color(0xFF254A91),
+      border: Color(0xFFDCE3ED), input: Color(0xFFDCE3ED),
+      ring: Color(0xFF254A91),
     ),
     radius: const BorderRadius.all(Radius.circular(8)),
   );
-  static ShadThemeData dark = ShadThemeData(
+
+  static final dark = ShadThemeData(
     brightness: Brightness.dark,
     colorScheme: const ShadBlueColorScheme.dark(
-      background: Color(0xFF101827), card: Color(0xFF182335),
-      popover: Color(0xFF182335), foreground: Color(0xFFE8EEF8),
-      border: Color(0xFF334155), primary: Color(0xFF93C5FD),
-      primaryForeground: Color(0xFF14213B),
+      background: Color(0xFF101C30), foreground: Color(0xFFE8EEF8),
+      card: Color(0xFF17263D), popover: Color(0xFF17263D),
+      primary: Color(0xFF93C5FD), primaryForeground: Color(0xFF142A50),
+      secondary: Color(0xFF21334E), secondaryForeground: Color(0xFFE8EEF8),
+      muted: Color(0xFF21334E), mutedForeground: Color(0xFFABB9CE),
+      accent: Color(0xFF263C5F), accentForeground: Color(0xFFBFDBFE),
+      border: Color(0xFF354863), input: Color(0xFF354863),
+      ring: Color(0xFF93C5FD),
     ),
     radius: const BorderRadius.all(Radius.circular(8)),
   );
@@ -34,23 +46,40 @@ abstract final class AppTheme {
   static ThemeData material(BuildContext context, ThemeData base) {
     final s = (base.brightness == Brightness.dark ? dark : light).colorScheme;
     final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: s.border),
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: s.border),
     );
     return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: s.primary, onPrimary: s.primaryForeground,
+        surface: s.card, onSurface: s.foreground,
+        onSurfaceVariant: s.mutedForeground, outline: s.border,
+        error: base.brightness == Brightness.dark ? expenseDark : expense,
+      ),
       scaffoldBackgroundColor: s.background,
-      cardColor: s.card,
-      dividerColor: s.border,
+      cardColor: s.card, dividerColor: s.border,
       appBarTheme: AppBarTheme(
         backgroundColor: s.background, foregroundColor: s.foreground,
         surfaceTintColor: Colors.transparent, elevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: outline, enabledBorder: outline,
+        focusedBorder: outline.copyWith(borderSide: BorderSide(color: s.primary, width: 2)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 68, backgroundColor: s.background,
-        indicatorColor: s.accent, surfaceTintColor: Colors.transparent,
+        height: 68, backgroundColor: s.background, indicatorColor: s.accent,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          fontSize: 10.5, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+          color: states.contains(WidgetState.selected) ? s.primary : s.mutedForeground,
+        )),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: s.background, indicatorColor: s.accent,
+        selectedIconTheme: IconThemeData(color: s.primary),
+        selectedLabelTextStyle: TextStyle(color: s.primary, fontWeight: FontWeight.w600),
+        unselectedLabelTextStyle: TextStyle(color: s.mutedForeground),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: s.card,
