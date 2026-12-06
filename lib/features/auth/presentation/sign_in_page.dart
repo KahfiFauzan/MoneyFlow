@@ -125,9 +125,10 @@ class _SignInPageState extends State<SignInPage> {
                 style: TextStyle(color: colors.mutedForeground, fontSize: 14, height: 1.5)),
               const SizedBox(height: 28),
               if (!reset && widget.auth.supportsGoogle) ...[
-                ShadButton.outline(width: double.infinity, height: 48, enabled: !busy,
+                ShadButton.outline(width: double.infinity, height: 48, expands: true, enabled: !busy,
                   onPressed: () => runAuth(widget.auth.signInWithGoogle),
-                  leading: const GoogleMark(), child: const Text('Lanjutkan dengan Google')),
+                  leading: const GoogleMark(), child: const FittedBox(fit: BoxFit.scaleDown,
+                    child: Text('Lanjutkan dengan Google', maxLines: 1))),
                 const SizedBox(height: 23),
                 Row(children: [
                   const Expanded(child: Divider()),
@@ -163,15 +164,20 @@ class _SignInPageState extends State<SignInPage> {
               if (error != null) ...[const SizedBox(height: 12), AuthNotice(message: error!)],
               if (success != null) ...[const SizedBox(height: 12), AuthNotice(message: success!, success: true)],
               const SizedBox(height: 20),
-              ShadButton(width: double.infinity, height: 48, enabled: !busy && !(reset && success != null),
-                onPressed: submit, child: Text(busy ? 'Memproses...' : reset ? 'Kirim tautan reset' : title)),
+              ShadButton(width: double.infinity, height: 48, expands: true, enabled: !busy && !(reset && success != null),
+                onPressed: submit, child: FittedBox(fit: BoxFit.scaleDown,
+                  child: Text(busy ? 'Memproses...' : reset ? 'Kirim tautan reset' : title, maxLines: 1))),
               const SizedBox(height: 12),
               if (!reset)
-                ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(registering ? _AuthMode.signIn : _AuthMode.register),
-                  child: Text(registering ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'))
+                ShadButton.ghost(width: double.infinity, expands: true, enabled: !busy,
+                  onPressed: () => changeMode(registering ? _AuthMode.signIn : _AuthMode.register),
+                  child: FittedBox(fit: BoxFit.scaleDown,
+                    child: Text(registering ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar', maxLines: 1)))
               else
-                ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(_AuthMode.signIn),
-                  child: const Text('Kembali ke halaman masuk')),
+                ShadButton.ghost(width: double.infinity, expands: true, enabled: !busy,
+                  onPressed: () => changeMode(_AuthMode.signIn),
+                  child: const FittedBox(fit: BoxFit.scaleDown,
+                    child: Text('Kembali ke halaman masuk', maxLines: 1))),
             ]),
           )),
         );

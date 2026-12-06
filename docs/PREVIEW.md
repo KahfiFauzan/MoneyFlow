@@ -28,3 +28,6 @@ The in-app wordmark is text-only; native launcher art is not changed by this pat
 
 ## Assistant
 Tap Asisten in the toolbar or Jelajah. Try Arus kas bulan ini, Saldo per dompet, Jadwal langganan, and Sisa anggaran. Change a demo transaction or recurring bill and ask again to see updated calculations. No cloud request is issued from preview. The demo budget is Rp 2.500.000. Reset data clears the demo chat as well.
+
+## Rendering regression
+The chat suggestion and Explore action buttons use ShadButton leading/trailing slots and expands within bounded-width columns. Do not put an unconstrained Row with Expanded inside a ShadButton child. Long authentication labels use a bounded child. In debug mode, an initial layout failure can cascade into mouse_tracker assertions and null-size errors. Capture the first exception rather than modifying Flutter SDK assertions. Use flutter analyze, flutter test and a fresh browser run to verify the fix.

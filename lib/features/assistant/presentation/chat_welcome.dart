@@ -58,13 +58,11 @@ class ChatWelcome extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: 7),
           child: ShadButton.outline(width: double.infinity, height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 12),
+            expands: true,
             onPressed: () => onPrompt(question),
-            child: Row(children: [
-              Icon(icon, size: 18, color: colors.primary),
-              const SizedBox(width: 11),
-              Expanded(child: Text(label)),
-              Icon(Icons.arrow_forward_rounded, size: 15, color: colors.mutedForeground),
-            ]))),
+            leading: Icon(icon, size: 18, color: colors.primary),
+            trailing: Icon(Icons.arrow_forward_rounded, size: 15, color: colors.mutedForeground),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis))),
     ]);
   }
 }

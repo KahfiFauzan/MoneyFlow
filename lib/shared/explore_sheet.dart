@@ -24,15 +24,14 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
           for (final action in actions) ...[
             ShadButton.ghost(width: double.infinity, height: 51,
               padding: const EdgeInsets.symmetric(horizontal: 4),
+              expands: true,
               onPressed: () { Navigator.pop(sheet); action.onTap(); },
-              child: Row(children: [
-                Container(width: 34, height: 34, decoration: BoxDecoration(
-                  color: colors.muted, borderRadius: BorderRadius.circular(9)),
-                  child: Icon(action.icon, size: 19, color: colors.foreground)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(action.label, style: const TextStyle(fontSize: 14))),
-                Icon(Icons.chevron_right_rounded, size: 19, color: colors.mutedForeground),
-              ])),
+              leading: Container(width: 34, height: 34, decoration: BoxDecoration(
+                color: colors.muted, borderRadius: BorderRadius.circular(9)),
+                child: Icon(action.icon, size: 19, color: colors.foreground)),
+              trailing: Icon(Icons.chevron_right_rounded, size: 19, color: colors.mutedForeground),
+              child: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14))),
             Divider(height: 1, color: colors.border),
           ],
         ]),
