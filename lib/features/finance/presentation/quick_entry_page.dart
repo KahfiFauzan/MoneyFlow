@@ -1,0 +1,250 @@
+import 'dart:ui' show FontFeature;
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../../../shared/adaptive_date_picker.dart';
+import '../domain/finance_entry.dart';
+import '../domain/quick_entry.dart';
+import 'amount_keypad.dart';
+
+Future<void> openQuickEntry(BuildContext context, {
+  required List<String> wallets, required Future<void> Function(TransactionDraft) onSave,
+  List<FinanceEntry> recent = const [], FinanceEntry? entry,
+  String? initialWallet, DateTime? initialDate, bool transfer = false,
+}) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
+  builder: (_) => QuickEntryPage(wallets: wallets, recent: recent, entry: entry,
+    initialWallet: initialWallet, initialDate: initialDate, transfer: transfer, onSave: onSave)));
+
+class QuickEntryPage extends StatefulWidget {
+  const QuickEntryPage({super.key, required this.wallets, required this.onSave,
+    this.recent = const [], this.entry, this.initialWallet, this.initialDate, this.transfer = false});
+  final List<String> wallets;
+  final List<FinanceEntry> recent;
+  final FinanceEntry? entry;
+  final String? initialWallet;
+  final DateTime? initialDate;
+  final bool transfer;
+  final Future<void> Function(TransactionDraft) onSave;
+
+  @override
+  State<QuickEntryPage> createState() => _QuickEntryPageState();
+}
+
+class _QuickEntryPageState extends State<QuickEntryPage> {
+  late final note = TextEditingController(text: widget.entry?.title ?? '');
+  late final names = {...widget.wallets, if (widget.entry != null) widget.entry!.wallet}.toList();
+  late String wallet = widget.entry?.wallet ??
+    (names.contains(widget.initialWallet) ? widget.initialWallet! : names.firstOrNull ?? '');
+  late EntryMode mode = widget.transfer && names.length > 1 ? EntryMode.transfer
+    : widget.entry?.isIncome == true ? EntryMode.income : EntryMode.expense;
+  late DateTime date = widget.entry?.date ?? widget.initialDate ?? DateTime.now();
+  late String expression = widget.entry?.amount.abs().round().toString() ?? '';
+  late String category = widget.entry?.category ?? defaultCategory();
+  String? target;
+  String? error;
+  bool busy = false;
+  late bool details = widget.entry != null;
+
+  List<String> get recent => recentCategories(widget.recent, mode, wallet: wallet, now: DateTime.now());
+  String defaultCategory() => recent.firstOrNull ?? entryCategories(mode).first;
+
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  void changeMode(EntryMode value) {
+    if (busy || value == mode || (value == EntryMode.transfer && (names.length < 2 || widget.entry != null))) return;
+    setState(() {
+      mode = value;
+      category = defaultCategory();
+      target = null;
+      error = null;
+    });
+  }
+
+  void keyPressed(String key) {
+    if (busy) return;
+    setState(() {
+      error = null;
+      if (key == 'C') {
+        expression = '';
+      } else if (key == '⌫') {
+        if (expression.isNotEmpty) expression = expression.substring(0, expression.length - 1);
+      } else if (RegExp(r'^[0-9]$').hasMatch(key)) {
+        final last = expression.split(RegExp(r'[+−×÷]')).last;
+        if (expression.length < 64 && last.length < 12) {
+          if (last == '0') {
+            expression = expression.substring(0, expression.length - 1) + key;
+          } else {
+            expression += key;
+          }
+        }
+      } else if (expression.isNotEmpty && expression.length < 64) {
+        if (RegExp(r'[+−×÷]$').hasMatch(expression)) {
+          expression = expression.substring(0, expression.length - 1) + key;
+        } else {
+          expression += key;
+        }
+      }
+    });
+  }
+
+  Future<void> save() async {
+    if (busy) return;
+    final amount = calculateRupiah(expression);
+    if (amount == null || wallet.isEmpty || (mode == EntryMode.transfer && (target == null || target == wallet))) {
+      setState(() => error = amount == null ? 'Masukkan nominal yang valid, lebih dari Rp 0.'
+        : 'Pilih dompet sumber dan tujuan yang berbeda.');
+      return;
+    }
+    final title = note.text.trim().isEmpty ? category : note.text.trim();
+    if (title.length > 120) {
+      setState(() => error = 'Judul maksimal 120 karakter.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() { busy = true; error = null; });
+    try {
+      await widget.onSave(TransactionDraft(mode: mode, amount: amount,
+        title: mode == EntryMode.transfer ? 'Transfer ke $target' : title,
+        category: mode == EntryMode.transfer ? 'Transfer' : category,
+        wallet: wallet, target: target, date: date, id: widget.entry?.id));
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) setState(() {
+        busy = false;
+        error = 'Transaksi belum dapat disimpan. Periksa koneksi, lalu coba lagi.';
+      });
+    }
+  }
+
+  Widget select(String label, List<String> choices, String? value, ValueChanged<String> change) =>
+    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+      const SizedBox(height: 5),
+      IgnorePointer(ignoring: busy, child: ShadSelect<String>(
+        key: ValueKey('$label-$value-${choices.join("|")}'),
+        initialValue: choices.contains(value) ? value : null,
+        placeholder: const Text('Pilih'),
+        options: choices.map((option) => ShadOption<String>(value: option,
+          child: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
+        selectedOptionBuilder: (context, option) => Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
+        onChanged: (option) {
+          if (!busy && option != null) change(option);
+        },
+      )),
+    ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final amount = calculateRupiah(expression);
+    final isTransfer = mode == EntryMode.transfer;
+    final categories = {...entryCategories(mode), ...recent, category}.toList();
+    final hasOperators = RegExp(r'[+−×÷]').hasMatch(expression);
+    final modes = EntryMode.values.where((m) =>
+      m != EntryMode.transfer || (widget.entry == null && names.length > 1)).toList();
+    return PopScope(canPop: !busy, child: Scaffold(
+      appBar: AppBar(title: Text(widget.entry == null ? 'Catat transaksi' : 'Ubah transaksi'),
+        leading: IconButton(tooltip: 'Batal', onPressed: busy ? null : () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded))),
+      body: SafeArea(top: false, child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(children: [
+          Expanded(child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              Row(children: [
+                for (final choice in modes) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: choice == mode
+                    ? ShadButton(expands: true, height: 40, padding: EdgeInsets.zero,
+                        enabled: !busy, onPressed: () => changeMode(choice), child: Text(choice.label))
+                    : ShadButton.outline(expands: true, height: 40, padding: EdgeInsets.zero,
+                        enabled: !busy, onPressed: () => changeMode(choice), child: Text(choice.label)))),
+              ]),
+              const SizedBox(height: 18),
+              Text('Nominal', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+              const SizedBox(height: 5),
+              Semantics(liveRegion: true, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                child: Text(amount == null ? expression.isEmpty ? 'Rp 0' : 'Rp —' : idr(amount),
+                  key: const ValueKey('quick-entry-amount'),
+                  style: TextStyle(color: colors.foreground, fontSize: 38, fontWeight: FontWeight.w600,
+                    letterSpacing: -.9, fontFeatures: const [FontFeature.tabularFigures()])))),
+              if (hasOperators) Padding(padding: const EdgeInsets.only(top: 4),
+                child: Text(expression, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: colors.mutedForeground,
+                    fontFeatures: const [FontFeature.tabularFigures()]))),
+              const SizedBox(height: 12),
+              if (!isTransfer && recent.isNotEmpty) ...[
+                Text('Kategori terakhir', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+                const SizedBox(height: 5),
+                Wrap(spacing: 5, runSpacing: 5, children: [
+                  for (final item in recent)
+                    if (item == category)
+                      ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
+                        enabled: !busy, onPressed: () => setState(() => category = item),
+                        child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis))
+                    else
+                      ShadButton.outline(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
+                        enabled: !busy, onPressed: () => setState(() => category = item),
+                        child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ]),
+                const SizedBox(height: 10),
+              ],
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: select(isTransfer ? 'Dari dompet' : 'Dompet', names, wallet,
+                  (value) => setState(() {
+                    wallet = value;
+                    if (target == wallet) target = null;
+                  }))),
+                const SizedBox(width: 8),
+                Expanded(child: isTransfer
+                  ? select('Ke dompet', names.where((n) => n != wallet).toList(), target,
+                      (value) => setState(() => target = value))
+                  : select('Kategori', categories, category, (value) => setState(() => category = value))),
+              ]),
+              const SizedBox(height: 15),
+              AmountKeypad(onKey: keyPressed, enabled: !busy),
+              if (hasOperators)
+                Align(alignment: Alignment.centerRight, child: ShadButton.ghost(height: 38,
+                  enabled: !busy && amount != null, onPressed: () => setState(() => expression = amount.toString()),
+                  child: const Text('= Gunakan hasil'))),
+              const Divider(height: 1),
+              const SizedBox(height: 5),
+              Row(children: [
+                Expanded(child: Text(dateLabel(date), style: const TextStyle(fontSize: 13))),
+                ShadButton.ghost(height: 42, enabled: !busy, leading: const Icon(Icons.calendar_today_outlined, size: 17),
+                  onPressed: () async {
+                    final value = await pickBillingDate(context, date, firstYear: 1970);
+                    if (mounted && value != null) setState(() => date = value);
+                  }, child: const Text('Ubah tanggal')),
+              ]),
+              if (!isTransfer) ...[
+                Align(alignment: Alignment.centerLeft, child: ShadButton.ghost(height: 40,
+                  enabled: !busy, onPressed: () => setState(() => details = !details),
+                  leading: Icon(details ? Icons.expand_less : Icons.add_rounded, size: 18),
+                  child: Text(details ? 'Sembunyikan judul' : 'Tambah judul (opsional)'))),
+                if (details) ShadInput(controller: note, enabled: !busy,
+                  placeholder: const Text('Contoh: Makan siang')),
+              ] else
+                Text('Transfer hanya memindahkan saldo yang tercatat di MoneyFlow.',
+                  style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+            ],
+          )),
+          const Divider(height: 1),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(liveRegion: true, child: Text(error!,
+                  style: TextStyle(fontSize: 12, color: colors.destructive)))),
+              ShadButton(expands: true, height: 48, enabled: !busy && names.isNotEmpty,
+                onPressed: save, child: Text(busy ? 'Menyimpan...' : 'Simpan transaksi')),
+            ])),
+        ]),
+      ))),
+    ));
+  }
+}

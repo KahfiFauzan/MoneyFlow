@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -14,7 +15,7 @@ class BalanceOverview extends StatelessWidget {
     const muted = Color(0xFFB9C8DC);
     return Material(
       color: const Color(0xFF17243A),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -25,8 +26,9 @@ class BalanceOverview extends StatelessWidget {
           ]),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
             child: Text(hidden ? '••••••••' : idr(summary.balance), style: const TextStyle(
-              color: ink, fontSize: 39, fontWeight: FontWeight.w600, letterSpacing: -1.3))),
-          const SizedBox(height: 23),
+              color: ink, fontSize: 36, fontWeight: FontWeight.w600, letterSpacing: -.8,
+              fontFeatures: [ui.FontFeature.tabularFigures()]))),
+          const SizedBox(height: 16),
           Text('${monthLabel(summary.now)} ${summary.now.year}', style: const TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 12),
           Row(children: [
@@ -42,7 +44,8 @@ class BalanceOverview extends StatelessWidget {
           Row(children: [
             const Expanded(child: Text('Arus kas bersih', style: TextStyle(fontSize: 12, color: muted))),
             Flexible(child: Text(hidden ? '••••••' : idr(summary.net), textAlign: TextAlign.end,
-              style: const TextStyle(color: ink, fontWeight: FontWeight.w600))),
+              style: const TextStyle(color: ink, fontWeight: FontWeight.w600,
+                fontFeatures: [ui.FontFeature.tabularFigures()]))),
           ]),
         ]),
       ),
@@ -65,6 +68,7 @@ class _Metric extends StatelessWidget {
     const SizedBox(height: 8),
     FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
       child: Text(value == null ? '••••••' : idr(value!),
-        style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w600))),
+        style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w600,
+          fontFeatures: const [ui.FontFeature.tabularFigures()]))),
   ]);
 }

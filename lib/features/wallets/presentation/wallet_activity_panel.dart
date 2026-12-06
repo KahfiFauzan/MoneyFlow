@@ -56,13 +56,13 @@ class WalletActivityPanel extends StatelessWidget {
                 onPressed: onDetail, child: const Text('Lihat semua')),
           ]),
           const SizedBox(height: 6),
-          AnimatedSwitcher(
+          if (hidden)
+            const Padding(padding: EdgeInsets.symmetric(vertical: 24),
+              child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
+          else AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
             child: KeyedSubtree(key: ValueKey('$title-$hidden'),
-              child: hidden
-                ? const Padding(padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('Nominal dan aktivitas disembunyikan.', textAlign: TextAlign.center))
-                : rows.isEmpty
+              child: rows.isEmpty
                   ? Padding(padding: const EdgeInsets.symmetric(vertical: 28),
                       child: Column(children: [
                         Icon(Icons.receipt_long_outlined, size: 30, color: colors.mutedForeground),

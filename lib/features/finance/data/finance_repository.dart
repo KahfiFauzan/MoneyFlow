@@ -68,7 +68,7 @@ class FinanceRepository {
     }
   }
 
-  Future<void> transfer({required String from, required String to, required int amount}) async {
+  Future<void> transfer({required String from, required String to, required int amount, DateTime? date}) async {
     if (from == to || from.isEmpty || to.isEmpty || amount <= 0 || amount > 999999999999) {
       throw ArgumentError('Transfer tidak valid.');
     }
@@ -76,7 +76,7 @@ class FinanceRepository {
     final credit = _transactions.doc();
     final common = <String, dynamic>{
       'category': 'Transfer', 'transferId': debit.id,
-      'date': Timestamp.now(), 'createdAt': FieldValue.serverTimestamp(),
+      'date': Timestamp.fromDate(date ?? DateTime.now()), 'createdAt': FieldValue.serverTimestamp(),
     };
     final batch = _user.firestore.batch();
     batch.set(debit, {...common, 'title': 'Transfer ke $to',

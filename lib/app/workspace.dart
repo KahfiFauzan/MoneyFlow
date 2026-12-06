@@ -42,6 +42,7 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 2;
+  List<FinanceEntry> recentEntries = const [];
   static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
     Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline];
@@ -51,7 +52,7 @@ class _WorkspaceState extends State<Workspace> {
       await addWalletDialog(context, repository);
       return;
     }
-    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate);
+    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries);
   }
   Future<void> deleteEntry(FinanceEntry entry) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
@@ -93,18 +94,19 @@ class _WorkspaceState extends State<Workspace> {
     return StreamBuilder<List<FinanceEntry>>(stream: entries, builder: (context, entrySnapshot) {
       if (entrySnapshot.hasError) return const Center(child: Text('Transaksi gagal dimuat. Periksa koneksi dan aturan Firestore.'));
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
-      final summary = FinanceSummary(entrySnapshot.data!);
+      recentEntries = entrySnapshot.data!;
+      final summary = FinanceSummary(recentEntries);
       final stack = IndexedStack(index: selected, children: [
         DashboardPage(summary: summary, wallets: values, repository: repository, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
           onSubscriptions: () => openSubscriptions(values),
-          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true)),
+          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
-          onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name),
+          onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
           onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),

@@ -11,6 +11,8 @@ import '../features/dashboard/presentation/balance_trend.dart';
 import '../features/dashboard/presentation/home_actions.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
+import '../features/finance/domain/quick_entry.dart';
+import '../features/finance/presentation/quick_entry_page.dart';
 import '../features/finance/presentation/transaction_list.dart';
 import '../features/subscriptions/domain/subscription.dart';
 import '../features/subscriptions/presentation/subscriptions_page.dart';
@@ -19,7 +21,6 @@ import '../features/wallets/presentation/wallet_showcase.dart';
 import '../features/wallets/presentation/wallet_detail.dart';
 import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
-import 'preview_record.dart';
 
 class PreviewShell extends StatefulWidget {
   const PreviewShell({super.key, required this.dark, required this.onTheme});
@@ -80,21 +81,36 @@ class _PreviewShellState extends State<PreviewShell> {
 
   void select(int value) => setState(() => page = value);
 
-  Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false}) async {
-    final result = await openPreviewRecord(context, wallets.map((w)=>w.name).toList(),
-      initialWallet:wallet?.name, date:date, transfer:transfer);
-    if (!mounted || result == null) return;
-    setState(() {
-      final id = 'demo-${++sequence}';
-      entries.add(FinanceEntry(id:id,title:result.title,amount:result.amount,
-        category:transfer?'Transfer':result.amount>0?'Gaji':'Lainnya',
-        wallet:result.wallet,date:result.date,transferId:transfer?id:null));
-      if (transfer) {
-        entries.add(FinanceEntry(id:'demo-${++sequence}',title:'Transfer dari ${result.wallet}',
-          amount:-result.amount,category:'Transfer',wallet:result.target!,date:result.date,transferId:id));
-      }
-    });
-  }
+  Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
+    openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
+      initialWallet: wallet?.name, initialDate: date, transfer: transfer,
+      entry: entry, recent: entries, onSave: (draft) async {
+        if (!mounted) return;
+        setState(() {
+          if (draft.mode == EntryMode.transfer) {
+            final debit = 'demo-${++sequence}', credit = 'demo-${++sequence}';
+            entries.addAll([
+              FinanceEntry(id: debit, title: draft.title, amount: draft.signedAmount,
+                category: 'Transfer', wallet: draft.wallet, date: draft.date,
+                transferId: debit, peerId: credit),
+              FinanceEntry(id: credit, title: 'Transfer dari ${draft.wallet}', amount: -draft.signedAmount,
+                category: 'Transfer', wallet: draft.target!, date: draft.date,
+                transferId: debit, peerId: debit),
+            ]);
+          } else {
+            final row = FinanceEntry(id: draft.id ?? 'demo-${++sequence}', title: draft.title,
+              amount: draft.signedAmount, category: draft.category, wallet: draft.wallet, date: draft.date);
+            if (draft.id == null) {
+              entries.add(row);
+            } else {
+              final index = entries.indexWhere((e) => e.id == draft.id);
+              if (index >= 0) {
+                entries[index] = row;
+              }
+            }
+          }
+        });
+      });
 
   Future<void> editWallet([Wallet? existing]) => openWalletEditor(context,
     existing: existing, onSave: (draft) async {
@@ -158,14 +174,14 @@ class _PreviewShellState extends State<PreviewShell> {
         if(!hidden)...[
           BalanceTrend(summary:summary,onAnalytics:()=>select(3)),
           const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
-          TransactionList(entries:summary.sorted.take(5).toList()),
+          TransactionList(entries:summary.sorted.take(5).toList(),onEdit:(entry)=>record(entry:entry)),
         ],
       ]),
-      PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true)]),
+      PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
       WalletShowcase(wallets:wallets,summary:summary,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
-        onDetail:(wallet)=>openWalletDetail(context,wallet,summary)),
+        onDetail:(wallet)=>openWalletDetail(context,wallet,summary),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(summary:summary,onCalendar:()=>select(5)),
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),

@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
@@ -60,24 +61,25 @@ class _TransactionRow extends StatelessWidget {
     final amountColor = entry.isTransfer ? scheme.foreground :
       entry.isIncome ? AppTheme.incomeColor(context) : AppTheme.expenseColor(context);
     return Semantics(button: true, child: InkWell(onTap: onTap,
-      child: Padding(padding: const EdgeInsets.symmetric(vertical: 13), child: Row(children: [
-        Container(width: 38, height: 38, decoration: BoxDecoration(
-          color: scheme.muted, borderRadius: BorderRadius.circular(9)),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
+        Container(width: 34, height: 34, decoration: BoxDecoration(
+          color: scheme.muted, borderRadius: BorderRadius.circular(8)),
           child: Icon(icon, size: 19, color: scheme.foreground)),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text('${entry.wallet} · ${entry.category}', maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: scheme.mutedForeground)),
         ])),
         const SizedBox(width: 8),
         Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-            child: Text((entry.isIncome ? '+' : '') + idr(entry.amount),
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor))),
-          const SizedBox(height: 4),
+            child: Text('${entry.amount > 0 ? '+' : ''}${idr(entry.amount)}',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor,
+                fontFeatures: const [ui.FontFeature.tabularFigures()]))),
+          const SizedBox(height: 3),
           Text('${entry.date.day} ${monthLabel(entry.date)}',
             style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
         ])),

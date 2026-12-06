@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
 import '../domain/card_catalog.dart';
@@ -53,7 +54,8 @@ class BankCardPreview extends StatelessWidget {
                       const SizedBox(height: 4),
                       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                         child: Text(hideBalance ? '••••••••' : balance == null ? name : idr(balance!),
-                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.8))),
+                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.8,
+                            fontFeatures: [ui.FontFeature.tabularFigures()]))),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
