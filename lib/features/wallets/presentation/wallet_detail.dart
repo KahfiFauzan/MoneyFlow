@@ -9,14 +9,14 @@ import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 
 Future<void> openWalletDetail(BuildContext context, Wallet wallet, FinanceSummary summary,
-    {VoidCallback? onStyle}) async {
+    {VoidCallback? onStyle, String? accountName}) async {
   final preset = CardCatalog.resolve(wallet.type, wallet.name, wallet.cardPreset);
   final result = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (routeContext) => Scaffold(
     appBar: AppBar(title: Text(wallet.name)),
     body: PageBody(children: [
       Center(child: BankCardPreview(name: wallet.name, preset: preset,
         type: wallet.type, style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle),
-        compactFace: true)),
+        compactFace: true, accountName: accountName)),
       const SizedBox(height: 16),
       Text('Saldo tercatat · ${wallet.type}', style: Theme.of(routeContext).textTheme.bodySmall),
       const SizedBox(height: 6),

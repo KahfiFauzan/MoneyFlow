@@ -8,12 +8,13 @@ import 'card_finish.dart';
 class BankCardPreview extends StatelessWidget {
   const BankCardPreview({super.key, required this.name, required this.style,
     this.preset, this.balance, this.type = 'Bank', this.hideBalance = false,
-    this.compactFace = false, this.artOffset = 0});
+    this.compactFace = false, this.artOffset = 0, this.accountName});
   final String name, style, type;
   final bool hideBalance, compactFace;
   final CardPreset? preset;
   final double? balance;
   final double artOffset;
+  final String? accountName;
   static const colors = CardFinish.colors;
 
   @override
@@ -28,8 +29,10 @@ class BankCardPreview extends StatelessWidget {
       'E-wallet' => 'DIGITAL', 'E-money' => 'E-MONEY', 'Tunai' => 'TUNAI', _ => 'MANUAL',
     };
     final showAmount = !compactFace && balance != null;
+    final owner = accountName?.trim() ?? '';
+    final caption = physical && owner.isNotEmpty ? owner.toUpperCase() : name;
     final titleSize = card.issuer.length > 16 ? 19.0 : card.issuer.length > 12 ? 21.0 : 25.0;
-    return Semantics(label: 'Ilustrasi ${card.issuer} ${card.label}', child: ConstrainedBox(
+    return Semantics(label: 'Ilustrasi ${card.issuer} ${card.label} · $name', child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: AspectRatio(aspectRatio: 320 / 202, child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
@@ -72,7 +75,7 @@ class BankCardPreview extends StatelessWidget {
                         style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
                     const SizedBox(height: 12),
                     Row(children: [
-                      Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      Expanded(child: Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500))),
                       const SizedBox(width: 8),
                       const Text('moneyflow.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),

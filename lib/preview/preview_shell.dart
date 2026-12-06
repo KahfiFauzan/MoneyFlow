@@ -4,6 +4,8 @@ import '../features/assistant/presentation/assistant_page.dart';
 import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
+import '../shared/app_identity.dart';
+import '../shared/fintech_surface.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
 import '../features/dashboard/presentation/balance_overview.dart';
@@ -135,7 +137,7 @@ class _PreviewShellState extends State<PreviewShell> {
       });
 
   Future<void> editWallet([Wallet? existing, CardPreset? initialPreset]) => openWalletEditor(context,
-    existing: existing, initialPreset: initialPreset, onSave: (draft) async {
+    existing: existing, initialPreset: initialPreset, accountName: demoAccountName, onSave: (draft) async {
       if (existing == null && wallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
         throw StateError('Nama dompet sudah digunakan.');
       }
@@ -189,6 +191,8 @@ class _PreviewShellState extends State<PreviewShell> {
     final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant'];
     final views=[
       PageBody(children:[
+        const AccountGreeting(displayName: demoAccountName),
+        const SizedBox(height: 18),
         BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
         const SizedBox(height:16),
         HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4)),
@@ -203,28 +207,29 @@ class _PreviewShellState extends State<PreviewShell> {
           const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
           TransactionList(entries:summary.sorted.take(5).toList(),onEdit:(entry)=>record(entry:entry)),
         ],
+        const SizedBox(height: 28), const CreatorCredit(),
       ]),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
-      WalletShowcase(wallets:wallets,summary:summary,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
+      WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
-        onDetail:(wallet)=>openWalletDetail(context,wallet,summary,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
+        onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:demoAccountName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(summary:summary,onCalendar:()=>select(5)),
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
       AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,
-        wallets: wallets, subscriptions: subscriptions, previewMode: true),
+        wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: demoAccountName),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:const BoxConstraints(maxWidth:430),
       child:Column(children:[
-        ColoredBox(color:page==2?const Color(0xFF14263F):ShadTheme.of(context).colorScheme.background,
+        ColoredBox(color:page==2?NavyAtmosphere.base:ShadTheme.of(context).colorScheme.background,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
               color:page==2?const Color(0xFFF5F8FF):null)),
-            Text('MoneyFlow · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2?const Color(0xFFABBBD1):null)),
+            Text('Kahfi · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2?const Color(0xFFABBBD1):null)),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             foregroundColor:page==2?const Color(0xFFF5F8FF):null,
@@ -245,6 +250,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
+            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
           ])),
       ]),
     ))));

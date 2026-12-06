@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'app_identity.dart';
 
 class ExploreAction {
   const ExploreAction(this.label, this.icon, this.onTap);
@@ -34,6 +35,8 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
                 style: const TextStyle(fontSize: 14))),
             Divider(height: 1, color: colors.border),
           ],
+          const SizedBox(height: 18),
+          const CreatorCredit(),
         ]),
       ));
     });

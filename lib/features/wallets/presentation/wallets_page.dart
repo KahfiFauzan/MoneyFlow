@@ -7,8 +7,8 @@ import 'wallet_detail.dart';
 import 'wallet_showcase.dart';
 import '../../finance/domain/finance_entry.dart';
 
-Future<void> addWalletDialog(BuildContext context, FinanceRepository repository, {Wallet? existing}) =>
-  openWalletEditor(context, existing: existing, onSave: (draft) async {
+Future<void> addWalletDialog(BuildContext context, FinanceRepository repository, {Wallet? existing, String? accountName}) =>
+  openWalletEditor(context, existing: existing, accountName: accountName, onSave: (draft) async {
     if (existing != null) {
       await repository.updateWalletCard(existing, draft.cardPreset!, draft.cardStyle!);
     } else {
@@ -21,7 +21,7 @@ class WalletsPage extends StatelessWidget {
   const WalletsPage({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.cards,
-    this.onStyle, this.onEdit, this.onDelete});
+    this.onStyle, this.onEdit, this.onDelete, this.accountName});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
@@ -29,13 +29,14 @@ class WalletsPage extends StatelessWidget {
   final ValueChanged<Wallet>? onTransfer, onStyle;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget cards;
+  final String? accountName;
 
   @override
   Widget build(BuildContext context) => WalletShowcase(
     wallets: wallets, summary: summary, onAdd: onAdd, onRecord: onRecord,
     onTransfer: onTransfer, onRecurring: onRecurring, onAnalytics: onAnalytics,
-    onStyle: onStyle, onEdit: onEdit, onDelete: onDelete, extra: cards,
+    onStyle: onStyle, onEdit: onEdit, onDelete: onDelete, extra: cards, accountName: accountName,
     onDetail: (wallet) => openWalletDetail(context, wallet, summary,
-      onStyle: onStyle != null ? () => onStyle!(wallet) : null),
+      onStyle: onStyle != null ? () => onStyle!(wallet) : null, accountName: accountName),
   );
 }

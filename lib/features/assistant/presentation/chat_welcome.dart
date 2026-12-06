@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../shared/app_identity.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_summary.dart';
 
 class ChatWelcome extends StatelessWidget {
   const ChatWelcome({super.key, required this.summary, required this.budget,
-    required this.previewMode, required this.onPrompt});
+    required this.previewMode, required this.onPrompt, this.accountName});
   final FinanceSummary summary;
   final int? budget;
   final bool previewMode;
+  final String? accountName;
   final ValueChanged<String> onPrompt;
 
   static const suggestions = [
@@ -22,20 +25,21 @@ class ChatWelcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
+    final name = accountFirstName(accountName);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Align(alignment: Alignment.centerLeft, child: Container(
         width: 48, height: 48, decoration: BoxDecoration(color: colors.primary,
           borderRadius: BorderRadius.circular(16)),
         child: Icon(Icons.chat_bubble_outline_rounded, color: colors.primaryForeground, size: 24))),
       const SizedBox(height: 19),
-      const Text('Ada yang ingin kamu\ntanyakan?', style: TextStyle(
+      Text(name.isEmpty ? 'Ada yang ingin kamu\ntanyakan?' : 'Halo, $name.\nMau cek apa hari ini?', style: const TextStyle(
         fontSize: 29, fontWeight: FontWeight.w600, letterSpacing: -.9, height: 1.15)),
       const SizedBox(height: 10),
       Text(previewMode ? 'Coba tanya berdasarkan transaksi contoh MoneyFlow.' :
         'Pahami pengeluaran, saldo, dan rencana keuangan dari catatanmu.',
         style: TextStyle(color: colors.mutedForeground, fontSize: 14, height: 1.5)),
       const SizedBox(height: 25),
-      ShadCard(padding: const EdgeInsets.all(14), child: Column(
+      FrostedSurface(radius: 16, padding: const EdgeInsets.all(14), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Pengeluaran bulan ini', style: TextStyle(fontSize: 12, color: colors.mutedForeground)),
           const SizedBox(height: 6),

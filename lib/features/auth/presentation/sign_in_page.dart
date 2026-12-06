@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../domain/auth_actions.dart';
 import '../domain/auth_messages.dart';
 import 'auth_fields.dart';
+import '../../../shared/app_identity.dart';
 
 enum _AuthMode { signIn, register, reset }
 
@@ -178,6 +179,8 @@ class _SignInPageState extends State<SignInPage> {
                   onPressed: () => changeMode(_AuthMode.signIn),
                   child: const FittedBox(fit: BoxFit.scaleDown,
                     child: Text('Kembali ke halaman masuk', maxLines: 1))),
+              const SizedBox(height: 24),
+              const CreatorCredit(),
             ]),
           )),
         );

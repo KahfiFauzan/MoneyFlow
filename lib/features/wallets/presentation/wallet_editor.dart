@@ -7,15 +7,17 @@ import 'card_finish.dart';
 import 'wallet_card_gallery.dart';
 
 Future<void> openWalletEditor(BuildContext context, {
-  required Future<void> Function(Wallet) onSave, Wallet? existing, CardPreset? initialPreset,
+  required Future<void> Function(Wallet) onSave, Wallet? existing, CardPreset? initialPreset, String? accountName,
 }) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
-  builder: (_) => _WalletEditor(onSave: onSave, existing: existing, initialPreset: initialPreset)));
+  builder: (_) => _WalletEditor(onSave: onSave, existing: existing, initialPreset: initialPreset,
+    accountName: accountName)));
 
 class _WalletEditor extends StatefulWidget {
-  const _WalletEditor({required this.onSave, this.existing, this.initialPreset});
+  const _WalletEditor({required this.onSave, this.existing, this.initialPreset, this.accountName});
   final Future<void> Function(Wallet) onSave;
   final Wallet? existing;
   final CardPreset? initialPreset;
+  final String? accountName;
   @override
   State<_WalletEditor> createState() => _WalletEditorState();
 }
@@ -81,7 +83,7 @@ class _WalletEditorState extends State<_WalletEditor> {
               child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 286),
                 child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
                   child: BankCardPreview(key: ValueKey('${card.id}-$style'), name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
-                    preset: card, type: type, style: style, compactFace: true))))),
+                    preset: card, type: type, style: style, compactFace: true, accountName: widget.accountName))))),
           const Divider(height: 1),
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), children: [
             Text('Nama dompet', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),

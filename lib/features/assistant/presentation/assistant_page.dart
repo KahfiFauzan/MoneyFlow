@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../subscriptions/domain/subscription.dart';
 import '../../wallets/domain/wallet.dart';
@@ -12,13 +13,14 @@ import 'chat_welcome.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.summary, required this.budget,
-    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client});
+    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client, this.accountName});
   final FinanceSummary summary;
   final int? budget;
   final List<Wallet> wallets;
   final List<Subscription>? subscriptions;
   final bool previewMode;
   final AssistantClient? client;
+  final String? accountName;
 
   @override
   State<AssistantPage> createState() => _AssistantPageState();
@@ -182,7 +184,7 @@ class _AssistantPageState extends State<AssistantPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)
               ChatWelcome(summary: widget.summary, budget: widget.budget,
-                previewMode: widget.previewMode, onPrompt: send),
+                previewMode: widget.previewMode, accountName: widget.accountName, onPrompt: send),
             for (int i = 0; i < messages.length; i++) ...[
               ChatQuestion(text: messages[i].question),
               const SizedBox(height: 18),
@@ -215,9 +217,7 @@ class _AssistantPageState extends State<AssistantPage> {
             if (inputError != null) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(liveRegion: true,
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
-            Container(padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(color: colors.card, border: Border.all(color: colors.border),
-                borderRadius: BorderRadius.circular(18)),
+            FrostedSurface(radius: 18, padding: const EdgeInsets.all(7),
               child: Row(children: [
                 Expanded(child: ShadInput(controller: input, enabled: !busy,
                   placeholder: const Text('Tanya tentang keuanganmu'),

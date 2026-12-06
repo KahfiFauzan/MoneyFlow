@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_summary.dart';
 
 class BalanceOverview extends StatelessWidget {
@@ -13,10 +14,9 @@ class BalanceOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     const ink = Color(0xFFF5F7FC);
     const muted = Color(0xFFB9C8DC);
-    return Material(
-      color: const Color(0xFF17243A),
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+    return NavyAtmosphere(radius: 22, child: FrostedSurface(
+      radius: 22, navy: true,
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const Expanded(child: Text('Total saldo tercatat', style: TextStyle(color: muted, fontSize: 13))),
@@ -48,8 +48,7 @@ class BalanceOverview extends StatelessWidget {
                 fontFeatures: [ui.FontFeature.tabularFigures()]))),
           ]),
         ]),
-      ),
-    );
+    ));
   }
 }
 

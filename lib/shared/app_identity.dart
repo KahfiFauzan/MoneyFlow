@@ -1,0 +1,71 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import 'brand_lockup.dart';
+
+const creatorCredit = 'Created by Kahfi Fauzan';
+const demoAccountName = 'Kahfi';
+
+String accountFirstName(String? displayName) {
+  final value = displayName?.trim() ?? '';
+  return value.isEmpty ? '' : value.split(RegExp(r'\s+')).first;
+}
+
+class CreatorCredit extends StatelessWidget {
+  const CreatorCredit({super.key});
+  @override
+  Widget build(BuildContext context) => Text(creatorCredit, textAlign: TextAlign.center,
+    style: TextStyle(color: ShadTheme.of(context).colorScheme.mutedForeground,
+      fontSize: 12, fontWeight: FontWeight.w500, height: 1.4));
+}
+
+class AccountGreeting extends StatelessWidget {
+  const AccountGreeting({super.key, this.displayName});
+  final String? displayName;
+  @override
+  Widget build(BuildContext context) {
+    final name = accountFirstName(displayName);
+    final colors = ShadTheme.of(context).colorScheme;
+    return Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name.isEmpty ? 'Ringkasan keuangan' : 'Halo, $name',
+          maxLines: 2, overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.85,
+            color: colors.foreground)),
+        const SizedBox(height: 4),
+        Text('Keuangan pribadi', style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
+      ])),
+      if (name.isNotEmpty) ...[
+        const SizedBox(width: 12),
+        Semantics(label: 'Akun $name', child: CircleAvatar(radius: 21,
+          backgroundColor: colors.accent, foregroundColor: colors.accentForeground,
+          child: Text(name.characters.first.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)))),
+      ],
+    ]);
+  }
+}
+
+Future<void> openAboutMoneyFlow(BuildContext context) => Navigator.of(context).push<void>(
+  MaterialPageRoute(builder: (context) => Scaffold(
+    appBar: AppBar(title: const Text('Tentang MoneyFlow')),
+    body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(children: [
+          const BrandLockup(large: true),
+          const SizedBox(height: 18),
+          const Text('Pencatatan keuangan pribadi', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 28),
+          const Divider(),
+          const SizedBox(height: 22),
+          const CreatorCredit(),
+          const SizedBox(height: 5),
+          Text('Desain dan pengembangan oleh Kahfi Fauzan.', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: ShadTheme.of(context).colorScheme.mutedForeground)),
+          const SizedBox(height: 28),
+          const Text('MoneyFlow mencatat transaksi dan saldo yang kamu masukkan. Aplikasi ini bukan bank atau layanan pembayaran.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5)),
+        ])),
+    ))),
+  )),
+);

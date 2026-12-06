@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/app_identity.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/presentation/transaction_list.dart';
@@ -14,12 +15,13 @@ import '../../wallets/domain/wallet.dart';
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
     required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics, required this.onSubscriptions,
-    this.onTransfer});
+    this.onTransfer, this.accountName});
   final FinanceSummary summary;
   final FinanceRepository repository;
   final List<Wallet> wallets;
   final VoidCallback onAdd, onTransactions, onWallets, onAnalytics, onSubscriptions;
   final VoidCallback? onTransfer;
+  final String? accountName;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -32,7 +34,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final onAdd = widget.onAdd, onTransfer = widget.onTransfer, onWallets = widget.onWallets;
     final onAnalytics = widget.onAnalytics, onTransactions = widget.onTransactions;
     return PageBody(children: [
-    const SectionTitle('Ringkasan'),
+    AccountGreeting(displayName: widget.accountName),
     const SizedBox(height: 20),
     BalanceOverview(summary: summary, hidden: hidden, onToggle: () => setState(() => hidden = !hidden)),
     const SizedBox(height: 18),
@@ -59,6 +61,8 @@ class _DashboardPageState extends State<DashboardPage> {
     const SizedBox(height: 4),
     TransactionList(entries: summary.sorted.take(5).toList()),
     ],
+    const SizedBox(height: 28),
+    const CreatorCredit(),
   ]);
   }
 }

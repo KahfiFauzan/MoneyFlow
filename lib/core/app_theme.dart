@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppTheme {
-  static const brand = Color(0xFF142A50);
-  static const income = Color(0xFF2453A6);
+  static const brand = Color(0xFF14264A);
+  static const income = Color(0xFF2459B8);
   static const expense = Color(0xFFB43A3A);
-  static const incomeDark = Color(0xFF93C5FD);
+  static const incomeDark = Color(0xFF9AC8FF);
   static const expenseDark = Color(0xFFF0A0A0);
 
   static Color incomeColor(BuildContext context) =>
@@ -16,14 +16,14 @@ abstract final class AppTheme {
   static final light = ShadThemeData(
     brightness: Brightness.light,
     colorScheme: const ShadBlueColorScheme.light(
-      background: Color(0xFFF5F6F8), foreground: Color(0xFF1C2736),
+      background: Color(0xFFF4F7FB), foreground: Color(0xFF172437),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
-      primary: Color(0xFF203C65), primaryForeground: Color(0xFFFFFFFF),
-      secondary: Color(0xFFECEFF3), secondaryForeground: Color(0xFF1C2736),
-      muted: Color(0xFFECEFF3), mutedForeground: Color(0xFF59687D),
-      accent: Color(0xFFE9EFF9), accentForeground: Color(0xFF203C65),
-      border: Color(0xFFDCE3ED), input: Color(0xFFDCE3ED),
-      ring: Color(0xFF203C65),
+      primary: Color(0xFF245DC0), primaryForeground: Color(0xFFFFFFFF),
+      secondary: Color(0xFFEAF0F7), secondaryForeground: Color(0xFF172437),
+      muted: Color(0xFFEAF0F7), mutedForeground: Color(0xFF53657D),
+      accent: Color(0xFFE5EEFF), accentForeground: Color(0xFF245DC0),
+      border: Color(0xFFD7E1EE), input: Color(0xFFD7E1EE),
+      ring: Color(0xFF245DC0),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );
@@ -31,14 +31,14 @@ abstract final class AppTheme {
   static final dark = ShadThemeData(
     brightness: Brightness.dark,
     colorScheme: const ShadBlueColorScheme.dark(
-      background: Color(0xFF101C30), foreground: Color(0xFFE8EEF8),
-      card: Color(0xFF17263D), popover: Color(0xFF17263D),
-      primary: Color(0xFF93C5FD), primaryForeground: Color(0xFF142A50),
-      secondary: Color(0xFF21334E), secondaryForeground: Color(0xFFE8EEF8),
-      muted: Color(0xFF21334E), mutedForeground: Color(0xFFABB9CE),
-      accent: Color(0xFF263C5F), accentForeground: Color(0xFFBFDBFE),
-      border: Color(0xFF354863), input: Color(0xFF354863),
-      ring: Color(0xFF93C5FD),
+      background: Color(0xFF0F172A), foreground: Color(0xFFF0F5FC),
+      card: Color(0xFF162238), popover: Color(0xFF162238),
+      primary: Color(0xFF9AC8FF), primaryForeground: Color(0xFF14264A),
+      secondary: Color(0xFF202E45), secondaryForeground: Color(0xFFF0F5FC),
+      muted: Color(0xFF202E45), mutedForeground: Color(0xFFA9B9D0),
+      accent: Color(0xFF263D61), accentForeground: Color(0xFFD4E5FF),
+      border: Color(0xFF35465F), input: Color(0xFF35465F),
+      ring: Color(0xFF9AC8FF),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );

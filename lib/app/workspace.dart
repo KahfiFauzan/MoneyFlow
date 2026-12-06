@@ -4,6 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/formatters.dart';
 import '../shared/layout.dart';
 import '../shared/brand_lockup.dart';
+import '../shared/app_identity.dart';
+import '../shared/fintech_surface.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/finance/domain/finance_entry.dart';
@@ -49,7 +51,7 @@ class _WorkspaceState extends State<Workspace> {
   Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
     if (values.isEmpty && entry == null) {
       notify(context, 'Tambahkan dompet sebelum membuat transaksi.');
-      await addWalletDialog(context, repository);
+      await addWalletDialog(context, repository, accountName: widget.user.displayName);
       return;
     }
     await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries);
@@ -97,23 +99,23 @@ class _WorkspaceState extends State<Workspace> {
       recentEntries = entrySnapshot.data!;
       final summary = FinanceSummary(recentEntries);
       final stack = IndexedStack(index: selected, children: [
-        DashboardPage(summary: summary, wallets: values, repository: repository, onAdd: () => addEntry(values),
+        DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
           onSubscriptions: () => openSubscriptions(values),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
-        WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),
+        WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
           onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
           onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
-          onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),
+          onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet, accountName: widget.user.displayName), cards: CardsSection(repository: cards)),
         AnalyticsPage(summary: summary, onCalendar: () => openCalendar(values)),
         StreamBuilder<int?>(stream: budgetStream, builder: (context, budgetSnapshot) =>
           StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
-            AssistantPage(summary: summary, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
+            AssistantPage(summary: summary, accountName: widget.user.displayName, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
               wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data))),
       ]);
       if (MediaQuery.sizeOf(context).width >= 820) return stack;
@@ -128,6 +130,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
             ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
             ExploreAction('Ubah nama', Icons.person_outline, editName),
+            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
             ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               () => widget.onThemeChanged(!widget.dark)),
           ])),
@@ -141,7 +144,7 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: selected == 2 ? const Color(0xFF14263F) : null,
+        backgroundColor: selected == 2 ? NavyAtmosphere.base : null,
         foregroundColor: selected == 2 ? const Color(0xFFF5F8FF) : null,
         title: selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
@@ -159,10 +162,13 @@ class _WorkspaceState extends State<Workspace> {
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
           if (v == 'name') await editName();
+          if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if (v == 'logout') { try { await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
-          PopupMenuItem(enabled: false, child: Text(widget.user.email ?? 'Akun')),
+          PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
+            ? accountFirstName(widget.user.displayName) : 'Akun')),
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
+          const PopupMenuItem(value: 'about', child: Text('Tentang MoneyFlow')),
           const PopupMenuItem(value: 'logout', child: Text('Keluar')),
         ]),
       ]),

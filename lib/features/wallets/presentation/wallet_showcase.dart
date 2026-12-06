@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' as services;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
@@ -15,7 +16,7 @@ class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.onDetail,
-    this.onStyle, this.onEdit, this.onDelete, this.extra});
+    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
@@ -23,6 +24,7 @@ class WalletShowcase extends StatefulWidget {
   final ValueChanged<Wallet>? onTransfer, onStyle;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
+  final String? accountName;
 
   @override
   State<WalletShowcase> createState() => _WalletShowcaseState();
@@ -90,7 +92,6 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       .where((row) => row.wallet == chosen.name).toList();
     const foreground = Color(0xFFF5F8FF);
     const muted = Color(0xFFABBBD1);
-    const canvas = Color(0xFF14263F);
     final motion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220);
 
     return LayoutBuilder(builder: (context, bounds) {
@@ -103,7 +104,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       final headerHeight = chosen == null ? 152.0 : 105 + availableDeck + 68;
       final resting = (1 - headerHeight / math.max(height, 1.0)).clamp(.24, .75).toDouble();
 
-      return ColoredBox(color: canvas, child: Center(
+      return NavyAtmosphere(child: Center(
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540),
           child: ScrollConfiguration(
             behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {
@@ -117,7 +118,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 Expanded(child: Text('${wallets.length} dompet · Total saldo tercatat', style: const TextStyle(
                   color: muted, fontSize: 12, fontWeight: FontWeight.w500))),
                 ShadButton.ghost(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12),
-                  backgroundColor: const Color(0xFF2B415D), foregroundColor: foreground,
+                  backgroundColor: const Color(0xFF294467), foregroundColor: foreground,
                   onPressed: widget.onAdd, leading: const Icon(Icons.add, size: 17),
                   child: const Text('Tambah')),
               ])),
@@ -176,6 +177,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                                 child: BankCardPreview(name: wallet.name,
                                   style: CardCatalog.resolveStyle(preset, wallet.cardPreset, wallet.cardStyle),
                                   preset: preset, type: wallet.type, compactFace: true, hideBalance: hidden,
+                                  accountName: widget.accountName,
                                   artOffset: reduced ? 0 : delta * 7),
                               ),
                             ),
