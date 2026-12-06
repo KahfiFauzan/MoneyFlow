@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import '../../../shared/layout.dart';
+import '../data/subscription_repository.dart';
+import '../domain/subscription.dart';
+import 'subscriptions_page.dart';
+
+class SubscriptionScreen extends StatefulWidget {
+  const SubscriptionScreen({super.key, required this.repository, required this.wallets});
+  final SubscriptionRepository repository;
+  final List<String> wallets;
+  @override
+  State<SubscriptionScreen> createState() => _SubscriptionScreenState();
+}
+
+class _SubscriptionScreenState extends State<SubscriptionScreen> {
+  late final stream = widget.repository.watch();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('MoneyFlow')),
+    body: SafeArea(top: false, child: StreamBuilder<List<Subscription>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Padding(padding: EdgeInsets.all(24),
+            child: EmptyState('Langganan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')));
+        }
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return SubscriptionsPage(rows: snapshot.data!, wallets: widget.wallets,
+          onSave: widget.repository.save, onActive: widget.repository.setActive,
+          onPaid: widget.repository.confirmPayment, onDelete: widget.repository.delete);
+      },
+    )),
+  );
+}

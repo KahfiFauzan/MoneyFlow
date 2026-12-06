@@ -12,12 +12,12 @@ import '../../wallets/domain/wallet.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
-    required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics,
+    required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics, required this.onSubscriptions,
     this.onTransfer});
   final FinanceSummary summary;
   final FinanceRepository repository;
   final List<Wallet> wallets;
-  final VoidCallback onAdd, onTransactions, onWallets, onAnalytics;
+  final VoidCallback onAdd, onTransactions, onWallets, onAnalytics, onSubscriptions;
   final VoidCallback? onTransfer;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -41,6 +41,8 @@ class _DashboardPageState extends State<DashboardPage> {
       ShadButton.outline(onPressed: onTransfer, child: const Row(mainAxisSize: MainAxisSize.min,
         children: [Icon(Icons.swap_horiz, size: 17), SizedBox(width: 6), Text('Transfer')])),
       ShadButton.ghost(onPressed: onWallets, child: const Text('Dompet')),
+      ShadButton.outline(onPressed: widget.onSubscriptions, child: const Row(mainAxisSize: MainAxisSize.min,
+        children: [Icon(Icons.event_repeat_outlined, size: 17), SizedBox(width: 6), Text('Langganan')])),
     ]),
     const SizedBox(height: 26),
     if (hidden) const EmptyState('Nominal ringkasan disembunyikan. Ketuk ikon mata untuk menampilkan kembali.')

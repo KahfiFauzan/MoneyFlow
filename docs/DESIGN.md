@@ -55,3 +55,6 @@ A personal finance ledger, not a bank or an enterprise dashboard. Use a compact 
 - Card templates: different restrained, original geometric patterns for Mandiri and BCA-inspired cards; never copy issuer security elements or imply real payment functionality. Open wallet history from the card or list.
 - Assistant: conversational answer surface with copy action and collapsible calculation evidence. No decorative AI avatar.
 - Verify screen sizes and actual device behavior before claiming design completion. Do not call a code-only review a visual test.
+
+## Recurring payments experiment
+Reference: [SAVVR recurring payments](https://savvr.app/help/catat/transaksi-rutin), [Savr Finance](https://www.savrfinance.com/) and platform date pickers. Use one clear monthly equivalent, upcoming due amount, date-sorted services and explicit confirmation. Catalog entries supply service names only; users enter their actual prices. The feature does not pay providers or cancel real subscriptions. Avoid copying brand artwork or presenting sample prices as official. iOS uses a wheel date picker; Android/web use a calendar. Keep the preview entry point separate from production Firebase data. The shared Threads post was not accessible; its visual design has not been reproduced.

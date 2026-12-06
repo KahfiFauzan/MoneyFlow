@@ -18,6 +18,8 @@ import '../features/cards/presentation/cards_section.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/assistant/presentation/assistant_page.dart';
+import '../features/subscriptions/data/subscription_repository.dart';
+import '../features/subscriptions/presentation/subscription_screen.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace({super.key, required this.user, required this.auth, required this.dark, required this.onThemeChanged});
@@ -31,6 +33,7 @@ class Workspace extends StatefulWidget {
 class _WorkspaceState extends State<Workspace> {
   late final repository = FinanceRepository(widget.user.uid);
   late final cards = CardRepository(widget.user.uid);
+  late final subscriptions = SubscriptionRepository(widget.user.uid);
   late final entries = repository.watchEntries();
   late final wallets = repository.watchWallets();
   late String budgetMonth = monthKey(DateTime.now());
@@ -71,6 +74,10 @@ class _WorkspaceState extends State<Workspace> {
     } catch (_) { if (mounted) notify(context, 'Nama gagal diperbarui.'); }
     finally { Future<void>.delayed(const Duration(milliseconds: 350), controller.dispose); }
   }
+  Future<void> openSubscriptions(List<Wallet> values) => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
+      wallets: values.map((wallet) => wallet.name).toList())));
+
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
     if (!walletSnapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -84,6 +91,7 @@ class _WorkspaceState extends State<Workspace> {
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
+          onSubscriptions: () => openSubscriptions(values),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),

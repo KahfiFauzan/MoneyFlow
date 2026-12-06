@@ -1,0 +1,238 @@
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../domain/subscription.dart';
+import 'service_mark.dart';
+import 'subscription_editor.dart';
+
+class SubscriptionsPage extends StatefulWidget {
+  const SubscriptionsPage({super.key, required this.rows, required this.wallets,
+    required this.onSave, required this.onActive, required this.onDelete, required this.onPaid});
+  final List<Subscription> rows;
+  final List<String> wallets;
+  final Future<void> Function(Subscription) onSave, onDelete, onPaid;
+  final Future<void> Function(Subscription, bool) onActive;
+
+  @override
+  State<SubscriptionsPage> createState() => _SubscriptionsPageState();
+}
+
+class _SubscriptionsPageState extends State<SubscriptionsPage> {
+  bool showPaused = false;
+  bool busy = false;
+
+  Future<void> run(Future<void> Function() action, String success) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await action();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Perubahan gagal disimpan. Periksa koneksi atau muat ulang jadwal.')));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> edit([Subscription? row]) async {
+    final value = await openSubscriptionEditor(context, widget.wallets, existing: row);
+    if (value != null && mounted) {
+      await run(() => widget.onSave(value), 'Langganan tersimpan.');
+    }
+  }
+
+  Future<void> details(Subscription row) async {
+    final action = await showModalBottomSheet<String>(
+      context: context, useSafeArea: true, isScrollControlled: true, showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (sheet) => SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            ServiceMark(service: row.service), const SizedBox(width: 12),
+            Expanded(child: Text(row.name, style: Theme.of(sheet).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 24),
+          Text(idr(row.amount), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -1)),
+          Text(row.cycle.label),
+          const SizedBox(height: 20),
+          _DetailLine('Tagihan berikutnya', dateLabel(row.due)),
+          _DetailLine('Dompet', row.wallet),
+          _DetailLine('Status', row.active ? 'Aktif' : 'Dijeda'),
+          const SizedBox(height: 16),
+          if (row.active) ...[
+            ShadButton(onPressed: () => Navigator.pop(sheet, 'paid'), child: const Text('Catat pembayaran hari ini')),
+            const SizedBox(height: 8),
+          ],
+          ShadButton.outline(onPressed: () => Navigator.pop(sheet, 'edit'), child: const Text('Ubah langganan')),
+          TextButton(onPressed: () => Navigator.pop(sheet, 'pause'),
+            child: Text(row.active ? 'Jeda pencatatan' : 'Aktifkan kembali')),
+          TextButton(onPressed: () => Navigator.pop(sheet, 'delete'),
+            child: Text('Hapus catatan langganan', style: TextStyle(color: Theme.of(sheet).colorScheme.error))),
+        ]),
+      )),
+    );
+    if (!mounted || action == null || busy) return;
+    if (action == 'edit') {
+      await edit(row);
+    } else if (action == 'pause') {
+      await run(() => widget.onActive(row, !row.active), row.active ? 'Pencatatan dijeda.' : 'Pencatatan diaktifkan.');
+    } else if (action == 'paid' || action == 'delete') {
+      final paid = action == 'paid';
+      final ok = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+        title: Text(paid ? 'Konfirmasi pembayaran' : 'Hapus catatan?'),
+        content: Text(paid
+          ? '${idr(row.amount)} akan dicatat sebagai pengeluaran hari ini di ${row.wallet}. Jadwal berikutnya akan diperbarui. Tidak ada pembayaran bank otomatis.'
+          : 'Riwayat transaksi lama tetap tersimpan. Ini tidak membatalkan langganan pada penyedia layanan.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Batal')),
+          ShadButton(onPressed: () => Navigator.pop(dialog, true), child: Text(paid ? 'Konfirmasi' : 'Hapus')),
+        ],
+      ));
+      if (!mounted || ok != true) return;
+      await run(() => paid ? widget.onPaid(row) : widget.onDelete(row),
+        paid ? 'Pembayaran dicatat.' : 'Catatan langganan dihapus.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    final rows = orderedSubscriptions(widget.rows);
+    final active = rows.where((row) => row.active).toList();
+    final paused = rows.where((row) => !row.active).toList();
+    final visible = showPaused ? paused : active;
+    final monthly = monthlySubscriptionTotal(rows);
+    final now = calendarDay(DateTime.now());
+    final upcoming = active.where((row) => !row.due.isAfter(DateTime(now.year, now.month, now.day + 7))).toList();
+    final dueAmount = upcoming.fold<int>(0, (sum, row) => sum + row.amount);
+
+    return LayoutBuilder(builder: (context, constraints) => ListView(
+      padding: EdgeInsets.fromLTRB(constraints.maxWidth > 700 ? 32 : 20, 12, constraints.maxWidth > 700 ? 32 : 20, 32),
+      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('Langganan', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -1.2))),
+            ShadButton.outline(onPressed: busy || widget.wallets.isEmpty ? null : () => edit(),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.add, size: 18), SizedBox(width: 4), Text('Tambah'),
+              ])),
+          ]),
+          const SizedBox(height: 28),
+          Text('Estimasi biaya per bulan', style: TextStyle(color: scheme.mutedForeground, fontSize: 13)),
+          const SizedBox(height: 6),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+            child: Text(idr(monthly), style: const TextStyle(fontSize: 39, fontWeight: FontWeight.w600, letterSpacing: -1.4))),
+          const SizedBox(height: 8),
+          Text('${active.length} aktif  ·  ${idr(monthly * 12)} / tahun',
+            style: TextStyle(color: scheme.mutedForeground, fontSize: 13)),
+          const SizedBox(height: 24),
+          Container(padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: scheme.muted, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Icon(Icons.calendar_today_outlined, size: 22, color: scheme.foreground),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Jatuh tempo hingga 7 hari ke depan', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
+                const SizedBox(height: 3),
+                Text('${upcoming.length} tagihan, termasuk yang lewat jatuh tempo', style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
+              ])),
+              const SizedBox(width: 8),
+              Flexible(child: Text(idr(dueAmount), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
+            ])),
+          const SizedBox(height: 26),
+          Row(children: [
+            _Filter(label: 'Aktif (${active.length})', selected: !showPaused, onTap: () => setState(() => showPaused = false)),
+            const SizedBox(width: 20),
+            _Filter(label: 'Dijeda (${paused.length})', selected: showPaused, onTap: () => setState(() => showPaused = true)),
+          ]),
+          const Divider(height: 1),
+          if (busy) const LinearProgressIndicator(minHeight: 2),
+          if (visible.isEmpty)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 30), child: Text(
+              showPaused ? 'Tidak ada langganan yang dijeda.' : widget.wallets.isEmpty
+                ? 'Buat dompet terlebih dahulu untuk menambahkan langganan.'
+                : 'Belum ada langganan. Tambahkan layanan yang ingin kamu catat.',
+              style: TextStyle(color: scheme.mutedForeground))),
+          for (final row in visible) ...[
+            _SubscriptionRow(row: row, now: now, onTap: busy ? null : () => details(row)),
+            const Divider(height: 1),
+          ],
+          const SizedBox(height: 18),
+          Text('Perkiraan bulanan menyetarakan biaya mingguan dan tahunan. Tidak ada tagihan atau debit otomatis.',
+            style: TextStyle(fontSize: 11, color: scheme.mutedForeground, height: 1.5)),
+        ]),
+      ))],
+    ));
+  }
+}
+
+class _Filter extends StatelessWidget {
+  const _Filter({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    return InkWell(onTap: onTap, child: Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(
+        width: 2, color: selected ? scheme.primary : Colors.transparent))),
+      child: Text(label, style: TextStyle(fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected ? scheme.foreground : scheme.mutedForeground)),
+    ));
+  }
+}
+
+class _SubscriptionRow extends StatelessWidget {
+  const _SubscriptionRow({required this.row, required this.now, required this.onTap});
+  final Subscription row;
+  final DateTime now;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    final days = DateTime.utc(row.due.year, row.due.month, row.due.day)
+      .difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    final when = !row.active ? 'Dijeda' : days < 0 ? 'Terlambat ${-days} hari'
+      : days == 0 ? 'Hari ini' : days == 1 ? 'Besok' : dateLabel(row.due);
+    return InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(children: [
+        ServiceMark(service: row.service),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text('${row.wallet} · $when', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: row.active && days < 0 ? scheme.destructive : scheme.mutedForeground)),
+        ])),
+        const SizedBox(width: 8),
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+            child: Text(idr(row.amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+          const SizedBox(height: 4),
+          Text(row.cycle.label, style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
+        ])),
+        const SizedBox(width: 4),
+        Icon(Icons.chevron_right, size: 17, color: scheme.mutedForeground),
+      ]),
+    ));
+  }
+}
+
+class _DetailLine extends StatelessWidget {
+  const _DetailLine(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(children: [
+      Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+      Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w500))),
+    ]));
+}

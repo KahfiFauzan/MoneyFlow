@@ -1,0 +1,34 @@
+name: MoneyFlow Web Preview Check
+
+on:
+  push:
+    branches: [main, moneyflow-v3-refactor]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build web --target=lib/preview_main.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moneyflow-subscription-preview
+          path: build/web
+          if-no-files-found: error
+          retention-days: 7
