@@ -6,7 +6,7 @@ class CardFinish {
   const CardFinish(this.base, this.foreground, this.metallic);
   final Color base, foreground;
   final bool metallic;
-  bool get light => foreground == const Color(0xFF172033);
+  bool get light => foreground != Colors.white;
 
   static const colors = <String, Color>{
     'Blue': Color(0xFF1858A0), 'Silver': Color(0xFFD4DCE5),
@@ -32,7 +32,9 @@ class CardFinish {
     final lum = base.computeLuminance();
     final darkContrast = (lum + .05) / (dark.computeLuminance() + .05);
     final whiteContrast = 1.05 / (lum + .05);
-    return CardFinish(base, darkContrast >= whiteContrast ? dark : Colors.white,
+    final foreground = whiteContrast >= darkContrast && whiteContrast >= 4.5
+      ? Colors.white : darkContrast >= 4.5 ? dark : Colors.black;
+    return CardFinish(base, foreground,
       const ['Gold', 'Silver', 'Platinum', 'Titanium'].contains(finish));
   }
 }

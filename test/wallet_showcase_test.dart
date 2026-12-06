@@ -14,6 +14,12 @@ void main() {
     await tester.tap(find.byTooltip('Dompet berikutnya'));
     await tester.pumpAndSettle();
     expect(find.text('Aktivitas Mandiri'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wallet-card-mandiri')));
+    await tester.pumpAndSettle();
+    expect(find.text('Riwayat dompet'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Aktivitas Mandiri'), findsOneWidget);
     final sheet = tester.widget<DraggableScrollableSheet>(find.byType(DraggableScrollableSheet));
     final before = sheet.controller!.size;
     await tester.tap(find.bySemanticsLabel('Perluas atau perkecil panel aktivitas'));

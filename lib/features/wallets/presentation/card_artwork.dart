@@ -41,6 +41,7 @@ class CardArtwork extends CustomPainter {
     canvas.scale(size.width / 320, size.height / 202);
     canvas.clipRect(const Rect.fromLTWH(0, 0, 320, 202));
     // Keep provider and product labels on a calm surface, irrespective of swipe.
+    canvas.save();
     canvas.clipRect(const Rect.fromLTWH(142, 0, 178, 202));
     canvas.translate(offset, 0);
     switch (preset) {
@@ -167,6 +168,18 @@ class CardArtwork extends CustomPainter {
           _bands(canvas, Color.lerp(base, ink, .55)!, horizontal:false);
         }
     }
+    canvas.restore();
+    // Preserve readability of the header and lower wordmark over bright motifs.
+    const top = Rect.fromLTWH(142, 0, 178, 67);
+    const bottom = Rect.fromLTWH(142, 157, 178, 45);
+    canvas.drawRect(top, Paint()..shader = LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [base, base.withValues(alpha: .91), base.withValues(alpha: 0)],
+      stops: const [0, .42, 1]).createShader(top));
+    canvas.drawRect(bottom, Paint()..shader = LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [base.withValues(alpha: 0), base.withValues(alpha: .91), base],
+      stops: const [0, .63, 1]).createShader(bottom));
     canvas.restore();
   }
 

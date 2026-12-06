@@ -40,3 +40,7 @@ The web preview CI produces Chrome screenshots at 320x720, 390x844, and 430x932 
 
 ## Provider card gallery
 From Dompet, press Tambah. Pick Bank, E-wallet, E-money, Tunai or Lainnya, search for a provider, tap a visual card, and change its finish. The selected preview updates immediately. Save to create a demo wallet; use Desain on any existing wallet to change appearance without renaming the wallet or changing its transaction history. The actual app uses the same gallery and stores preset/style fields in the existing wallet document. Asisten now uses inline opt-in instead of a confirmation modal; Cloud AI is available only in the authenticated app.
+
+## Card system visual review
+
+Run `flutter run -d chrome -t lib/preview_main.dart --web-port=8082`. To open the shared editor directly, navigate to `http://localhost:8082/?gallery=bsi`, `?gallery=mandiri-gold`, `?gallery=bri-tokopedia`, or any valid preset ID (optional `&theme=dark`). This is the actual Flutter editor with local demo storage. Save adds a demo wallet; production accounts are not accessed. Chrome CI captures six wallet viewport/theme images and eleven priority provider editor screenshots. Inspect actual artifacts before claiming visual approval.

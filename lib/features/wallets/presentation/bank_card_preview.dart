@@ -41,7 +41,8 @@ class BankCardPreview extends StatelessWidget {
             CustomPaint(painter: CardArtwork(preset: card.id, issuer: card.issuer,
               base: finish.base, light: finish.light, offset: artOffset.clamp(-8.0,8.0).toDouble())),
             // The artboard is shared by small thumbnails and full-size cards.
-            FittedBox(fit: BoxFit.contain, child: SizedBox(width: 320, height: 202,
+            MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.contain,
+              child: SizedBox(width: 320, height: 202,
               child: Padding(padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
                 child: DefaultTextStyle(style: TextStyle(color: ink, fontSize: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -79,7 +80,7 @@ class BankCardPreview extends StatelessWidget {
                   ]),
                 ),
               ),
-            )),
+            ))),
             IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: ink.withValues(alpha: .16))))),

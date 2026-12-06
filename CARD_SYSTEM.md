@@ -187,3 +187,12 @@ Workflow web yang sudah ada menghasilkan screenshot layar Dompet. Perluas pengam
 6. Jalankan tes, buat screenshot Chrome light/dark dan periksa hasilnya. Uji Android/iOS. Rilis APK hanya setelah gate lulus.
 
 **Definition of done:** desain terbukti lebih realistis melalui render aplikasi, semua alur bekerja, tidak ada regresi data, dan pemilik proyek menerima hasil visual. Dokumen ini sendiri tidak dianggap menyelesaikan desain.
+
+## 10. Implementasi tahap pertama
+
+- `card_finish.dart` memisahkan material, grain deterministik, palet dan pemilihan foreground berdasarkan kontras luminance. Default BNI menggunakan off-white; swatch editor memakai warna aktual.
+- `card_artwork.dart` menggambar motif provider original pada artboard 320 × 202; motif bergerak terbatas ketika carousel digeser, teks tetap pada posisi. Tidak memakai foto/nomor kartu atau kredensial.
+- `bank_card_preview.dart` digunakan bersama oleh editor, galeri, carousel dan detail; dekorasi inlay abstrak hanya pada kartu fisik yang sesuai.
+- Carousel mempertahankan rasio, memberi tap pada kartu tetangga, membuka detail kartu aktif, dan mencoba mempertahankan pilihan berdasarkan ID saat daftar berubah. Mode privasi tetap memblokir detail yang mengandung nominal.
+- Preview lokal dapat langsung membuka editor preset melalui query `?gallery=bca-xpresi`, `?gallery=bsi`, atau ID preset lainnya. Workflow Chrome mengambil screenshot halaman dompet dan 11 preset prioritas dari editor asli.
+- Pengujian kontras dan layout kartu ditambahkan. Status lulus, kualitas screenshot, kinerja pada HP dan penerimaan pemilik tetap perlu diverifikasi. Seluruh ID katalog tetap sama; tidak ada migrasi penyimpanan.
