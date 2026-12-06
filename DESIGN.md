@@ -64,6 +64,8 @@ Primary mobile dock: **Beranda · Dompet · Catat (+) · Laporan · Jelajah**.
 
 ## 5. Dompet and cards
 
+Read [CARD_SYSTEM.md](CARD_SYSTEM.md) for the detailed card anatomy, provider-specific artwork, motion, gallery workflow, persistence, and visual acceptance criteria. It refines this section without changing the product's data/privacy rules.
+
 - Present the total recorded balance once with an eye control.
 - A swipeable card deck shows adjacent cards and a subtle page indicator; selected card, balance, and activity stay synchronized.
 - A genuinely draggable activity sheet reveals the selected wallet's transactions and quick actions. Its handle must work, including a tap alternative; avoid obscuring essential controls on small screens.
