@@ -73,9 +73,12 @@ class _ChatAnswerState extends State<ChatAnswer> {
             style: TextStyle(color: colors.foreground, fontSize: 14, height: 1.62)))),
         if (turn.facts != null) ...[
           const SizedBox(height: 10),
-          ShadButton.outline(height: 34, onPressed: () => setState(() => expanded = !expanded),
-            leading: Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 17),
-            child: const Text('Dasar perhitungan')),
+          TextButton(onPressed: () => setState(() => expanded = !expanded),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 17),
+              const SizedBox(width: 5),
+              const Flexible(child: Text('Dasar perhitungan')),
+            ])),
           AnimatedSize(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
             alignment: Alignment.topLeft,
             child: expanded ? Padding(padding: const EdgeInsets.only(top: 9),

@@ -25,6 +25,9 @@ import '../features/assistant/presentation/assistant_page.dart';
 import '../features/subscriptions/data/subscription_repository.dart';
 import '../features/subscriptions/presentation/subscription_screen.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
+import '../features/financing/data/financing_repository.dart';
+import '../features/financing/domain/financing_plan.dart';
+import '../features/financing/presentation/financing_page.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace({super.key, required this.user, required this.auth, required this.dark, required this.onThemeChanged});
@@ -42,13 +45,15 @@ class _WorkspaceState extends State<Workspace> {
   late final entries = repository.watchEntries();
   late final wallets = repository.watchWallets();
   late final recurring = subscriptions.watch();
+  late final financing = FinancingRepository(widget.user.uid);
+  late final financingStream = financing.watch();
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 2;
   List<FinanceEntry> recentEntries = const [];
-  static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten'];
+  static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten','Tagihan & cicilan'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
-    Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline];
+    Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined];
   Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
     if (values.isEmpty && entry == null) {
       notify(context, 'Tambahkan dompet sebelum membuat transaksi.');
@@ -99,12 +104,15 @@ class _WorkspaceState extends State<Workspace> {
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
       recentEntries = entrySnapshot.data!;
       final summary = FinanceSummary(recentEntries);
+      return StreamBuilder<List<FinancingPlan>>(stream: financingStream, builder: (context, billSnapshot) {
+      final bills = billSnapshot.hasError ? null : billSnapshot.data;
       final stack = IndexedStack(index: selected, children: [
         DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
           onSubscriptions: () => openSubscriptions(values),
+          onBills: () => setState(() => selected = 5), financing: bills,
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
@@ -117,7 +125,13 @@ class _WorkspaceState extends State<Workspace> {
         StreamBuilder<int?>(stream: budgetStream, builder: (context, budgetSnapshot) =>
           StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
             AssistantPage(summary: summary, accountName: widget.user.displayName, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
-              wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data))),
+              wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills))),
+        if (billSnapshot.hasError) const Center(child: Padding(padding: EdgeInsets.all(24),
+          child: Text('Tagihan tidak dapat dimuat. Periksa koneksi dan akses Firestore untuk koleksi financing.')))
+        else if (bills == null) const Center(child: CircularProgressIndicator())
+        else FinancingPage(plans: bills, onSave: financing.save, onPaid: financing.confirmPaid,
+          onRemove: financing.remove, onRecurring: () => openSubscriptions(values),
+          onAssistant: () => setState(() => selected = 4)),
       ]);
       if (MediaQuery.sizeOf(context).width >= 820) return stack;
       return Column(children: [
@@ -126,6 +140,7 @@ class _WorkspaceState extends State<Workspace> {
           onAdd: () => addEntry(values),
           onExplore: () => openExploreSheet(context, [
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
+            ExploreAction('Tagihan & cicilan', Icons.receipt_long_outlined, () => setState(() => selected = 5)),
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
             ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
@@ -136,6 +151,7 @@ class _WorkspaceState extends State<Workspace> {
               () => widget.onThemeChanged(!widget.dark)),
           ])),
       ]);
+      });
     });
   });
   @override
@@ -178,7 +194,7 @@ class _WorkspaceState extends State<Workspace> {
         const Divider(height: 1),
         Expanded(child: Row(children: [
           if (wide) ...[
-            DesktopNavigation(labels: labels, icons: icons, selected: selected,
+            DesktopNavigation(labels: labels, icons: icons, selected: selected, compact: MediaQuery.sizeOf(context).width < 1100,
               onSelect: (i) => setState(() => selected = i)),
             const VerticalDivider(width: 1),
           ],

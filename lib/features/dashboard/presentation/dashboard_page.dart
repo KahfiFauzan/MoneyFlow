@@ -10,17 +10,20 @@ import 'balance_overview.dart';
 import 'balance_trend.dart';
 import 'budget_progress.dart';
 import 'home_actions.dart';
+import '../../financing/domain/financing_plan.dart';
+import '../../financing/presentation/financing_shortcut.dart';
 import '../../wallets/domain/wallet.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
     required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics, required this.onSubscriptions,
-    this.onTransfer, this.accountName});
+    this.onTransfer, this.accountName, this.onBills, this.financing});
   final FinanceSummary summary;
   final FinanceRepository repository;
   final List<Wallet> wallets;
   final VoidCallback onAdd, onTransactions, onWallets, onAnalytics, onSubscriptions;
-  final VoidCallback? onTransfer;
+  final VoidCallback? onTransfer, onBills;
+  final List<FinancingPlan>? financing;
   final String? accountName;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -39,6 +42,9 @@ class _DashboardPageState extends State<DashboardPage> {
     BalanceOverview(summary: summary, hidden: hidden, onToggle: () => setState(() => hidden = !hidden)),
     const SizedBox(height: 18),
     HomeActions(onAdd: onAdd, onTransfer: onTransfer, onWallets: onWallets, onSubscriptions: widget.onSubscriptions),
+    if (widget.onBills != null) ...[
+      const SizedBox(height: 12), FinancingShortcut(plans: hidden ? null : widget.financing, onTap: widget.onBills!),
+    ],
     const SizedBox(height: 26),
     if (hidden) const EmptyState('Nominal ringkasan disembunyikan. Ketuk ikon mata untuk menampilkan kembali.')
     else ...[

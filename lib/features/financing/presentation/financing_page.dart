@@ -1,0 +1,212 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../core/formatters.dart';
+import '../../../shared/fintech_surface.dart';
+import '../../../shared/layout.dart';
+import '../domain/financing_plan.dart';
+import 'financing_editor.dart';
+
+class FinancingPage extends StatefulWidget {
+  const FinancingPage({super.key, required this.plans, required this.onSave,
+    required this.onPaid, required this.onRemove, this.onRecurring, this.onAssistant,
+    this.preview = false});
+  final List<FinancingPlan> plans;
+  final Future<void> Function(FinancingPlan) onSave,onPaid,onRemove;
+  final VoidCallback? onRecurring,onAssistant;
+  final bool preview;
+  @override
+  State<FinancingPage> createState() => _FinancingPageState();
+}
+enum _Filter { active, overdue, complete, all }
+
+class _FinancingPageState extends State<FinancingPage> {
+  _Filter filter = _Filter.active;
+  bool busy = false;
+
+  Future<void> confirm(FinancingPlan plan, bool remove) async {
+    if (busy) return;
+    final next = plan.next;
+    final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(remove ? 'Hapus catatan?' : 'Tandai angsuran sudah dibayar?'),
+      content: Text(remove ? 'Catatan ${plan.name} akan dihapus. Transaksi dompet tidak diubah.' :
+        'Angsuran ke-${next?.number}: ${idr(next?.amount ?? 0)}. '
+        'Ini hanya pencatatan pembayaran yang sudah kamu lakukan, bukan pembayaran ke provider. Saldo dompet tidak otomatis dikurangi.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx,false), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(ctx,true),
+          child: Text(remove ? 'Hapus' : 'Sudah dibayar')),
+      ]));
+    if (confirmed != true || !mounted || busy) return;
+    setState(() => busy = true);
+    try {
+      if (remove) { await widget.onRemove(plan); }
+      else { await widget.onPaid(plan); }
+      if (mounted) notify(context, remove ? 'Catatan dihapus.' : 'Pembayaran dicatat.');
+    } catch (_) {
+      if (mounted) notify(context,'Gagal menyimpan. Periksa koneksi atau muat ulang daftar.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final now = DateTime.now();
+    final plans = orderedFinancing(widget.plans);
+    final active = plans.where((p) => !p.complete).toList();
+    final total = active.fold<int>(0,(sum,p) => sum + p.remainingPayment);
+    final overdue = active.where((p) => p.overdue(now)).length;
+    final due = dueWithin(active,now,30);
+    final visible = plans.where((p) => switch (filter) {
+      _Filter.active => !p.complete, _Filter.overdue => p.overdue(now),
+      _Filter.complete => p.complete, _Filter.all => true,
+    }).toList();
+    final summary = NavyAtmosphere(radius: 18, child: FrostedSurface(navy: true, radius: 18,
+      padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Sisa angsuran tercatat', style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
+        const SizedBox(height: 7),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+          child: Text(idr(total), style: const TextStyle(fontSize: 32, color: Color(0xFFF5F7FC),
+            fontWeight: FontWeight.w600, letterSpacing: -.7))),
+        const SizedBox(height: 18),
+        const Divider(height: 1,color: Color(0xFF3D506B)),
+        const SizedBox(height: 14),
+        const Text('Jatuh tempo 30 hari + lewat tempo', style: TextStyle(fontSize: 12,color: Color(0xFFB9C8DC))),
+        const SizedBox(height: 5),
+        Text(idr(due), style: const TextStyle(fontSize: 22,color: Color(0xFFF5F7FC),fontWeight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        Text('${active.length} aktif · $overdue terlambat', style: const TextStyle(color: Color(0xFFB9C8DC),fontSize: 12)),
+      ])));
+    final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      summary,
+      const SizedBox(height: 12),
+      ShadButton(expands: true,height: 46,enabled: !busy,onPressed: () =>
+        openFinancingEditor(context,onSave: widget.onSave),
+        leading: const Icon(Icons.add_rounded,size: 19),child: const Text('Tambah tagihan')),
+      if (widget.onRecurring != null) ...[
+        const SizedBox(height: 8),
+        ShadButton.outline(expands:true,height:42,onPressed:widget.onRecurring,
+          child: const Text('Langganan rutin')),
+      ],
+      if (widget.onAssistant != null) ...[
+        const SizedBox(height: 8),
+        ShadButton.outline(expands:true,height:42,onPressed:widget.onAssistant,
+          child: const Text('Bahas cicilan di Asisten')),
+      ],
+      const SizedBox(height: 12),
+      Text(widget.preview ? 'Data contoh. Semua perubahan hanya berlaku dalam sesi demo.' :
+        'Pencatatan manual. Tidak terhubung ke akun PayLater, Pegadaian, atau bank.',
+        style: TextStyle(fontSize: 12, color: colors.mutedForeground, height: 1.4)),
+    ]);
+    final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionTitle('Rencana pembayaran'),
+      const SizedBox(height: 9),
+      Wrap(spacing: 6,runSpacing: 6,children: [
+        for (final (value,label) in [(_Filter.active,'Aktif'),(_Filter.overdue,'Terlambat'),
+          (_Filter.complete,'Lunas'),(_Filter.all,'Semua')])
+          ChoiceChip(label: Text(label),selected: filter == value,
+            onSelected: (_) => setState(() => filter = value)),
+      ]),
+      const SizedBox(height: 12),
+      if (visible.isEmpty) const EmptyState('Belum ada catatan dalam pilihan ini.'),
+      for (final plan in visible)
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: _PlanTile(plan:plan,now:now,
+          busy:busy,onPaid:()=>confirm(plan,false),onRemove:()=>confirm(plan,true),
+          onEdit:plan.paid == 0 ? () => openFinancingEditor(context,onSave:widget.onSave,existing:plan) : null)),
+    ]);
+    return LayoutBuilder(builder: (context,bounds) => ListView(
+      padding: EdgeInsets.fromLTRB(bounds.maxWidth >= 720 ? 24 : 16,20,
+        bounds.maxWidth >= 720 ? 24 : 16,32),
+      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1200),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Tagihan & cicilan', style: TextStyle(fontSize: 27,fontWeight: FontWeight.w600,letterSpacing: -.6)),
+          const SizedBox(height: 5),
+          Text('Kelola kewajiban dan rencanakan pembayaran.',style: TextStyle(color: colors.mutedForeground,fontSize: 13)),
+          const SizedBox(height: 18),
+          if (bounds.maxWidth >= 760)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 4,child: actions),const SizedBox(width: 22),Expanded(flex: 7,child: list),
+            ])
+          else ...[actions,const SizedBox(height: 24),list],
+        ])))],
+    ));
+  }
+}
+
+class _PlanTile extends StatelessWidget {
+  const _PlanTile({required this.plan,required this.now,required this.busy,
+    required this.onPaid,required this.onRemove,this.onEdit});
+  final FinancingPlan plan;
+  final DateTime now;
+  final bool busy;
+  final VoidCallback onPaid,onRemove;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final next = plan.next;
+    final late = plan.overdue(now);
+    final state = plan.complete ? 'Lunas' : late ? 'Terlambat' : 'Aktif';
+    final accent = late ? colors.destructive : colors.primary;
+    return Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start,children: [
+        Container(width:42,height:42,decoration:BoxDecoration(color:colors.accent,
+          borderRadius:BorderRadius.circular(11)),child:Icon(plan.grams != null ||
+          plan.provider == 'Cicil Emas Pegadaian' ? Icons.savings_outlined : Icons.receipt_long_outlined,
+          color:colors.primary,size:22)),
+        const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(plan.name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
+          Text(plan.provider,style:TextStyle(color:colors.mutedForeground,fontSize:12)),
+        ])),
+        const SizedBox(width:5),
+        Text(state,style:TextStyle(color:accent,fontSize:12,fontWeight:FontWeight.w600)),
+        PopupMenuButton<String>(tooltip:'Opsi tagihan',onSelected:(value) {
+          if (value == 'edit') onEdit?.call();
+          if (value == 'remove') onRemove();
+        },enabled:!busy,itemBuilder:(_)=>[
+          if(onEdit != null) const PopupMenuItem(value:'edit',child:Text('Ubah rencana')),
+          const PopupMenuItem(value:'remove',child:Text('Hapus catatan')),
+        ]),
+      ]),
+      const SizedBox(height:12),
+      Text(next == null ? 'Seluruh angsuran tercatat lunas' : idr(next.amount),
+        style:const TextStyle(fontSize:23,fontWeight:FontWeight.w600)),
+      if(next != null) Text('Jatuh tempo ${dateLabel(next.due)}',style:TextStyle(fontSize:12,color:accent)),
+      const SizedBox(height:12),
+      LinearProgressIndicator(value:plan.paid / plan.months,backgroundColor:colors.muted,color:colors.primary),
+      const SizedBox(height:6),
+      Row(children:[
+        Expanded(child:Text('${plan.paid}/${plan.months} angsuran',style:TextStyle(fontSize:12,color:colors.mutedForeground))),
+        Flexible(child:Text('Sisa ${idr(plan.remainingPayment)}',textAlign:TextAlign.end,
+          style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600))),
+      ]),
+      ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,
+        title:const Text('Detail & jadwal',style:TextStyle(fontSize:13,fontWeight:FontWeight.w500)),
+        children:[
+          _Detail('Pokok tersisa',idr(plan.remainingPrincipal)),
+          _Detail('Bunga','${plan.rate.toStringAsFixed(2)}% ${plan.period.label.toLowerCase()} · ${plan.method.label}'),
+          _Detail('Total bunga',idr(plan.totalInterest)),
+          if(plan.grams != null) _Detail('Berat emas','${plan.grams} gram'),
+          const Divider(),
+          for(final installment in plan.schedule)
+            _Detail('${installment.number}. ${dateLabel(installment.due)}${installment.number <= plan.paid ? ' · Lunas' : ''}',idr(installment.amount)),
+        ]),
+      if(next != null) ShadButton.outline(expands:true,height:42,enabled:!busy,onPressed:onPaid,
+        child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Tandai sudah dibayar'))),
+    ]));
+  }
+}
+class _Detail extends StatelessWidget {
+  const _Detail(this.label,this.value);
+  final String label,value;
+  @override
+  Widget build(BuildContext context) => Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(
+    crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(child:Text(label,style:const TextStyle(fontSize:12))),
+      const SizedBox(width:8),
+      Flexible(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w500))),
+    ]));
+}

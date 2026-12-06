@@ -21,6 +21,7 @@ class ChatWelcome extends StatelessWidget {
     ('Arus kas bulan ini', 'Bagaimana arus kas saya?', Icons.swap_vert_rounded),
     ('Saldo per dompet', 'Berapa saldo semua dompet?', Icons.account_balance_wallet_outlined),
     ('Jadwal langganan', 'Tagihan apa yang jatuh tempo?', Icons.event_repeat_outlined),
+    ('Ringkasan cicilan', 'Ringkasan cicilan saya', Icons.receipt_long_outlined),
     ('Sisa anggaran', 'Berapa sisa anggaran?', Icons.pie_chart_outline),
     ('Cari penghematan', 'Bagaimana cara lebih hemat?', Icons.trending_down_rounded),
   ];

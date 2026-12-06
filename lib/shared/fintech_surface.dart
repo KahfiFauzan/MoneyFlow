@@ -17,13 +17,13 @@ class NavyAtmosphere extends StatelessWidget {
       const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
         color: base,
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF172C4B), base, Color(0xFF0D192B)],
+          colors: [Color(0xFF19283D), base, Color(0xFF0F1928)],
           stops: [0, .53, 1]),
       ))),
       const Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: Alignment(.95, -.75), radius: .95,
-          colors: [Color(0x553B82F6), Color(0x003B82F6)],
+          colors: [Color(0x183B82F6), Color(0x003B82F6)],
         )),
       ))),
       child,
@@ -46,14 +46,14 @@ class FrostedSurface extends StatelessWidget {
     final colors = ShadTheme.of(context).colorScheme;
     final highContrast = MediaQuery.of(context).highContrast;
     final tint = navy ? const Color(0xFF17283F) : colors.card;
-    final border = navy ? const Color(0xFF4D6384) : colors.border;
+    final border = navy ? const Color(0xFF3D506B) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
-      color: highContrast ? tint : tint.withValues(alpha: navy ? .69 : .88),
+      color: highContrast ? tint : tint.withValues(alpha: navy ? .80 : .92),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: border),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
       child: highContrast ? surface : BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: surface));
+        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: surface));
   }
 }

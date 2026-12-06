@@ -3,6 +3,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_summary.dart';
+import '../../financing/domain/financing_plan.dart';
+import '../../financing/domain/financing_insights.dart';
 import '../../subscriptions/domain/subscription.dart';
 import '../../wallets/domain/wallet.dart';
 import '../domain/finance_assistant.dart';
@@ -14,7 +16,7 @@ import 'chat_welcome.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.summary, required this.budget,
-    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client, this.accountName});
+    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client, this.accountName, this.financing});
   final FinanceSummary summary;
   final int? budget;
   final List<Wallet> wallets;
@@ -22,6 +24,7 @@ class AssistantPage extends StatefulWidget {
   final bool previewMode;
   final AssistantClient? client;
   final String? accountName;
+  final List<FinancingPlan>? financing;
 
   @override
   State<AssistantPage> createState() => _AssistantPageState();
@@ -109,7 +112,8 @@ class _AssistantPageState extends State<AssistantPage> {
     final summary = widget.summary;
     final budget = widget.budget;
     final local = AssistantContext(summary: summary, wallets: widget.wallets, subscriptions: widget.subscriptions);
-    final localAnswer = SavingsScenario.answer(question, summary) ?? local.answer(question);
+    final localAnswer = financingAnswer(question, widget.financing, summary.now) ??
+      SavingsScenario.answer(question, summary) ?? local.answer(question);
     input.clear();
     setState(() { busy = true; pending = question; inputError = null; });
     scrollToLatest();
@@ -225,6 +229,8 @@ class _AssistantPageState extends State<AssistantPage> {
                   child: const Text('Saran hemat')),
                 ShadButton.outline(height: 34, onPressed: () => send('Tagihan apa yang jatuh tempo?'),
                   child: const Text('Cek tagihan')),
+                ShadButton.outline(height: 34, onPressed: () => send('Ringkasan cicilan saya'),
+                  child: const Text('Cek cicilan')),
               ]),
           ]),
         ))],
