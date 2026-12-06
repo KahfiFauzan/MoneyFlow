@@ -22,7 +22,10 @@ async function main() {
     for (const theme of ['light','dark']) {
       for (const screen of ['home','assistant']) cases.push({width:390,height:844,theme,screen});
     }
-    for (const {width,height,theme,gallery,screen} of cases) {
+    for (const theme of ['light','dark']) {
+      for (const screen of ['home','assistant','wallet']) cases.push({width:1440,height:900,theme,screen,desktop:true});
+    }
+    for (const {width,height,theme,gallery,screen,desktop} of cases) {
         const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
         const failures = [];
         page.on('pageerror',error=>failures.push(error.message));
@@ -33,6 +36,7 @@ async function main() {
         const params = new URLSearchParams({theme});
         if (gallery) params.set('gallery',gallery);
         if (screen) params.set('page',screen);
+        if (desktop) params.set('layout','desktop');
         await page.goto('http://127.0.0.1:8788/?'+params,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
         await page.evaluate(()=>document.fonts.ready);

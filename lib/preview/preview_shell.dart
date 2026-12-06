@@ -7,6 +7,7 @@ import '../shared/layout.dart';
 import '../shared/app_identity.dart';
 import '../shared/brand_lockup.dart';
 import '../shared/fintech_surface.dart';
+import '../shared/desktop_navigation.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
 import '../features/dashboard/presentation/balance_overview.dart';
@@ -28,10 +29,11 @@ import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
 
 class PreviewShell extends StatefulWidget {
-  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset, this.initialPage = 2});
+  const PreviewShell({super.key, required this.dark, required this.onTheme, this.initialPreset, this.initialPage = 2, this.desktopPreview = false});
   final bool dark;
   final CardPreset? initialPreset;
   final int initialPage;
+  final bool desktopPreview;
   final VoidCallback onTheme;
   @override
   State<PreviewShell> createState() => _PreviewShellState();
@@ -193,6 +195,7 @@ class _PreviewShellState extends State<PreviewShell> {
   @override
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
+    final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 1000;
     final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant'];
     final views=[
       PageBody(children:[
@@ -227,28 +230,36 @@ class _PreviewShellState extends State<PreviewShell> {
         wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: demoAccountName),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:430),
+      constraints:BoxConstraints(maxWidth:wide ? double.infinity : 430),
       child:Column(children:[
-        ColoredBox(color:page==2?NavyAtmosphere.base:ShadTheme.of(context).colorScheme.background,
+        ColoredBox(color:page==2 && !wide?NavyAtmosphere.base:ShadTheme.of(context).colorScheme.background,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
-              color:page==2?const Color(0xFFF5F8FF):null)),
-            Text('Kahfi · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2?const Color(0xFFABBBD1):null)),
+              color:page==2 && !wide?const Color(0xFFF5F8FF):null)),
+            Text('Kahfi · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2 && !wide?const Color(0xFFABBBD1):null)),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
-            foregroundColor:page==2?const Color(0xFFF5F8FF):null,
+            foregroundColor:page==2 && !wide?const Color(0xFFF5F8FF):null,
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
             child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
-          IconButton(color:page==2?const Color(0xFFF5F8FF):null,onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
+          IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
-          IconButton(color:page==2?const Color(0xFFF5F8FF):null,tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
+          IconButton(color:page==2 && !wide?const Color(0xFFF5F8FF):null,tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();demoBudget=2500000;demoSession++;
           })),
         ]))),
-        Expanded(child:IndexedStack(index:page,children:views)),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
+        Expanded(child:Row(children:[
+          if (wide) ...[
+            DesktopNavigation(labels: titles, icons: const [Icons.home_outlined, Icons.receipt_long_outlined,
+              Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.repeat_rounded,
+              Icons.calendar_month_outlined, Icons.chat_bubble_outline], selected:page,onSelect:select),
+            const VerticalDivider(width:1),
+          ],
+          Expanded(child:IndexedStack(index:page,children:views)),
+        ])),
+        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record(),
           onExplore:()=>openExploreSheet(context,[
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),

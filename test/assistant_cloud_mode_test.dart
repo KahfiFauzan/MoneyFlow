@@ -41,9 +41,10 @@ void main() {
     expect(worker.checks, 1);
     expect(find.text('Cloud terpilih'), findsOneWidget);
     expect(find.text('Gunakan AI online?'), findsNothing);
-    final prompt = find.text('Tanya Cloudflare AI');
-    await tester.ensureVisible(prompt);
-    await tester.tap(prompt);
+    expect(find.text('Tanya Cloudflare AI'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Bagaimana membangun dana darurat?');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim pesan'));
     await tester.pumpAndSettle();
     expect(worker.requests, 1);
     expect(find.text('Jawaban dari Worker uji.'), findsOneWidget);

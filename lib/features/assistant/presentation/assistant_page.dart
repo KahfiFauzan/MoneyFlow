@@ -157,7 +157,9 @@ class _AssistantPageState extends State<AssistantPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
-    return Column(children: [
+    return LayoutBuilder(builder: (context, bounds) {
+      final wide = bounds.maxWidth >= 880;
+      final conversation = Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -192,14 +194,15 @@ class _AssistantPageState extends State<AssistantPage> {
       if (connectionError != null)
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(connectionError!, style: TextStyle(color: colors.destructive, fontSize: 12))),
-      Expanded(child: ListView(controller: scroll,
+      Expanded(child: ListView(key: const ValueKey('assistant-transcript'), controller: scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
-        children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
+        children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)
               ChatWelcome(summary: widget.summary, budget: widget.budget,
-                previewMode: widget.previewMode, accountName: widget.accountName, online: online, onPrompt: send),
+                previewMode: widget.previewMode, accountName: widget.accountName, online: online,
+                showInsights: !wide, onPrompt: send),
             for (int i = 0; i < messages.length; i++) ...[
               ChatQuestion(text: messages[i].question),
               const SizedBox(height: 18),
@@ -234,7 +237,7 @@ class _AssistantPageState extends State<AssistantPage> {
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
             FrostedSurface(radius: 18, padding: const EdgeInsets.all(7),
               child: Row(children: [
-                Expanded(child: ShadInput(controller: input, enabled: !busy,
+                Expanded(child: ShadInput(controller: input, enabled: !busy && !checking,
                   placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
                   onChanged: (_) { if (inputError != null) setState(() => inputError = null); },
                   onSubmitted: (_) => send())),
@@ -250,7 +253,24 @@ class _AssistantPageState extends State<AssistantPage> {
               textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: colors.mutedForeground)),
           ]),
         ))),
-    ]);
+      ]);
+      if (!wide) return conversation;
+      return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: DecoratedBox(decoration: BoxDecoration(color: colors.card,
+            border: Border.all(color: colors.border), borderRadius: BorderRadius.circular(20)),
+            child: ClipRRect(borderRadius: BorderRadius.circular(20), child: conversation))),
+          const SizedBox(width: 18),
+          SizedBox(width: 290, child: ListView(padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+            children: [
+              const Text('Konteks keuangan', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 5),
+              Text('Berdasarkan catatan MoneyFlow', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+              const SizedBox(height: 14),
+              AssistantInsights(summary: widget.summary, budget: widget.budget, onPrompt: send),
+            ])),
+        ]));
+    });
   }
 }
 

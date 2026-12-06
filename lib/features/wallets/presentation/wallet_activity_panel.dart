@@ -18,7 +18,7 @@ class WalletActivityPanel extends StatelessWidget {
   final bool hidden;
   final double monthIncome, monthExpense;
   final List<Widget> actions;
-  final VoidCallback onExpand;
+  final VoidCallback? onExpand;
   final VoidCallback? onDetail;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
@@ -34,7 +34,7 @@ class WalletActivityPanel extends StatelessWidget {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Center(child: Semantics(
+          if (onExpand != null) Center(child: Semantics(
             label: 'Perluas atau perkecil panel aktivitas',
             button: true,
             child: GestureDetector(
@@ -47,6 +47,7 @@ class WalletActivityPanel extends StatelessWidget {
               )),
             ),
           )),
+          if (onExpand == null) const SizedBox(height: 18),
           Row(children: [
             Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.45))),

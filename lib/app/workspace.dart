@@ -6,6 +6,7 @@ import '../shared/layout.dart';
 import '../shared/brand_lockup.dart';
 import '../shared/app_identity.dart';
 import '../shared/fintech_surface.dart';
+import '../shared/desktop_navigation.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/finance/domain/finance_entry.dart';
@@ -144,14 +145,15 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: selected == 2 ? NavyAtmosphere.base : null,
-        foregroundColor: selected == 2 ? const Color(0xFFF5F8FF) : null,
-        title: selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
+        backgroundColor: selected == 2 && !wide ? NavyAtmosphere.base : null,
+        foregroundColor: selected == 2 && !wide ? const Color(0xFFF5F8FF) : null,
+        title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
+          : selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
         if (selected != 4)
           ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 10),
-            foregroundColor: selected == 2 ? const Color(0xFFF5F8FF) : null,
+            foregroundColor: selected == 2 && !wide ? const Color(0xFFF5F8FF) : null,
             onPressed: () => setState(() => selected = 4),
             leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
             child: MediaQuery.sizeOf(context).width < 360 ? const SizedBox.shrink() : const Text('Asisten')),
@@ -176,9 +178,8 @@ class _WorkspaceState extends State<Workspace> {
         const Divider(height: 1),
         Expanded(child: Row(children: [
           if (wide) ...[
-            NavigationRail(extended: true, minExtendedWidth: 190, selectedIndex: selected,
-              onDestinationSelected: (i) => setState(() => selected = i),
-              destinations: List.generate(labels.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i])))),
+            DesktopNavigation(labels: labels, icons: icons, selected: selected,
+              onSelect: (i) => setState(() => selected = i)),
             const VerticalDivider(width: 1),
           ],
           Expanded(child: pages()),

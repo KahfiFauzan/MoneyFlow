@@ -28,6 +28,7 @@ class _PreviewAppState extends State<PreviewApp> {
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
       initialPreset: CardCatalog.byId(Uri.base.queryParameters['gallery']),
+      desktopPreview: Uri.base.queryParameters['layout'] == 'desktop',
       initialPage: switch (Uri.base.queryParameters['page']) {
         'home' => 0, 'assistant' => 6, _ => 2,
       }),

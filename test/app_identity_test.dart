@@ -34,7 +34,8 @@ void main() {
       ]))));
     await tester.pumpAndSettle();
     expect(find.text('Halo, Nadia'), findsOneWidget);
-    expect(find.text('NADIA SARI'), findsOneWidget);
+    expect(find.text('Nadia Sari'), findsOneWidget);
+    expect(find.text('NADIA SARI'), findsNothing);
     expect(find.text(creatorCredit), findsOneWidget);
     expect(find.text('KAHFI'), findsNothing);
     expect(find.byType(BackdropFilter), findsWidgets);

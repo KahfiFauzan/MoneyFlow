@@ -30,7 +30,7 @@ class BankCardPreview extends StatelessWidget {
     };
     final showAmount = !compactFace && balance != null;
     final owner = accountName?.trim() ?? '';
-    final caption = physical && owner.isNotEmpty ? owner.toUpperCase() : name;
+    final caption = owner.isNotEmpty ? owner : name;
     final titleSize = card.issuer.length > 16 ? 19.0 : card.issuer.length > 12 ? 21.0 : 25.0;
     return Semantics(label: 'Ilustrasi ${card.issuer} ${card.label} · $name', child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),

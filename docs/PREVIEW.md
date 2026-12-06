@@ -60,3 +60,6 @@ Both Lokal and Cloudflare AI are now visible in preview. Cloudflare selection in
 
 ### Maybank preview
 Open `http://localhost:8082/?gallery=maybank` to see the yellow-black design in the actual editor. The demo wallet picker includes Maybank; use Daftar below the carousel to search by provider. Test saving a Maybank preset, changing finishes and selecting existing wallets without exposing hidden amounts. The Chrome capture script includes Maybank.
+
+### Desktop preview
+Start the usual isolated demo on port 8082. Open `http://localhost:8082/?layout=desktop` at 1440x900 or wider; use `&page=assistant` or `&page=home` and `&theme=dark` to review other layouts. The default preview remains a mobile-sized viewport. Desktop uses the same wallet and assistant responsive components as production, without Firebase data. CI captures the desktop variants in both themes. The card face preserves the profile's exact letter case.

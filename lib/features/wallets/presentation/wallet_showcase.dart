@@ -12,6 +12,7 @@ import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 import 'wallet_activity_panel.dart';
 import 'wallet_picker.dart';
+import 'desktop_wallet_view.dart';
 
 class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
@@ -34,6 +35,8 @@ class WalletShowcase extends StatefulWidget {
 class _WalletShowcaseState extends State<WalletShowcase> {
   final cards = PageController(viewportFraction: .84);
   final sheet = DraggableScrollableController();
+  final desktopScroll = ScrollController();
+  bool wasDesktop = false;
   int index = 0;
   bool hidden = false;
   String? pressedId;
@@ -42,6 +45,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   void dispose() {
     cards.dispose();
     sheet.dispose();
+    desktopScroll.dispose();
     super.dispose();
   }
 
@@ -96,6 +100,29 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     final motion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220);
 
     return LayoutBuilder(builder: (context, bounds) {
+      final desktop = bounds.maxWidth >= 840;
+      if (wasDesktop != desktop) {
+        wasDesktop = desktop;
+        if (!desktop) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && cards.hasClients && wallets.isNotEmpty) {
+              cards.jumpToPage(index);
+            }
+          });
+        }
+      }
+      if (desktop) {
+        return DesktopWalletView(wallets: wallets, selected: chosen, hidden: hidden,
+          total: widget.summary.balance, balanceFor: widget.summary.walletBalance,
+          accountName: widget.accountName, onAdd: widget.onAdd,
+          onToggle: () => setState(() => hidden = !hidden),
+          onSelect: (wallet) {
+            setState(() => index = wallets.indexWhere((item) => item.id == wallet.id));
+            if (desktopScroll.hasClients) desktopScroll.jumpTo(0);
+          },
+          onDetail: widget.onDetail,
+          activity: buildActivity(desktopScroll, chosen, rows));
+      }
       final width = math.min(bounds.maxWidth, 540.0);
       final height = bounds.maxHeight;
       // Preserve the physical card ratio, even on a short viewport.
@@ -212,16 +239,13 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                           if (!mounted || id == null) return;
                           goTo(widget.wallets.indexWhere((wallet) => wallet.id == id));
                         },
-                        child: SizedBox(width: 64, height: 42, child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text('${index + 1} / ${wallets.length}', style: const TextStyle(
-                              color: foreground, fontWeight: FontWeight.w600, fontSize: 12)),
-                            const SizedBox(height: 2),
-                            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Text('Daftar', style: TextStyle(color: muted, fontSize: 10)),
-                              Icon(Icons.expand_more_rounded, size: 13, color: muted),
-                            ]),
-                          ])))),
+                        child: SizedBox(width: 64, height: 42, child: Center(
+                          child: FittedBox(fit: BoxFit.scaleDown,
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Text('${index + 1}/${wallets.length}', style: const TextStyle(
+                                color: foreground, fontWeight: FontWeight.w600, fontSize: 12)),
+                              const Icon(Icons.expand_more_rounded, size: 14, color: muted),
+                            ])))))),
                       IconButton(tooltip: 'Dompet berikutnya', color: foreground, visualDensity: VisualDensity.compact,
                         constraints: const BoxConstraints.tightFor(width: 36, height: 42),
                         padding: EdgeInsets.zero, onPressed: index >= wallets.length - 1 ? null : () => move(1),
@@ -233,14 +257,25 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               controller: sheet, initialChildSize: resting, minChildSize: .24,
               maxChildSize: .98, snap: true,
               snapSizes: [if (resting > .24 && resting < .98) resting],
-              builder: (context, scroll) => WalletActivityPanel(
+              builder: (context, scroll) => buildActivity(scroll, chosen, rows,
+                onExpand: () => toggleSheet(resting)),
+            ),
+          ])),
+        ),
+      ));
+    });
+  }
+
+  Widget buildActivity(ScrollController scroll, Wallet? chosen, List<FinanceEntry> rows,
+    {VoidCallback? onExpand}) {
+    return WalletActivityPanel(
                 controller: scroll,
                 title: chosen == null ? 'Aktivitas' : 'Aktivitas ${chosen.name}',
                 rows: rows, hidden: hidden, monthIncome: widget.summary.income(rows.where((row) =>
                   !row.date.isBefore(widget.summary.monthStart) && row.date.isBefore(widget.summary.todayEnd))),
                 monthExpense: widget.summary.expense(rows.where((row) =>
                   !row.date.isBefore(widget.summary.monthStart) && row.date.isBefore(widget.summary.todayEnd))),
-                onExpand: () => toggleSheet(resting),
+                onExpand: onExpand,
                 actions: chosen == null ? [] : [
                   WalletQuickAction('Catat', Icons.add_rounded, () => widget.onRecord(chosen), primary: true),
                   WalletQuickAction('Transfer', Icons.swap_horiz, widget.onTransfer == null ? null : () => widget.onTransfer!(chosen)),
@@ -250,11 +285,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                     WalletQuickAction('Desain', Icons.style_outlined, () => widget.onStyle!(chosen)),
                 ],
                 onDetail: chosen != null && !hidden ? () => widget.onDetail(chosen) : null,
-                onEdit: widget.onEdit, onDelete: widget.onDelete, extra: widget.extra),
-            ),
-          ])),
-        ),
-      ));
-    });
+                onEdit: widget.onEdit, onDelete: widget.onDelete, extra: widget.extra);
   }
+
 }
