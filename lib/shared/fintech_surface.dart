@@ -151,7 +151,7 @@ class _GlassColorLayerState extends State<_GlassColorLayer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final active = TickerMode.of(context);
+    final active = TickerMode.valuesOf(context).enabled;
     final currentRoute = ModalRoute.of(context)?.isCurrent ?? true;
     final enabled = _AmbientColorScope.enabledOf(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
