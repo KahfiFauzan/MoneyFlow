@@ -23,7 +23,7 @@ flutter run
 Configure Firebase for your own environment and ensure Firestore rules protect per-user data and allow the new subcollections. See the architecture document before configuring online AI.
 
 ## Generative assistant
-[Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint.
+[Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
 
 ## Android download
 [Published v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk) — older release; does not contain the v0.3.0 changes until a new APK is built and published.

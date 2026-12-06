@@ -7,7 +7,10 @@ class AssistantReply {
   final String answer, source, model;
 }
 class AssistantClient {
-  static const endpoint = String.fromEnvironment('MONEYFLOW_AI_ENDPOINT');
+  static const endpoint = String.fromEnvironment(
+    'MONEYFLOW_AI_ENDPOINT',
+    defaultValue: 'https://moneyflow-assistant.fauzankahfi28.workers.dev/assistant',
+  );
   bool get configured {
     final uri = Uri.tryParse(endpoint);
     return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty && uri.userInfo.isEmpty;
