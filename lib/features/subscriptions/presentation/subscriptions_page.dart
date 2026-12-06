@@ -4,6 +4,7 @@ import '../../../core/formatters.dart';
 import '../domain/subscription.dart';
 import 'service_mark.dart';
 import 'subscription_editor.dart';
+import 'subscription_carousel.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   const SubscriptionsPage({super.key, required this.rows, required this.wallets,
@@ -142,6 +143,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               const SizedBox(width: 8),
               Flexible(child: Text(idr(dueAmount), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
             ])),
+          if (active.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('Tagihan berikutnya', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            SubscriptionCarousel(rows: active, onSelect: (row) { if (!busy) details(row); }),
+          ],
           const SizedBox(height: 26),
           Row(children: [
             _Filter(label: 'Aktif (${active.length})', selected: !showPaused, onTap: () => setState(() => showPaused = false)),

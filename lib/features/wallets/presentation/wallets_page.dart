@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/layout.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 import 'wallet_detail.dart';
+import 'wallet_showcase.dart';
+import '../../finance/domain/finance_entry.dart';
 
 Future<void> addWalletDialog(BuildContext context, FinanceRepository repository, {Wallet? existing}) async {
   await showDialog<void>(context: context, builder: (_) => _WalletEditor(repository: repository, existing: existing));
@@ -75,49 +75,24 @@ class _WalletEditorState extends State<_WalletEditor> {
   );
 }
 class WalletsPage extends StatelessWidget {
-  const WalletsPage({super.key, required this.wallets, required this.summary, required this.onAdd, required this.onTransfer, required this.cards, this.onStyle});
+  const WalletsPage({super.key, required this.wallets, required this.summary,
+    required this.onAdd, required this.onRecord, required this.onTransfer,
+    required this.onRecurring, required this.onAnalytics, required this.cards,
+    this.onStyle, this.onEdit, this.onDelete});
   final List<Wallet> wallets;
   final FinanceSummary summary;
-  final VoidCallback onAdd, onTransfer;
-  final ValueChanged<Wallet>? onStyle;
+  final VoidCallback onAdd, onRecurring, onAnalytics;
+  final ValueChanged<Wallet> onRecord;
+  final ValueChanged<Wallet>? onTransfer, onStyle;
+  final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget cards;
+
   @override
-  Widget build(BuildContext context) => PageBody(children: [
-    SectionTitle('Dompet', action: ShadButton(onPressed: onAdd, child: const Text('Tambah'))),
-    const SizedBox(height: 16),
-    Text(idr(summary.balance), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
-    const Text('Total saldo tercatat'),
-    const SizedBox(height: 16),
-    Align(alignment: Alignment.centerLeft, child: ShadButton.outline(onPressed: wallets.length < 2 ? null : onTransfer,
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.swap_horiz, size: 18), SizedBox(width: 8), Text('Transfer antar dompet')]))),
-    const SizedBox(height: 16),
-    if (wallets.isEmpty) const EmptyState('Tambahkan dompet untuk mencatat transaksi.'),
-    if (wallets.any((w) => w.type == 'Bank')) ...[
-      const SectionTitle('Kartu bank'), const SizedBox(height: 12),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-        for (final wallet in wallets.where((w)=>w.type=='Bank')) Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: SizedBox(width: 285, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            InkWell(onTap: () => openWalletDetail(context, wallet, summary,
-                onStyle: onStyle == null ? null : () => onStyle!(wallet)),
-              borderRadius: BorderRadius.circular(12),
-              child: BankCardPreview(name: wallet.name, style: wallet.cardStyle ?? 'Blue',
-                preset: CardCatalog.byId(wallet.cardPreset), balance: summary.walletBalance(wallet.name))),
-            Align(alignment: Alignment.centerRight, child: ShadButton.ghost(
-              onPressed: onStyle == null ? null : () => onStyle!(wallet), child: const Text('Ubah desain'))),
-          ])),
-        ),
-      ])),
-      const SizedBox(height: 12), const Divider(),
-    ],
-    const SectionTitle('Semua dompet'), const SizedBox(height: 8),
-    for (final w in wallets) ...[
-      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(w.type == 'Bank' ? Icons.account_balance_outlined : Icons.account_balance_wallet_outlined),
-        title: Text(w.name), subtitle: Text(w.type), trailing: Text(idr(summary.walletBalance(w.name)), style: const TextStyle(fontWeight: FontWeight.w600)),
-        onTap: () => openWalletDetail(context, w, summary,
-          onStyle: w.type == 'Bank' && onStyle != null ? () => onStyle!(w) : null)),
-      const Divider(height: 1),
-    ],
-    const SizedBox(height: 32), cards,
-  ]);
+  Widget build(BuildContext context) => WalletShowcase(
+    wallets: wallets, summary: summary, onAdd: onAdd, onRecord: onRecord,
+    onTransfer: onTransfer, onRecurring: onRecurring, onAnalytics: onAnalytics,
+    onStyle: onStyle, onEdit: onEdit, onDelete: onDelete, extra: cards,
+    onDetail: (wallet) => openWalletDetail(context, wallet, summary,
+      onStyle: wallet.type == 'Bank' && onStyle != null ? () => onStyle!(wallet) : null),
+  );
 }

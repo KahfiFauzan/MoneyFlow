@@ -6,18 +6,20 @@ import '../domain/finance_entry.dart';
 import '../../wallets/domain/wallet.dart';
 
 Future<void> openTransactionEditor(BuildContext context, FinanceRepository repository,
-    List<Wallet> wallets, {FinanceEntry? entry, bool transfer = false}) async {
+    List<Wallet> wallets, {FinanceEntry? entry, bool transfer = false, String? initialWallet, DateTime? initialDate}) async {
   if (MediaQuery.sizeOf(context).width < 600) {
     await Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
       builder: (_) => _TransactionEditor(repository: repository, wallets: wallets,
-        entry: entry, transfer: transfer, fullScreen: true)));
+        entry: entry, transfer: transfer, initialWallet: initialWallet, initialDate: initialDate, fullScreen: true)));
   } else {
     await showDialog<void>(context: context, builder: (_) => _TransactionEditor(
-      repository: repository, wallets: wallets, entry: entry, transfer: transfer));
+      repository: repository, wallets: wallets, entry: entry, transfer: transfer, initialWallet: initialWallet, initialDate: initialDate));
   }
 }
 class _TransactionEditor extends StatefulWidget {
-  const _TransactionEditor({required this.repository, required this.wallets, this.entry, required this.transfer, this.fullScreen = false});
+  const _TransactionEditor({required this.repository, required this.wallets, this.entry, required this.transfer, this.fullScreen = false, this.initialWallet, this.initialDate});
+  final String? initialWallet;
+  final DateTime? initialDate;
   final FinanceRepository repository;
   final List<Wallet> wallets;
   final FinanceEntry? entry;
@@ -29,9 +31,9 @@ class _TransactionEditorState extends State<_TransactionEditor> {
   late final title = TextEditingController(text: widget.entry?.title ?? '');
   late final amount = TextEditingController(text: widget.entry?.amount.abs().round().toString() ?? '');
   late bool income = widget.entry?.isIncome ?? false;
-  late DateTime date = widget.entry?.date ?? DateTime.now();
+  late DateTime date = widget.entry?.date ?? widget.initialDate ?? DateTime.now();
   late final names = {...widget.wallets.map((e) => e.name), if (widget.entry != null) widget.entry!.wallet}.toList();
-  late String wallet = widget.entry?.wallet ?? (names.isEmpty ? '' : names.first);
+  late String wallet = widget.entry?.wallet ?? (names.contains(widget.initialWallet) ? widget.initialWallet! : names.isEmpty ? '' : names.first);
   String? target;
   late String category = widget.entry?.category ?? 'Makanan';
   bool busy = false;

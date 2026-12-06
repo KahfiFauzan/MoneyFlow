@@ -10,7 +10,8 @@ import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
 import '../features/finance/presentation/transaction_editor.dart';
 import '../features/finance/presentation/transactions_page.dart';
-import 'mobile_navigation.dart';
+import '../shared/mobile_dock.dart';
+import '../shared/explore_sheet.dart';
 import '../features/wallets/domain/wallet.dart';
 import '../features/wallets/presentation/wallets_page.dart';
 import '../features/cards/data/card_repository.dart';
@@ -42,13 +43,13 @@ class _WorkspaceState extends State<Workspace> {
   static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
     Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline];
-  Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry}) async {
+  Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
     if (values.isEmpty && entry == null) {
       notify(context, 'Tambahkan dompet sebelum membuat transaksi.');
       await addWalletDialog(context, repository);
       return;
     }
-    await openTransactionEditor(context, repository, values, entry: entry);
+    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate);
   }
   Future<void> deleteEntry(FinanceEntry entry) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
@@ -86,7 +87,7 @@ class _WorkspaceState extends State<Workspace> {
       if (entrySnapshot.hasError) return const Center(child: Text('Transaksi gagal dimuat. Periksa koneksi dan aturan Firestore.'));
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
       final summary = FinanceSummary(entrySnapshot.data!);
-      return IndexedStack(index: selected, children: [
+      final stack = IndexedStack(index: selected, children: [
         DashboardPage(summary: summary, wallets: values, repository: repository, onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
@@ -95,10 +96,28 @@ class _WorkspaceState extends State<Workspace> {
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, onAdd: () => addWalletDialog(context, repository),
-          onTransfer: () => openTransactionEditor(context, repository, values, transfer: true),
+          onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
+          onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name),
+          onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
+          onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet), cards: CardsSection(repository: cards)),
         AnalyticsPage(summary: summary),
         StreamBuilder<int?>(stream: budgetStream, builder: (context, snapshot) => AssistantPage(summary: summary, budget: snapshot.data)),
+      ]);
+      if (MediaQuery.sizeOf(context).width >= 820) return stack;
+      return Column(children: [
+        Expanded(child: stack),
+        MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
+          onAdd: () => addEntry(values),
+          onExplore: () => openExploreSheet(context, [
+            ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
+            ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
+            ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
+            ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
+            ExploreAction('Ubah nama', Icons.person_outline, editName),
+            ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              () => widget.onThemeChanged(!widget.dark)),
+          ])),
       ]);
     });
   });
@@ -108,7 +127,9 @@ class _WorkspaceState extends State<Workspace> {
     if (budgetMonth != monthKey(now)) { budgetMonth = monthKey(now); budgetStream = repository.watchBudget(now); }
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
-      appBar: AppBar(title: const BrandLockup(), actions: [
+      appBar: AppBar(title: selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
+        backgroundColor: selected == 2 ? const Color(0xFF17243A) : null,
+        foregroundColor: selected == 2 ? Colors.white : null, actions: [
         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
@@ -132,8 +153,6 @@ class _WorkspaceState extends State<Workspace> {
           Expanded(child: pages()),
         ])),
       ]),
-      bottomNavigationBar: wide ? null : MobileNavigation(selected: selected,
-        onSelect: (i) => setState(() => selected = i), labels: labels, icons: icons),
     );
   }
 }
