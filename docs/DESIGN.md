@@ -67,3 +67,9 @@ Reference: [SAVVR recurring payments](https://savvr.app/help/catat/transaksi-rut
 - In-app brand is a text wordmark while the permanent app icon is reconsidered. Native launcher assets remain unchanged in this iteration.
 - Do not replicate the reference app's lime green, illustrations, exact card artwork, logo or brand.
 - Preview: `flutter run -d chrome -t lib/preview_main.dart --web-port=8082`. The isolated sample shell now opens the actual wallet showcase, with local ledger, subscription and calendar interactions. Preview changes reset on restart and never touch Firebase. The preview is not a substitute for real-device visual testing.
+
+## Mobile installation refinement
+- Default to the wallet page after sign-in; keep Ringkasan one tap away.
+- Use a navy identity header and one rounded sign-in surface, with password visibility, autofill and explicit error states.
+- Share the balance overview and circular quick actions with the preview. No decorative drag handle on a non-draggable section.
+- Keep Android application ID and Firebase project unchanged for in-place upgrade compatibility.

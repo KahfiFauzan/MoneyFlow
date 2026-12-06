@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
 
@@ -9,43 +7,49 @@ class BalanceOverview extends StatelessWidget {
   final FinanceSummary summary;
   final bool hidden;
   final VoidCallback onToggle;
+
   @override
   Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(child: Text('Saldo tercatat', style: TextStyle(color: colors.mutedForeground, fontSize: 13))),
-        IconButton(tooltip: hidden ? 'Tampilkan nominal ringkasan' : 'Sembunyikan nominal ringkasan',
-          icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
-          onPressed: onToggle),
-      ]),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-        child: Text(hidden ? '••••••••' : idr(summary.balance),
-          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: -1.4))),
-      const SizedBox(height: 20),
-      const Divider(height: 1),
-      const SizedBox(height: 16),
-      Text(monthLabel(summary.now) + ' ' + summary.now.year.toString(),
-        style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(child: _Metric('Pemasukan', hidden ? null : summary.monthIncome,
-          AppTheme.incomeColor(context), Icons.south_west)),
-        const SizedBox(width: 16),
-        Expanded(child: _Metric('Pengeluaran', hidden ? null : summary.monthExpense,
-          AppTheme.expenseColor(context), Icons.north_east)),
-      ]),
-      const SizedBox(height: 16),
-      const Divider(height: 1),
-      const SizedBox(height: 12),
-      Row(children: [
-        const Expanded(child: Text('Arus kas bersih', style: TextStyle(fontSize: 13))),
-        Flexible(child: Text(hidden ? '••••••' : idr(summary.net),
-          textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
-      ]),
-    ]);
+    const ink = Color(0xFFF5F7FC);
+    const muted = Color(0xFFB9C8DC);
+    return Material(
+      color: const Color(0xFF17243A),
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Expanded(child: Text('Total saldo tercatat', style: TextStyle(color: muted, fontSize: 13))),
+            IconButton(tooltip: hidden ? 'Tampilkan nominal ringkasan' : 'Sembunyikan nominal ringkasan',
+              color: muted, onPressed: onToggle,
+              icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 21)),
+          ]),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+            child: Text(hidden ? '••••••••' : idr(summary.balance), style: const TextStyle(
+              color: ink, fontSize: 39, fontWeight: FontWeight.w600, letterSpacing: -1.3))),
+          const SizedBox(height: 23),
+          Text('${monthLabel(summary.now)} ${summary.now.year}', style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: _Metric('Pemasukan', hidden ? null : summary.monthIncome,
+              const Color(0xFFBBD5FF), Icons.south_west_rounded)),
+            const SizedBox(width: 12),
+            Expanded(child: _Metric('Pengeluaran', hidden ? null : summary.monthExpense,
+              const Color(0xFFF3B7B1), Icons.north_east_rounded)),
+          ]),
+          const SizedBox(height: 18),
+          const Divider(color: Color(0xFF3A4C68), height: 1),
+          const SizedBox(height: 12),
+          Row(children: [
+            const Expanded(child: Text('Arus kas bersih', style: TextStyle(fontSize: 12, color: muted))),
+            Flexible(child: Text(hidden ? '••••••' : idr(summary.net), textAlign: TextAlign.end,
+              style: const TextStyle(color: ink, fontWeight: FontWeight.w600))),
+          ]),
+        ]),
+      ),
+    );
   }
 }
+
 class _Metric extends StatelessWidget {
   const _Metric(this.label, this.value, this.color, this.icon);
   final String label;
@@ -55,12 +59,12 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [
-      Icon(icon, color: color, size: 15), const SizedBox(width: 5),
-      Flexible(child: Text(label, style: const TextStyle(fontSize: 12))),
+      Icon(icon, color: color, size: 16), const SizedBox(width: 6),
+      Flexible(child: Text(label, style: const TextStyle(color: Color(0xFFB9C8DC), fontSize: 12))),
     ]),
-    const SizedBox(height: 6),
+    const SizedBox(height: 8),
     FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
       child: Text(value == null ? '••••••' : idr(value!),
-        style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w600))),
+        style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w600))),
   ]);
 }

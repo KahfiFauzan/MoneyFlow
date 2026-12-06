@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../core/formatters.dart';
 import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
@@ -7,6 +6,7 @@ import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
 import '../features/dashboard/presentation/balance_overview.dart';
 import '../features/dashboard/presentation/balance_trend.dart';
+import '../features/dashboard/presentation/home_actions.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
 import '../features/finance/presentation/transaction_list.dart';
@@ -136,6 +136,8 @@ class _PreviewShellState extends State<PreviewShell> {
     final views=[
       PageBody(children:[
         BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
+        const SizedBox(height:16),
+        HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4)),
         const SizedBox(height:20),
         if(!hidden)...[
           BalanceTrend(summary:summary,onAnalytics:()=>select(3)),

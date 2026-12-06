@@ -8,6 +8,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/presentation/transaction_list.dart';
 import 'balance_overview.dart';
 import 'balance_trend.dart';
+import 'home_actions.dart';
 import '../../wallets/domain/wallet.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -35,15 +36,7 @@ class _DashboardPageState extends State<DashboardPage> {
     const SizedBox(height: 20),
     BalanceOverview(summary: summary, hidden: hidden, onToggle: () => setState(() => hidden = !hidden)),
     const SizedBox(height: 18),
-    Wrap(spacing: 8, runSpacing: 8, children: [
-      ShadButton(onPressed: onAdd, child: const Row(mainAxisSize: MainAxisSize.min,
-        children: [Icon(Icons.add, size: 17), SizedBox(width: 6), Text('Transaksi')])),
-      ShadButton.outline(onPressed: onTransfer, child: const Row(mainAxisSize: MainAxisSize.min,
-        children: [Icon(Icons.swap_horiz, size: 17), SizedBox(width: 6), Text('Transfer')])),
-      ShadButton.ghost(onPressed: onWallets, child: const Text('Dompet')),
-      ShadButton.outline(onPressed: widget.onSubscriptions, child: const Row(mainAxisSize: MainAxisSize.min,
-        children: [Icon(Icons.event_repeat_outlined, size: 17), SizedBox(width: 6), Text('Langganan')])),
-    ]),
+    HomeActions(onAdd: onAdd, onTransfer: onTransfer, onWallets: onWallets, onSubscriptions: widget.onSubscriptions),
     const SizedBox(height: 26),
     if (hidden) const EmptyState('Nominal ringkasan disembunyikan. Ketuk ikon mata untuk menampilkan kembali.')
     else ...[

@@ -40,7 +40,7 @@ class _WorkspaceState extends State<Workspace> {
   late final wallets = repository.watchWallets();
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
-  int selected = 0;
+  int selected = 2;
   static const labels = ['Ringkasan','Transaksi','Dompet','Analitik','Asisten'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
     Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline];

@@ -3,7 +3,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_messages.dart';
-import '../../../shared/brand_lockup.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.auth});
@@ -18,6 +17,7 @@ class _SignInPageState extends State<SignInPage> {
   final name = TextEditingController();
   bool registering = false;
   bool busy = false;
+  bool obscure = true;
   String? error;
 
   @override
@@ -71,52 +71,80 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Align(alignment: Alignment.centerLeft, child: BrandLockup(large: true)),
-          const SizedBox(height: 32),
-          Text(registering ? 'Buat akun' : 'Masuk ke akun',
-            style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 24),
-          if (widget.auth.supportsGoogle) ...[
-            ShadButton.outline(onPressed: busy ? null : () => runAuth(widget.auth.signInWithGoogle),
-              child: const Text('Lanjutkan dengan Google')),
-            const SizedBox(height: 20),
-            Row(children: [
-              const Expanded(child: Divider()),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('atau dengan email', style: Theme.of(context).textTheme.bodySmall)),
-              const Expanded(child: Divider()),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: const Color(0xFF17243A),
+      body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 720;
+        final panel = Material(color: scheme.surface,
+          borderRadius: BorderRadius.circular(wide ? 28 : 30),
+          child: Padding(padding: const EdgeInsets.fromLTRB(26, 28, 26, 28),
+            child: AutofillGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(registering ? 'Buat akun' : 'Masuk', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.8)),
+              const SizedBox(height: 6),
+              Text(registering ? 'Simpan catatan keuangan dalam satu akun.' : 'Buka catatan keuangan kamu.',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
+              const SizedBox(height: 24),
+              if (widget.auth.supportsGoogle) ...[
+                OutlinedButton(onPressed: busy ? null : () => runAuth(widget.auth.signInWithGoogle),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  child: const Text('Lanjutkan dengan Google')),
+                const SizedBox(height: 18),
+                Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('atau email', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))),
+                  const Expanded(child: Divider()),
+                ]),
+                const SizedBox(height: 18),
+              ],
+              if (registering) ...[
+                TextField(controller: name, enabled: !busy, textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.name], decoration: const InputDecoration(labelText: 'Nama')),
+                const SizedBox(height: 14),
+              ],
+              TextField(controller: email, enabled: !busy, keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(labelText: 'Email')),
+              const SizedBox(height: 14),
+              TextField(controller: password, enabled: !busy, obscureText: obscure,
+                autofillHints: [registering ? AutofillHints.newPassword : AutofillHints.password],
+                onSubmitted: (_) => submit(), decoration: InputDecoration(labelText: 'Kata sandi',
+                  suffixIcon: IconButton(tooltip: obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+                    onPressed: () => setState(() => obscure = !obscure),
+                    icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20)))),
+              if (!registering) Align(alignment: Alignment.centerRight,
+                child: TextButton(onPressed: busy ? null : () => submit(reset: true), child: const Text('Lupa kata sandi?'))),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+                child: Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: scheme.error, height: 1.4)))),
+              const SizedBox(height: 18),
+              FilledButton(onPressed: busy ? null : () => submit(),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                child: Text(busy ? 'Memproses...' : registering ? 'Daftar' : 'Masuk')),
+              const SizedBox(height: 8),
+              ShadButton.ghost(onPressed: busy ? null : () => setState(() {
+                registering = !registering; error = null; obscure = true;
+              }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Buat akun baru')),
+            ])),
+          ));
+        return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Padding(padding: EdgeInsets.fromLTRB(10, 10, 10, 28), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('moneyflow.', semanticsLabel: 'MoneyFlow', style: TextStyle(
+                    color: Color(0xFFF5F7FC), fontSize: 39, fontWeight: FontWeight.w700, letterSpacing: -2.2)),
+                  SizedBox(height: 6),
+                  Text('Dompet, transaksi, dan langganan.', style: TextStyle(color: Color(0xFFBAC9DE), fontSize: 14)),
+                ])),
+              panel,
             ]),
-            const SizedBox(height: 20),
-          ],
-          if (registering) ...[
-            const Text('Nama'), const SizedBox(height: 6),
-            ShadInput(controller: name, enabled: !busy),
-            const SizedBox(height: 16),
-          ],
-          const Text('Email'), const SizedBox(height: 6),
-          ShadInput(controller: email, enabled: !busy, keyboardType: TextInputType.emailAddress),
-          const SizedBox(height: 16),
-          const Text('Kata sandi'), const SizedBox(height: 6),
-          ShadInput(controller: password, enabled: !busy, obscureText: true,
-            onSubmitted: (_) => submit()),
-          if (error != null) Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-          const SizedBox(height: 20),
-          ShadButton(onPressed: busy ? null : () => submit(),
-            child: Text(busy ? 'Memproses...' : registering ? 'Daftar' : 'Masuk')),
-          if (!registering) ShadButton.ghost(onPressed: busy ? null : () => submit(reset: true),
-            child: const Text('Lupa kata sandi')),
-          ShadButton.ghost(onPressed: busy ? null : () => setState(() {
-            registering = !registering; error = null;
-          }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Buat akun baru')),
-        ]),
-      ),
-    ))),
-  );
+          ),
+        ));
+      })),
+    );
+  }
 }

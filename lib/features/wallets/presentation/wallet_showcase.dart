@@ -113,9 +113,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 350),
                 child: Padding(padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Center(child: Container(width: 36, height: 4,
-                      decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(3)))),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 8),
                     Row(children: [
                       Expanded(child: Text(chosen == null ? 'Aktivitas' : 'Aktivitas ${chosen.name}',
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.5))),
