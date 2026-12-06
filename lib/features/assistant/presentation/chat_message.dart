@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../shared/brand_lockup.dart';
 
 class ChatTurn {
   const ChatTurn({required this.question, required this.answer, required this.source,
@@ -58,9 +59,7 @@ class _ChatAnswerState extends State<ChatAnswer> {
     final turn = widget.turn;
     final time = '${turn.time.hour.toString().padLeft(2, '0')}:${turn.time.minute.toString().padLeft(2, '0')}';
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 30, height: 30, decoration: BoxDecoration(color: colors.primary,
-        borderRadius: BorderRadius.circular(10)),
-        child: Icon(Icons.chat_bubble_outline_rounded, color: colors.primaryForeground, size: 16)),
+      const MoneyFlowMark(size: 30),
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 8, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [

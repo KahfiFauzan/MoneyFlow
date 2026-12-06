@@ -7,6 +7,7 @@ import '../../subscriptions/domain/subscription.dart';
 import '../../wallets/domain/wallet.dart';
 import '../domain/finance_assistant.dart';
 import '../domain/assistant_context.dart';
+import '../domain/savings_scenario.dart';
 import '../data/assistant_client.dart';
 import 'chat_message.dart';
 import 'chat_welcome.dart';
@@ -99,7 +100,7 @@ class _AssistantPageState extends State<AssistantPage> {
     final summary = widget.summary;
     final budget = widget.budget;
     final local = AssistantContext(summary: summary, wallets: widget.wallets, subscriptions: widget.subscriptions);
-    final localAnswer = local.answer(question);
+    final localAnswer = SavingsScenario.answer(question, summary) ?? local.answer(question);
     input.clear();
     setState(() { busy = true; pending = question; inputError = null; });
     scrollToLatest();

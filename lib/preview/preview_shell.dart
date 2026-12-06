@@ -5,6 +5,7 @@ import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
 import '../shared/app_identity.dart';
+import '../shared/brand_lockup.dart';
 import '../shared/fintech_surface.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
@@ -68,6 +69,8 @@ class _PreviewShellState extends State<PreviewShell> {
     const Wallet(id:'bni',name:'BNI',type:'Bank',cardPreset:'bni',cardStyle:'Orange'),
     const Wallet(id:'bsi',name:'BSI',type:'Bank',cardPreset:'bsi',cardStyle:'Teal'),
     const Wallet(id:'tokopedia',name:'Tokopedia Card',type:'Bank',cardPreset:'bri-tokopedia',cardStyle:'Black'),
+    const Wallet(id:'superbank',name:'Superbank',type:'Bank',cardPreset:'superbank',cardStyle:'Green'),
+    const Wallet(id:'ovo',name:'OVO',type:'E-wallet',cardPreset:'ovo',cardStyle:'Purple'),
     const Wallet(id:'cash',name:'Tunai',type:'Tunai',cardPreset:'cash',cardStyle:'Emerald'),
   ];
 
@@ -227,8 +230,9 @@ class _PreviewShellState extends State<PreviewShell> {
       child:Column(children:[
         ColoredBox(color:page==2?NavyAtmosphere.base:ShadTheme.of(context).colorScheme.background,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Row(children:[
+          if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
+            Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6,
               color:page==2?const Color(0xFFF5F8FF):null)),
             Text('Kahfi · Demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:page==2?const Color(0xFFABBBD1):null)),
           ])),

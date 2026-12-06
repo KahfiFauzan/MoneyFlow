@@ -5,6 +5,7 @@ import '../domain/auth_actions.dart';
 import '../domain/auth_messages.dart';
 import 'auth_fields.dart';
 import '../../../shared/app_identity.dart';
+import '../../../shared/brand_lockup.dart';
 
 enum _AuthMode { signIn, register, reset }
 
@@ -108,11 +109,7 @@ class _SignInPageState extends State<SignInPage> {
             constraints: BoxConstraints(maxWidth: 380, minHeight: (bounds.maxHeight - 56).clamp(0.0, double.infinity).toDouble()),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Text('moneyflow', semanticsLabel: 'MoneyFlow', style: TextStyle(
-                  color: colors.foreground, fontWeight: FontWeight.w700, fontSize: 23, letterSpacing: -1.3)),
-                const SizedBox(width: 3),
-                Container(width: 6, height: 6, decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle)),
-                const Spacer(),
+                const Expanded(child: BrandLockup()),
                 if (mode != _AuthMode.signIn)
                   ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(_AuthMode.signIn),
                     child: const Text('Kembali')),

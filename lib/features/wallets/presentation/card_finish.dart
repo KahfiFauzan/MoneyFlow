@@ -24,6 +24,8 @@ class CardFinish {
       'bni' => const Color(0xFFF1EDE4),
       'mandiri-livin' => const Color(0xFF174B8A),
       'seabank' => const Color(0xFFB74219),
+      'superbank' => const Color(0xFF164A43),
+      'ovo' => const Color(0xFF48268B),
       _ => null,
     };
     final base = (finish == preset.finish ? defaultBase : null) ??

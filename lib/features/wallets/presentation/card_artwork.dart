@@ -154,8 +154,13 @@ class CardArtwork extends CustomPainter {
         ring(canvas,const Offset(295,102),67,const Color(0xFFC0E7F7),12,.6);
         box(canvas,const Rect.fromLTWH(256,94,90,16),8,const Color(0xFFC0E7F7),alpha:.55);
       case 'superbank':
-        box(canvas,const Rect.fromLTWH(234,10,110,90),42,const Color(0xFFC9B9F4),alpha:.5);
-        box(canvas,const Rect.fromLTWH(185,105,115,88),42,const Color(0xFFC9B9F4),alpha:.28);
+        // Original interlocking arcs: warm gold and sea green.
+        stroke(canvas, Path()..moveTo(336,31)..cubicTo(192,-5,182,93,268,102)
+          ..cubicTo(350,112,329,199,204,187), const Color(0xFFD8C65D),
+          width: 29, opacity: .88);
+        stroke(canvas, Path()..moveTo(332,60)..cubicTo(246,28,228,76,282,91)
+          ..cubicTo(356,112,346,176,253,180), const Color(0xFF9FD6BD),
+          width: 12, opacity: .72);
       default:
         if (issuer == 'BCA') {
           final accent = light ? const Color(0xFF65758A) : const Color(0xFF8BBDEB);

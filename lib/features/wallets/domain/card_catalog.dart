@@ -37,7 +37,7 @@ abstract final class CardCatalog {
     CardPreset('ocbc','OCBC','Rekening OCBC','Red'),
     CardPreset('jenius','Jenius','Rekening Jenius','Cyan'),
     CardPreset('bank-neo','Bank Neo Commerce','Rekening neo','Gold'),
-    CardPreset('superbank','Superbank','Rekening Superbank','Purple'),
+    CardPreset('superbank','Superbank','Rekening Superbank','Green'),
     CardPreset('other','Bank lainnya','Rekening bank','Navy'),
     CardPreset('shopeepay','ShopeePay','Saldo ShopeePay','Orange',walletType:'E-wallet'),
     CardPreset('gopay','GoPay','Saldo GoPay','Cyan',walletType:'E-wallet'),

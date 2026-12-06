@@ -21,12 +21,16 @@ class MobileDock extends StatelessWidget {
           child: Row(children: [
               _DockItem('Beranda', Icons.home_outlined, selected == 0, () => onSelect(0)),
               _DockItem('Dompet', Icons.account_balance_wallet_outlined, selected == 2, () => onSelect(2)),
-              Expanded(child: Center(child: Tooltip(message: 'Catat transaksi',
-                child: ShadButton(width: 52, height: 52, padding: EdgeInsets.zero,
-                  backgroundColor: const Color(0xFF9AC8FF), foregroundColor: const Color(0xFF101C30),
-                  onPressed: onAdd, child: const Icon(Icons.add_rounded, size: 28))))),
               _DockItem('Laporan', Icons.pie_chart_outline, selected == 3, () => onSelect(3)),
               _DockItem('Jelajah', Icons.grid_view_rounded, selected == 1 || selected >= 4, onExplore),
+              const SizedBox(width: 5),
+              SizedBox(width: 64, child: Tooltip(message: 'Catat transaksi',
+                child: ShadButton(height: 52, expands: true, padding: EdgeInsets.zero,
+                  backgroundColor: const Color(0xFF9AC8FF), foregroundColor: const Color(0xFF101C30),
+                  onPressed: onAdd, child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.add_rounded, size: 24),
+                    Text('Catat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                  ])))),
             ]),
         )),
       )),
@@ -47,13 +51,17 @@ class _DockItem extends StatelessWidget {
     return Expanded(child: Semantics(selected: selected, child: Tooltip(message: label,
       child: ShadButton.ghost(height: 56, expands: true, padding: EdgeInsets.zero,
         foregroundColor: ink,
-        backgroundColor: selected ? const Color(0xFF304A71) : Colors.transparent,
+        backgroundColor: Colors.transparent,
         onPressed: onTap,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 23),
           const SizedBox(height: 3),
           Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10, color: ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
+          const SizedBox(height: 3),
+          Container(height: 2, width: 15, decoration: BoxDecoration(
+            color: selected ? const Color(0xFF9AC8FF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(2))),
         ])),
     )));
   }

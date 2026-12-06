@@ -11,6 +11,7 @@ import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 import 'wallet_activity_panel.dart';
+import 'wallet_picker.dart';
 
 class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
@@ -190,15 +191,22 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   IconButton(tooltip: 'Dompet sebelumnya', color: foreground, visualDensity: VisualDensity.compact,
                     onPressed: index == 0 ? null : () => move(-1),
                     icon: const Icon(Icons.chevron_left, size: 20)),
-                  for (int i = 0; i < math.min(wallets.length, 8); i++)
-                    AnimatedContainer(duration: motion,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == index ? 15 : 5, height: 5,
-                      decoration: BoxDecoration(
-                        color: i == index ? const Color(0xFFC5DEFF) : const Color(0xFF61738E),
-                        borderRadius: BorderRadius.circular(4))),
-                  if (wallets.length > 8) Text(' ${index + 1}/${wallets.length}',
-                    style: TextStyle(color: muted, fontSize: 11)),
+                  Tooltip(message: 'Pilih dompet', child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () async {
+                      final id = await chooseWallet(context, wallets, chosen.id);
+                      if (!mounted || id == null) return;
+                      goTo(widget.wallets.indexWhere((wallet) => wallet.id == id));
+                    },
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${index + 1} / ${wallets.length}', style: const TextStyle(
+                          color: foreground, fontWeight: FontWeight.w600, fontSize: 12)),
+                        const SizedBox(width: 9),
+                        const Text('Daftar dompet', style: TextStyle(color: muted, fontSize: 12)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.expand_more_rounded, size: 15, color: muted),
+                      ])))),
                   IconButton(tooltip: 'Dompet berikutnya', color: foreground, visualDensity: VisualDensity.compact,
                     onPressed: index >= wallets.length - 1 ? null : () => move(1),
                     icon: const Icon(Icons.chevron_right, size: 20)),

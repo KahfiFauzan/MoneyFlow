@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
+import '../../../shared/brand_lockup.dart';
+import 'savings_scenario_panel.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_summary.dart';
 
@@ -27,10 +29,7 @@ class ChatWelcome extends StatelessWidget {
     final colors = ShadTheme.of(context).colorScheme;
     final name = accountFirstName(accountName);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Align(alignment: Alignment.centerLeft, child: Container(
-        width: 48, height: 48, decoration: BoxDecoration(color: colors.primary,
-          borderRadius: BorderRadius.circular(16)),
-        child: Icon(Icons.chat_bubble_outline_rounded, color: colors.primaryForeground, size: 24))),
+      const Align(alignment: Alignment.centerLeft, child: MoneyFlowMark(size: 44)),
       const SizedBox(height: 19),
       Text(name.isEmpty ? 'Ada yang ingin kamu\ntanyakan?' : 'Halo, $name.\nMau cek apa hari ini?', style: const TextStyle(
         fontSize: 29, fontWeight: FontWeight.w600, letterSpacing: -.9, height: 1.15)),
@@ -55,7 +54,11 @@ class ChatWelcome extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
           ],
         ])),
-      const SizedBox(height: 24),
+      const SizedBox(height: 16),
+      if (summary.categories.isNotEmpty) ...[
+        SavingsScenarioPanel(summary: summary, onPrompt: onPrompt),
+        const SizedBox(height: 20),
+      ],
       Text('Mulai dari sini', style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
       const SizedBox(height: 9),
       for (final (label, question, icon) in suggestions)
