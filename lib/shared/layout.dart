@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'fintech_surface.dart';
 
 class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children});
@@ -37,7 +38,7 @@ class Surface extends StatelessWidget {
   const Surface({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ShadCard(padding: const EdgeInsets.all(16), child: child);
+  Widget build(BuildContext context) => GlassPanel(padding: const EdgeInsets.all(16), child: child);
 }
 void notify(BuildContext context, String message) {
   ShadToaster.of(context).show(ShadToast(title: Text(message)));

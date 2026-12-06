@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../financing/domain/financing_plan.dart';
 
 /// One concise planning section instead of decorative cards. Never displays
@@ -23,10 +24,7 @@ class PlanningPanel extends StatelessWidget {
     final rows=hidden||source==null?<FinancingDue>[]:
       financingBetween(source,DateTime(2000),limit);
     final total=rows.fold<int>(0,(sum,row)=>sum+row.installment.amount);
-    return DecoratedBox(decoration:BoxDecoration(color:colors.card,
-      border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(16)),
-      child:Padding(padding:const EdgeInsets.all(16),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    return GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:Text(tr(context,'Tagihan terdekat','Upcoming bills'),
               style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
@@ -71,7 +69,7 @@ class PlanningPanel extends StatelessWidget {
           }),
           if(onGuide!=null) Align(alignment:Alignment.centerLeft,child:TextButton.icon(
             onPressed:onGuide,icon:const Icon(Icons.help_outline,size:15),label:Text(tr(context,'Panduan','Guide')))),
-        ])),
+        ]),
     );
   }
 }

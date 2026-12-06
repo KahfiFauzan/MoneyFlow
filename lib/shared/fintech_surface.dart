@@ -79,14 +79,14 @@ class GlassWorkspace extends StatelessWidget {
           color: colors.background,
           gradient: RadialGradient(
             center: const Alignment(-.85, -.8), radius: 1.1,
-            colors: [dark ? const Color(0xFF202F50) : const Color(0xFFE1EAF8), colors.background],
+            colors: [dark ? const Color(0xFF293D63) : const Color(0xFFDCE9FA), colors.background],
           ),
         ),
       ))),
       Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: const Alignment(.95, .25), radius: .85,
-          colors: [dark ? const Color(0x554F468A) : const Color(0x407A8BC6),
+          colors: [dark ? const Color(0x664F468A) : const Color(0x407A8BC6),
             const Color(0x007A8BC6)],
         )),
       ))),
@@ -198,8 +198,8 @@ class _GlassReflection extends CustomPainter {
     final violet = (1 - math.cos(angle)) / 2;
     final teal = (1 + math.sin(angle)) / 2;
     final drift = math.sin(angle) * .28;
-    final top = Color.lerp(const Color(0xFF28589D), const Color(0xFF59448B), violet)!;
-    final bottom = Color.lerp(const Color(0xFF293B69), const Color(0xFF236579), teal)!;
+    final top = Color.lerp(const Color(0xFF245FA4), const Color(0xFF5D478D), violet)!;
+    final bottom = Color.lerp(const Color(0xFF303C72), const Color(0xFF246E7F), teal)!;
     canvas.drawRect(rect, Paint()..shader = LinearGradient(
       begin: Alignment(-1 + drift, -1), end: Alignment(1 - drift, 1),
       colors: [top, const Color(0xFF23324F), bottom],
@@ -231,4 +231,31 @@ class _GlassReflection extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GlassReflection oldDelegate) => oldDelegate.phase != phase;
+}
+
+
+/// Repeated content uses translucent edge lighting; expensive live blur
+/// is reserved for heroes, dock, overlays and sidebar.
+class GlassPanel extends StatelessWidget {
+  const GlassPanel({super.key, required this.child, this.padding = const EdgeInsets.all(15),
+    this.radius = 18});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  @override
+  Widget build(BuildContext context) {
+    final c = ShadTheme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final contrast = MediaQuery.highContrastOf(context);
+    return DecoratedBox(decoration: BoxDecoration(
+      color: contrast ? c.card : c.card.withValues(alpha: .83),
+      gradient: contrast ? null : LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: dark ? const [Color(0xD6253653), Color(0xEB142137), Color(0xDF202A44)]
+          : const [Color(0xF7FFFFFF), Color(0xD9F4F8FF), Color(0xDDEAEFFD)]),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: contrast ? c.border : c.primary.withValues(alpha: dark ? .18 : .14)),
+    ), child: Material(type: MaterialType.transparency, borderRadius: BorderRadius.circular(radius),
+      child: Padding(padding: padding, child: child)));
+  }
 }

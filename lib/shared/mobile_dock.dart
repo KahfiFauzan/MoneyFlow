@@ -5,6 +5,7 @@ import 'fintech_surface.dart';
 import 'workspace_motion.dart';
 import 'flow_glyph.dart';
 
+/// One moving selection capsule, four destinations, separate record action.
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,
     required this.onAdd, required this.onExplore, this.billsIndex});
@@ -12,88 +13,82 @@ class MobileDock extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd, onExplore;
   final int? billsIndex;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final contrast = MediaQuery.highContrastOf(context);
-    final colors = ShadTheme.of(context).colorScheme;
-    final more = selected != 0 && selected != 2 && selected != (billsIndex ?? 3);
-    return SafeArea(top: false, child: Padding(
-      padding: const EdgeInsets.fromLTRB(10, 5, 10, 8),
-      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 450),
-        child: DecoratedBox(decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(27),
-          boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: dark ? .30 : .12),
-            blurRadius: 20, offset: const Offset(0, 7))]),
-          child: FrostedSurface(radius: 27, tintOpacity: .52, blurSigma: 20,
-            padding: EdgeInsets.zero, child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(27),
-                gradient: contrast ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: dark ? const [Color(0x665A8BC7),Color(0x181E2A46),Color(0x554D4786)]
-                    : const [Color(0xCCFFFFFF),Color(0x33D6E6FC),Color(0x559FAEE6)]),
-                border: Border.all(color: contrast ? colors.border
-                  : dark ? const Color(0x807F9DC7) : const Color(0xCCFFFFFF))),
-              child: Material(type: MaterialType.transparency, child: Row(children: [
-                _DockItem(tr(context,'Beranda','Home'), FlowGlyphKind.home, selected == 0, () => onSelect(0)),
-                _DockItem(tr(context,'Dompet','Wallets'), FlowGlyphKind.wallet, selected == 2, () => onSelect(2)),
-                if(billsIndex != null)
-                  _DockItem(tr(context,'Tagihan','Bills'), FlowGlyphKind.bills, selected == billsIndex, () => onSelect(billsIndex!))
-                else _DockItem(tr(context,'Laporan','Reports'), FlowGlyphKind.reports, selected == 3, () => onSelect(3)),
-                _DockItem(tr(context,'Jelajah','Explore'), FlowGlyphKind.explore, more, onExplore),
-                const SizedBox(width: 4),
-                Expanded(child: _RecordAction(onTap: onAdd)),
-              ])),
-            )),
-        ),
-      )),
-    ));
-  }
-}
-
-class _DockItem extends StatelessWidget {
-  const _DockItem(this.label, this.glyph, this.selected, this.onTap);
-  final String label;
-  final FlowGlyphKind glyph;
-  final bool selected;
-  final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
-    final ink = selected ? c.primary : c.foreground.withValues(alpha: .80);
-    return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Semantics(selected: selected, button: true, child: Tooltip(message: label,
-        child: AnimatedContainer(duration: motionDuration(context, 210), curve: Curves.easeOutCubic,
-          height: 61, decoration: BoxDecoration(
-            color: selected && contrast ? c.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            gradient: selected && !contrast ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: dark ? const [Color(0x804D79B8),Color(0x664A4289)]
-                : const [Color(0xFFDAE9FC),Color(0xFFE2DFF7)]) : null,
-            border: Border.all(color: selected ? c.primary.withValues(alpha: .32) : Colors.transparent),
-          ),
-          child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              AnimatedScale(scale: selected ? 1.08 : 1, duration: motionDuration(context, 180),
-                child: FlowGlyph(glyph, size: 25, color: ink, selected: selected)),
-              const SizedBox(height: 4),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1,
-                style: TextStyle(fontSize: 10.5, color: ink, fontWeight: selected ? FontWeight.w700 : FontWeight.w500))),
-              const SizedBox(height: 4),
-              AnimatedContainer(duration: motionDuration(context, 180), height: 2.5, width: selected ? 17 : 0,
-                decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(4))),
-            ]),
-          ),
-        ),
+    final active = selected == 0 ? 0 : selected == 2 ? 1 : selected == (billsIndex ?? 3) ? 2 : 3;
+    final items = [
+      (tr(context,'Beranda','Home'), FlowGlyphKind.home, () => onSelect(0)),
+      (tr(context,'Dompet','Wallets'), FlowGlyphKind.wallet, () => onSelect(2)),
+      (billsIndex == null ? tr(context,'Laporan','Reports') : tr(context,'Tagihan','Bills'),
+        billsIndex == null ? FlowGlyphKind.reports : FlowGlyphKind.bills, () => onSelect(billsIndex ?? 3)),
+      (tr(context,'Jelajah','Explore'), FlowGlyphKind.explore, onExplore),
+    ];
+    return SafeArea(top: false, child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
+      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+        child: Row(children: [
+          Expanded(child: FrostedSurface(radius: 32, tintOpacity: .48, blurSigma: 22,
+            padding: const EdgeInsets.all(5), child: SizedBox(height: 60,
+              child: LayoutBuilder(builder: (context, b) {
+                final slot = b.maxWidth / 4;
+                return Stack(children: [
+                  AnimatedPositioned(key: const ValueKey('dock-sliding-selection'),
+                    duration: motionDuration(context, 280), curve: Curves.easeOutCubic,
+                    left: active * slot + 2, width: slot - 4, top: 2, bottom: 2,
+                    child: DecoratedBox(decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(27),
+                      color: contrast ? c.accent : null,
+                      gradient: contrast ? null : LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: dark ? const [Color(0xB44E709E),Color(0x80463F7A)]
+                          : const [Color(0xFFE0ECFF),Color(0xFFE8E5F5)]),
+                      border: Border.all(color: c.primary.withValues(alpha: .32)),
+                    ))),
+                  Positioned.fill(child: Material(type: MaterialType.transparency, child: Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(child: _DockItem(label: items[i].$1, glyph: items[i].$2,
+                          selected: active == i, onTap: items[i].$3)),
+                    ],
+                  ))),
+                ]);
+              }),
+            ),
+          )),
+          const SizedBox(width: 7),
+          _RecordAction(onTap: onAdd),
+        ]),
       )),
     ));
   }
 }
-
+class _DockItem extends StatelessWidget {
+  const _DockItem({required this.label, required this.glyph, required this.selected, required this.onTap});
+  final String label;
+  final FlowGlyphKind glyph;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = ShadTheme.of(context).colorScheme;
+    final ink = selected ? c.primary : c.foreground.withValues(alpha: .78);
+    return Semantics(selected: selected, button: true, child: Tooltip(message: label,
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(26),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedScale(scale: selected ? 1.11 : 1.0, duration: motionDuration(context, 190),
+            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 24, color: ink, selected: selected)),
+          const SizedBox(height: 5),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown,
+            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, color: ink,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500)))),
+        ]),
+      ),
+    ));
+  }
+}
 class _RecordAction extends StatelessWidget {
   const _RecordAction({required this.onTap});
   final VoidCallback onTap;
@@ -102,25 +97,26 @@ class _RecordAction extends StatelessWidget {
     final c = ShadTheme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
-    final ink = contrast ? c.primaryForeground : dark ? const Color(0xFF13284B) : const Color(0xFFF6F8FF);
+    final ink = contrast ? c.primaryForeground : dark ? const Color(0xFF162C4A) : Colors.white;
     return Semantics(button: true, child: Tooltip(message: tr(context,'Catat transaksi','Record transaction'),
-      child: Container(height: 61, decoration: BoxDecoration(
-        color: c.primary, borderRadius: BorderRadius.circular(20),
-        gradient: contrast ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: dark ? const [Color(0xFFD5F1FF),Color(0xFF91B9F5),Color(0xFFB5A6EF)]
-            : const [Color(0xFF447CCE),Color(0xFF3B58B2),Color(0xFF6653A4)]),
-        border: Border.all(color: contrast ? c.border : const Color(0x88FFFFFF)),
-        boxShadow: contrast ? null : [BoxShadow(color: c.primary.withValues(alpha: .23), blurRadius: 10, offset: const Offset(0,3))],
-      ), child: Material(type: MaterialType.transparency,
-        child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20),
+      child: Material(color: Colors.transparent, shape: const CircleBorder(),
+        child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: Container(
+          width: 62, height: 62, decoration: BoxDecoration(shape: BoxShape.circle,
+            color: c.primary, gradient: contrast ? null : LinearGradient(
+              begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: dark ? const [Color(0xFFDAF0FF),Color(0xFF89B7F3)]
+                : const [Color(0xFF467DCF),Color(0xFF3E55AD)]),
+            border: Border.all(color: const Color(0x88FFFFFF)),
+            boxShadow: contrast ? null : [BoxShadow(color: c.primary.withValues(alpha: .22),
+              blurRadius: 12, offset: const Offset(0,4))]),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            FlowGlyph(FlowGlyphKind.add, size: 26, color: ink),
-            const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(tr(context,'Catat','Record'),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ink))),
+            FlowGlyph(FlowGlyphKind.add, size: 25, color: ink),
+            const SizedBox(height: 2),
+            Text(tr(context,'Catat','Record'), style: TextStyle(color: ink,
+              fontWeight: FontWeight.w700, fontSize: 10)),
           ]),
-        ),
-      )),
+        )),
+      ),
     ));
   }
 }

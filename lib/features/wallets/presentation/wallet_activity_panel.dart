@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../shared/flow_glyph.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/presentation/transaction_list.dart';
@@ -112,7 +113,7 @@ class WalletQuickAction extends StatelessWidget {
         enabled: onTap != null, onPressed: onTap,
         backgroundColor: primary ? colors.primary : colors.muted,
         foregroundColor: primary ? colors.primaryForeground : colors.foreground,
-        child: Icon(icon, size: 23)),
+        child: FlowGlyph.fromMaterial(icon, size: 23, color: primary ? colors.primaryForeground : colors.foreground)),
       const SizedBox(height: 7),
       Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),

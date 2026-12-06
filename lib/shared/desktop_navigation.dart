@@ -19,7 +19,7 @@ class DesktopNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
-    return SizedBox(width: compact ? 76 : 214, child: FrostedSurface(radius: 0, tintOpacity: .74,
+    return SizedBox(width: compact ? 76 : 214, child: FrostedSurface(radius: 0, tintOpacity: .62, blurSigma: 18,
       child: ListView(padding: const EdgeInsets.fromLTRB(14, 22, 14, 20), children: [
         if (compact) const Padding(padding: EdgeInsets.only(bottom:24),child:Center(child:MoneyFlowMark(size:34)))
         else const Padding(padding: EdgeInsets.only(left: 4, bottom: 28), child: BrandLockup()),
@@ -30,8 +30,8 @@ class DesktopNavigation extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(bottom: 4),
             child: Tooltip(message:labels[i],child: Semantics(selected: selected == i, button: true,
               child: Material(color: selected == i ? colors.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => onSelect(i),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(borderRadius: BorderRadius.circular(14), onTap: () => onSelect(i),
                   child: Padding(padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 12),
                     child: Row(children: [
                       AnimatedContainer(duration: motionDuration(context, 180), curve: Curves.easeOutCubic,

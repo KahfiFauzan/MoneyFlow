@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_identity.dart';
 import 'flow_glyph.dart';
+import 'fintech_surface.dart';
+import 'moneyflow_language.dart';
 
 class ExploreAction {
   const ExploreAction(this.label, this.icon, this.onTap);
@@ -11,33 +13,42 @@ class ExploreAction {
 }
 
 Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions) =>
-  showModalBottomSheet<void>(context: context, showDragHandle: true,
+  showModalBottomSheet<void>(context: context, backgroundColor: Colors.transparent, showDragHandle: false,
     isScrollControlled: true, useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 520),
     builder: (sheet) {
       final colors = ShadTheme.of(sheet).colorScheme;
-      return SafeArea(top: false, child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+      return FrostedSurface(radius: 26, tintOpacity: .76, blurSigma: 20, child: SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          const Text('Jelajah', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600, letterSpacing: -.7)),
+          Center(child: Container(width: 34,height: 4,decoration: BoxDecoration(color: colors.mutedForeground.withValues(alpha:.45),borderRadius:BorderRadius.circular(4)))),
+          const SizedBox(height: 15),
+          Text(tr(sheet,'Jelajah','Explore'), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w600, letterSpacing: -.7)),
           const SizedBox(height: 6),
-          Text('Fitur dan pengaturan MoneyFlow', style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
+          Text(tr(sheet,'Fitur dan pengaturan MoneyFlow','MoneyFlow features and settings'), style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
           const SizedBox(height: 16),
-          for (final action in actions) ...[
-            ShadButton.ghost(width: double.infinity, height: 51,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              expands: true,
-              onPressed: () { Navigator.pop(sheet); action.onTap(); },
-              leading: Container(width: 34, height: 34, decoration: BoxDecoration(
-                color: colors.muted, borderRadius: BorderRadius.circular(9)),
-                child: FlowGlyph.fromMaterial(action.icon, size: 21, color: colors.foreground)),
-              trailing: Icon(Icons.chevron_right_rounded, size: 19, color: colors.mutedForeground),
-              child: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14))),
-            Divider(height: 1, color: colors.border),
-          ],
+          LayoutBuilder(builder: (context,bounds) {
+            final columns = bounds.maxWidth >= 430 ? 3 : 2;
+            final width = (bounds.maxWidth - 8 * (columns - 1)) / columns;
+            return Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final action in actions) SizedBox(width: width, child: GlassPanel(
+                radius: 14, padding: EdgeInsets.zero, child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () { Navigator.pop(sheet); action.onTap(); },
+                  child: Padding(padding: const EdgeInsets.all(12), child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      FlowGlyph.fromMaterial(action.icon, size: 25, color: colors.primary),
+                      const SizedBox(height: 10),
+                      Text(action.label, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    ],
+                  )),
+                ),
+              )),
+            ]);
+          }),
           const SizedBox(height: 18),
           const CreatorCredit(),
         ]),
-      ));
+      )));
     });

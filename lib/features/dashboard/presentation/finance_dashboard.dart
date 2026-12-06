@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/flow_glyph.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../finance/domain/finance_entry.dart';
@@ -225,9 +226,7 @@ class _DashboardSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   @override Widget build(BuildContext context){
-    final c=ShadTheme.of(context).colorScheme;
-    return Material(color:c.card,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
-      side:BorderSide(color:c.border)),child:Padding(padding:padding,child:child));
+    return GlassPanel(padding:padding,child:child);
   }
 }
 class _PanelTitle extends StatelessWidget {
@@ -253,7 +252,7 @@ class _Shortcut extends StatelessWidget {
         padding:const EdgeInsets.symmetric(vertical:3),child:Column(children:[
           Container(width:39,height:39,decoration:BoxDecoration(
             color:primary?c.primary:c.accent,borderRadius:BorderRadius.circular(10)),
-            child:Icon(icon,size:20,color:primary?c.primaryForeground:c.primary)),
+            child:FlowGlyph.fromMaterial(icon,size:22,color:primary?c.primaryForeground:c.primary)),
           const SizedBox(height:6),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600)),
         ]))))));
   }

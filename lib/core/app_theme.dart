@@ -31,8 +31,8 @@ abstract final class AppTheme {
   static final dark = ShadThemeData(
     brightness: Brightness.dark,
     colorScheme: const ShadBlueColorScheme.dark(
-      background: Color(0xFF0F172A), foreground: Color(0xFFF0F5FC),
-      card: Color(0xFF162238), popover: Color(0xFF162238),
+      background: Color(0xFF101B30), foreground: Color(0xFFF0F5FC),
+      card: Color(0xFF192741), popover: Color(0xFF192741),
       primary: Color(0xFF9AC8FF), primaryForeground: Color(0xFF14264A),
       secondary: Color(0xFF202E45), secondaryForeground: Color(0xFFF0F5FC),
       muted: Color(0xFF202E45), mutedForeground: Color(0xFFA9B9D0),

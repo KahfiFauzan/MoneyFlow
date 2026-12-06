@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
@@ -257,9 +258,6 @@ class _WalletSurface extends StatelessWidget {
   const _WalletSurface({required this.child});
   final Widget child;
   @override Widget build(BuildContext context){
-    final colors=ShadTheme.of(context).colorScheme;
-    return DecoratedBox(decoration:BoxDecoration(color:colors.card,
-      border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(16)),
-      child:Padding(padding:const EdgeInsets.all(14),child:child));
+    return GlassPanel(padding:const EdgeInsets.all(14),child:child);
   }
 }
