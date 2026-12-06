@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -17,16 +17,18 @@ class TransactionList extends StatelessWidget {
     if (entries.isEmpty) return const EmptyState('Tidak ada transaksi pada pilihan ini.');
     Widget row(FinanceEntry entry) => _TransactionRow(entry: entry, onTap: () =>
       openTransactionDetail(context, entry, onEdit: onEdit, onDelete: onDelete));
-    if (!groupByDate) return Column(children: [
-      for (final entry in entries) ...[row(entry), const Divider(height: 1)],
-    ]);
+    if (!groupByDate) {
+      return Column(children: [
+        for (final entry in entries) ...[row(entry), const Divider(height: 1)],
+      ]);
+    }
     final groups = groupEntriesByDay(entries);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final group in groups.entries) ...[
         Padding(padding: const EdgeInsets.fromLTRB(0, 20, 0, 6),
           child: Row(children: [
             Expanded(child: Text(dateLabel(group.key), style: Theme.of(context).textTheme.labelLarge)),
-            Text(group.value.length.toString() + ' transaksi',
+            Text('${group.value.length} transaksi',
               style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ])),
         for (final entry in group.value) ...[row(entry), const Divider(height: 1)],
@@ -67,7 +69,7 @@ class _TransactionRow extends StatelessWidget {
           Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           const SizedBox(height: 4),
-          Text(entry.wallet + ' · ' + entry.category, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Text('${entry.wallet} · ${entry.category}', maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: scheme.mutedForeground)),
         ])),
         const SizedBox(width: 8),
@@ -76,7 +78,7 @@ class _TransactionRow extends StatelessWidget {
             child: Text((entry.isIncome ? '+' : '') + idr(entry.amount),
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor))),
           const SizedBox(height: 4),
-          Text(entry.date.day.toString() + ' ' + monthLabel(entry.date),
+          Text('${entry.date.day} ${monthLabel(entry.date)}',
             style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
         ])),
       ])),

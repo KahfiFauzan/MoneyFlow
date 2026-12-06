@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeActions extends StatelessWidget {
   const HomeActions({super.key, required this.onAdd, required this.onWallets, required this.onSubscriptions, this.onTransfer});

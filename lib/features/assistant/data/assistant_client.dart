@@ -21,7 +21,7 @@ class AssistantClient {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) throw StateError('Sesi sudah berakhir.');
     final response = await http.post(Uri.parse(endpoint),
-      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
       body: jsonEncode({'question': question, 'summary': summary, 'history': history}),
     ).timeout(const Duration(seconds: 45));
     if (response.statusCode != 200) throw StateError('Layanan AI tidak tersedia.');

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -46,7 +46,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             foregroundColor:n==monthsCount?colors.primary:colors.mutedForeground,
             backgroundColor:n==monthsCount?colors.accent:Colors.transparent),
           onPressed:()=>setState((){monthsCount=n;selectedOffset=math.min(selectedOffset,n-1);}),
-          child:Text(n.toString()+'B')),
+          child:Text('${n}B')),
       ]),
       Row(children:[
         Icon(Icons.circle,size:9,color:incoming),const SizedBox(width:6),const Text('Pemasukan',style:TextStyle(fontSize:12)),
@@ -76,7 +76,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       const SizedBox(height:24),const Divider(height:1),const SizedBox(height:16),
       Row(children:[
         IconButton(tooltip:'Bulan sebelumnya',onPressed:selectedOffset>=monthsCount-1?null:()=>setState(()=>selectedOffset++),icon:const Icon(Icons.chevron_left)),
-        Expanded(child:Text(monthLabel(selected)+' '+selected.year.toString(),textAlign:TextAlign.center,
+        Expanded(child:Text('${monthLabel(selected)} ${selected.year}',textAlign:TextAlign.center,
           style:const TextStyle(fontWeight:FontWeight.w600))),
         IconButton(tooltip:'Bulan berikutnya',onPressed:selectedOffset==0?null:()=>setState(()=>selectedOffset--),icon:const Icon(Icons.chevron_right)),
       ]),

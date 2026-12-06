@@ -1,7 +1,7 @@
 # MoneyFlow — design system
 
 ## Direction
-A personal finance ledger, not a bank or an enterprise dashboard. Use a compact editorial layout, restrained financial colors, clear typography, and purposeful interaction. The Flutter app uses shadcn_ui 0.59.0 for components and Material for adaptive controls. Do not add React or Tailwind dependencies to the Flutter app.
+A personal finance ledger, not a bank or an enterprise dashboard. Use a compact editorial layout, restrained financial colors, clear typography, and purposeful interaction. The Flutter app uses shadcn_ui 0.61.2 with material_ui 1.12.0 and cupertino_ui 1.1.7 for adaptive controls. Do not add React or Tailwind dependencies to the Flutter app.
 
 ## References and what to take from them
 - [Radix UI](https://www.radix-ui.com/primitives), [Base UI](https://base-ui.com/), [React Aria](https://react-spectrum.adobe.com/react-aria/): accessible component behavior, keyboard focus, labels, states, composition; principles only.
@@ -73,3 +73,5 @@ Reference: [SAVVR recurring payments](https://savvr.app/help/catat/transaksi-rut
 - Use a navy identity header and one rounded sign-in surface, with password visibility, autofill and explicit error states.
 - Share the balance overview and circular quick actions with the preview. No decorative drag handle on a non-draggable section.
 - Keep Android application ID and Firebase project unchanged for in-place upgrade compatibility.
+
+The current branch uses standalone design widget packages. Do not reintroduce deprecated Flutter Material/Cupertino imports. Run strict `flutter analyze` and `flutter test` before building the APK.

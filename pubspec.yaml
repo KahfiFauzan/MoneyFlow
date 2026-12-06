@@ -4,12 +4,15 @@ publish_to: none
 version: 0.3.0+3
 
 environment:
-  sdk: '>=3.11.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  shadcn_ui: 0.59.0 # Keep SDK Material compatibility; 0.60+ requires material_ui migration.
+  material_ui: 1.12.0
+  cupertino_ui: 1.1.7
+  shadcn_ui: 0.61.2
   http: ^1.4.0
   shared_preferences: ^2.5.3
   firebase_core: ^5.2.0

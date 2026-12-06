@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
@@ -67,15 +67,13 @@ class _AssistantPageState extends State<AssistantPage> {
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : 'AI generatif';
         if (source == 'AI generatif') {
-          facts = 'Per ' + dateLabel(summary.now) +
-            ' · Masuk ' + idr(summary.monthIncome) +
-            ' · Keluar ' + idr(summary.monthExpense) +
-            ' · Arus kas ' + idr(summary.net) +
-            (budget == null ? '' : ' · Sisa anggaran ' + idr(budget - summary.monthExpense));
+          final budgetNote = budget == null ? '' : ' · Sisa anggaran ${idr(budget - summary.monthExpense)}';
+          facts = 'Per ${dateLabel(summary.now)} · Masuk ${idr(summary.monthIncome)} '
+            '· Keluar ${idr(summary.monthExpense)} · Arus kas ${idr(summary.net)}$budgetNote';
         }
       } catch (_) {
-        answer = 'Layanan AI tidak dapat merespons. Hasil analisis lokal:\n\n' +
-            assistant.answer(question, summary, budget: budget);
+        answer = 'Layanan AI tidak dapat merespons. Hasil analisis lokal:\n\n'
+            '${assistant.answer(question, summary, budget: budget)}';
         source = 'Analisis lokal';
       }
     } else {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
@@ -20,7 +20,7 @@ Future<void> openWalletDetail(BuildContext context,Wallet wallet,FinanceSummary 
         if(onStyle!=null) Align(alignment:Alignment.centerLeft,child:ShadButton.ghost(
           onPressed:()=>Navigator.pop(routeContext, 'style'),child:const Text('Ubah desain kartu'))),
       ] else ...[
-        Text('Saldo tercatat · '+wallet.type,style:Theme.of(context).textTheme.bodySmall),
+        Text('Saldo tercatat · ${wallet.type}',style:Theme.of(context).textTheme.bodySmall),
         const SizedBox(height:8),
         Text(idr(summary.walletBalance(wallet.name)),style:const TextStyle(fontSize:30,fontWeight:FontWeight.w600)),
       ],

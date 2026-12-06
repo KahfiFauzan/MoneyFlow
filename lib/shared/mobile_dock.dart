@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,

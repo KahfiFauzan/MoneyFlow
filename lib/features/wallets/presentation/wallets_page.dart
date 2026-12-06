@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -57,7 +57,7 @@ class _WalletEditorState extends State<_WalletEditor> {
         DropdownButtonFormField<String>(initialValue: preset, isExpanded: true,
           decoration: const InputDecoration(labelText: 'Model kartu'),
           items: CardCatalog.presets.map((p) => DropdownMenuItem(value: p.id,
-            child: Text(p.issuer + ' · ' + p.label, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
+            child: Text('${p.issuer} · ${p.label}', maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
           onChanged: busy ? null : (v) => setState(() { preset = v ?? preset; style = CardCatalog.byId(preset)!.finish; })),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(key: ValueKey(style), initialValue: style,

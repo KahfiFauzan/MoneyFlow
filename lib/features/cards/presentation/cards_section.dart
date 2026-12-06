@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
@@ -45,7 +45,7 @@ class _CardsSectionState extends State<CardsSection> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(card.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               Text(card.issuer + (card.fingerprint == null ? '' : ' · Tag tertaut')),
-              Text(card.observedAt == null ? 'Belum ada catatan saldo' : 'Dicatat ' + dateLabel(card.observedAt!)),
+              Text(card.observedAt == null ? 'Belum ada catatan saldo' : 'Dicatat ${dateLabel(card.observedAt!)}'),
               const SizedBox(height: 8),
               Text(card.balance == null ? 'Saldo belum diketahui' : idr(card.balance!), style: Theme.of(context).textTheme.titleMedium),
             ])),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../data/finance_repository.dart';
@@ -58,7 +58,7 @@ class _TransactionEditorState extends State<_TransactionEditor> {
       }
       if (mounted) { setState(() => busy = false); Navigator.pop(context); }
     } catch (e) {
-      if (mounted) setState(() { error = 'Gagal menyimpan: ' + e.toString(); busy = false; });
+      if (mounted) setState(() { error = 'Gagal menyimpan: $e'; busy = false; });
     }
   }
   Widget dropdown(String label, List<String> choices, String? value, ValueChanged<String?> change) =>

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../shared/layout.dart';
 import '../data/subscription_repository.dart';
 import '../domain/subscription.dart';

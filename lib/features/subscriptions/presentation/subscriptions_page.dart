@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../domain/subscription.dart';
@@ -29,8 +29,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       await action();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Perubahan gagal disimpan. Periksa koneksi atau muat ulang jadwal.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Perubahan gagal disimpan. Periksa koneksi atau muat ulang jadwal.')));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

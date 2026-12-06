@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
@@ -67,7 +67,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ]),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: Text(rows.length.toString()+' hasil',style:TextStyle(color:scheme.mutedForeground,fontSize:12))),
+        Expanded(child: Text('${rows.length} hasil',style:TextStyle(color:scheme.mutedForeground,fontSize:12))),
         if(search.text.isNotEmpty||kind!=EntryKind.all||period!=EntryPeriod.all||selectedWallet!=null)
           TextButton(onPressed:()=>setState((){search.clear();kind=EntryKind.all;period=EntryPeriod.all;wallet=null;}),
             child:const Text('Reset filter')),

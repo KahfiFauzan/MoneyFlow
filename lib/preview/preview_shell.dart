@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../shared/layout.dart';
@@ -121,7 +121,9 @@ class _PreviewShellState extends State<PreviewShell> {
 
   Future<void> pay(Subscription row) async {
     final i=subscriptions.indexWhere((s)=>s.id==row.id);
-    if(i<0||!subscriptions[i].active||subscriptions[i].due!=row.due)throw StateError('Jadwal berubah.');
+    if (i < 0 || !subscriptions[i].active || subscriptions[i].due != row.due) {
+      throw StateError('Jadwal berubah.');
+    }
     setState(() {
       entries.add(FinanceEntry(id:'demo-${++sequence}',title:row.name,amount:-row.amount.toDouble(),
         category:'Tagihan',wallet:row.wallet,date:DateTime.now()));

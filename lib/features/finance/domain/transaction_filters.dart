@@ -22,7 +22,9 @@ class TransactionFilters {
     final result = entries.where((e) {
       if (wallet != null && e.wallet != wallet) return false;
       if (search.isNotEmpty && ![e.title, e.category, e.wallet].any(
-        (v) => v.toLowerCase().contains(search))) return false;
+        (v) => v.toLowerCase().contains(search))) {
+        return false;
+      }
       final matchesKind = switch (kind) {
         EntryKind.all => true,
         EntryKind.income => e.isIncome,

@@ -22,6 +22,6 @@ int? parseRupiah(String value) {
 }
 
 String dateLabel(DateTime value) =>
-    value.day.toString() + ' ' + monthLabel(value) + ' ' + value.year.toString();
+    '${value.day} ${monthLabel(value)} ${value.year}';
 String monthKey(DateTime value) =>
-    value.year.toString() + '-' + value.month.toString().padLeft(2, '0');
+    '${value.year}-${value.month.toString().padLeft(2, '0')}';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/formatters.dart';
 import '../features/subscriptions/domain/subscription.dart';
 import '../features/subscriptions/presentation/subscriptions_page.dart';
