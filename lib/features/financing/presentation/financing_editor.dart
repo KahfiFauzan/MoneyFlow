@@ -204,9 +204,9 @@ class _FinancingEditorState extends State<_FinancingEditor> {
           ])),
           const SizedBox(height:6),Text(tr(context,'Pokok · bunga · biaya layanan','Principal · interest · service fees'),style:TextStyle(color:colors.mutedForeground,fontSize:11)),
         ],
-        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(tr(context,'Rincian jadwal angsuran','Payment schedule')),children:[
+        Material(type: MaterialType.transparency, child: ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(tr(context,'Rincian jadwal angsuran','Payment schedule')),children:[
           for(final row in plan.schedule) _ResultLine('${row.number}. ${dateLabel(row.due)}',idr(row.amount)),
-        ]),
+        ])),
       ],
       const SizedBox(height: 12),
       Text('Estimasi, bukan penawaran provider. Cocokkan dengan kontrak. Denda keterlambatan dan biaya tambahan di luar input tidak dihitung.',

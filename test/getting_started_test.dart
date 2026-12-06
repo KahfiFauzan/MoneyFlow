@@ -27,6 +27,7 @@ void main(){
     expect(find.text('Kalkulator bunga & cicilan'),findsOneWidget);
     await tester.tap(find.text('Tutup simulasi'));await tester.pumpAndSettle();
     expect(writes,0);
+    expect(tester.takeException(),isNull);
   });
   test('about uses full developer name',()=>expect(creatorCredit,'Created by Kahfi Fauzan Habibi'));
 }

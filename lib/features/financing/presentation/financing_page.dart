@@ -191,7 +191,7 @@ class _PlanTile extends StatelessWidget {
         Flexible(child:Text('Sisa ${idr(plan.remainingPayment)}',textAlign:TextAlign.end,
           style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600))),
       ]),
-      ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,
+      Material(type: MaterialType.transparency, child: ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,
         title:const Text('Detail & jadwal',style:TextStyle(fontSize:13,fontWeight:FontWeight.w500)),
         children:[
           _Detail('Pokok tersisa',plan.remainingPrincipal == null ? 'Tidak diketahui' : idr(plan.remainingPrincipal!)),
@@ -201,7 +201,7 @@ class _PlanTile extends StatelessWidget {
           const Divider(),
           for(final installment in plan.schedule)
             _Detail('${installment.number}. ${dateLabel(installment.due)}${installment.number <= plan.paid ? ' · Lunas' : ''}',installment.principal == null ? idr(installment.amount) : '${idr(installment.amount)}\nPokok ${idr(installment.principal!)} · Bunga ${idr(installment.interest!)} · Biaya ${idr(installment.serviceFee)}'),
-        ]),
+        ])),
       if(next != null) ShadButton.outline(expands:true,height:42,enabled:!busy,onPressed:onPaid,
         child:FittedBox(fit:BoxFit.scaleDown,child:Text(tr(context,'Tandai sudah dibayar','Mark as paid')))),
     ]));
