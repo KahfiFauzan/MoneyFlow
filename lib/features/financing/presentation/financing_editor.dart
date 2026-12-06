@@ -90,7 +90,7 @@ class _FinancingEditorState extends State<_FinancingEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
         const SizedBox(height: 6),
-        ShadInput(controller: controller, enabled: !saving,
+        ShadInput(key: ValueKey('finance-$label'), controller: controller, enabled: !saving,
           keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           placeholder: Text(hint ?? label), onChanged: (_) => setState(() => error = null)),
       ]));
@@ -182,6 +182,10 @@ class _FinancingEditorState extends State<_FinancingEditor> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8),
                 child: Text(error!, style: TextStyle(color: colors.destructive))),
+              if (plan != null && MediaQuery.sizeOf(context).width < 700 && MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                _ResultLine('Estimasi angsuran pertama', idr(plan.schedule.first.amount)),
+                const SizedBox(height: 8),
+              ],
               ShadButton(expands: true, height: 48, enabled: !saving, onPressed: save,
                 child: Text(saving ? 'Menyimpan...' : 'Simpan tagihan')),
             ])))),

@@ -11,6 +11,7 @@ import '../shared/desktop_navigation.dart';
 import '../features/analytics/presentation/analytics_page.dart';
 import '../features/calendar/presentation/finance_calendar.dart';
 import '../features/dashboard/presentation/balance_overview.dart';
+import '../features/dashboard/presentation/adaptive_overview.dart';
 import '../features/dashboard/presentation/balance_trend.dart';
 import '../features/dashboard/presentation/budget_progress.dart';
 import '../features/dashboard/presentation/home_actions.dart';
@@ -231,14 +232,12 @@ class _PreviewShellState extends State<PreviewShell> {
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
     final titles=['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan'];
     final views=[
-      PageBody(children:[
-        const AccountGreeting(displayName: demoAccountName),
-        const SizedBox(height: 18),
+      AdaptiveOverview(header: const AccountGreeting(displayName: demoAccountName), primary:[
         BalanceOverview(summary:summary,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden)),
         const SizedBox(height:16),
         HomeActions(onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),onSubscriptions:()=>select(4)),
         const SizedBox(height:12), FinancingShortcut(plans:hidden?null:financing,onTap:()=>select(7)),
-        const SizedBox(height:20),
+        ],secondary:[
         if(!hidden)...[
           BudgetProgress(spent:summary.monthExpense,budget:demoBudget,
             onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
@@ -249,8 +248,7 @@ class _PreviewShellState extends State<PreviewShell> {
           const SizedBox(height:20),SectionTitle('Transaksi terbaru'),
           TransactionList(entries:summary.sorted.take(5).toList(),onEdit:(entry)=>record(entry:entry)),
         ],
-        const SizedBox(height: 28), const CreatorCredit(),
-      ]),
+      ],footer:const CreatorCredit()),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
       WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),

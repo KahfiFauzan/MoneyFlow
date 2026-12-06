@@ -83,7 +83,7 @@ class _FinancingPageState extends State<FinancingPage> {
       const SizedBox(height: 12),
       ShadButton(expands: true,height: 46,enabled: !busy,onPressed: () =>
         openFinancingEditor(context,onSave: widget.onSave),
-        leading: const Icon(Icons.add_rounded,size: 19),child: const Text('Tambah tagihan')),
+        child: const Text('+ Tambah tagihan')),
       if (widget.onRecurring != null) ...[
         const SizedBox(height: 8),
         ShadButton.outline(expands:true,height:42,onPressed:widget.onRecurring,
@@ -92,7 +92,7 @@ class _FinancingPageState extends State<FinancingPage> {
       if (widget.onAssistant != null) ...[
         const SizedBox(height: 8),
         ShadButton.outline(expands:true,height:42,onPressed:widget.onAssistant,
-          child: const Text('Bahas cicilan di Asisten')),
+          child: const Text('Buka Asisten')),
       ],
       const SizedBox(height: 12),
       Text(widget.preview ? 'Data contoh. Semua perubahan hanya berlaku dalam sesi demo.' :

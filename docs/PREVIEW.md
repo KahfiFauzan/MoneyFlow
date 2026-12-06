@@ -63,3 +63,6 @@ Open `http://localhost:8082/?gallery=maybank` to see the yellow-black design in 
 
 ### Desktop preview
 Start the usual isolated demo on port 8082. Open `http://localhost:8082/?layout=desktop` at 1440x900 or wider; use `&page=assistant` or `&page=home` and `&theme=dark` to review other layouts. The default preview remains a mobile-sized viewport. Desktop uses the same wallet and assistant responsive components as production, without Firebase data. CI captures the desktop variants in both themes. The card face preserves the profile's exact letter case.
+
+### Tagihan & cicilan
+Visit `?page=bills`, `?layout=tablet&page=bills` or `?layout=desktop&page=bills`. The isolated preview has sample SPayLater, GoPayLater and gold installment records, with illustrative inputs. Add a plan, adjust terms, review its schedule, and mark a payment as recorded. Changes are in memory only. In the app, Firebase storage requires verified owner-scoped rules; see [FINANCING.md](FINANCING.md). Chrome captures bills at mobile/desktop and tablet sizes along with existing screens.

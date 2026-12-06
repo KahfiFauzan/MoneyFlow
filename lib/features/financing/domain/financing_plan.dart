@@ -12,7 +12,7 @@ enum InterestPeriod {
 }
 
 const financingProviders = [
-  'SPayLater', 'GoPayLater', 'Kredivo', 'Akulaku', 'PayLater lainnya',
+  'SPayLater', 'GoPayLater', 'OVO PayLater', 'Kredivo', 'Akulaku', 'PayLater lainnya',
   'Cicil Emas Pegadaian', 'Cicilan lainnya',
 ];
 
@@ -59,7 +59,7 @@ class FinancingPlan {
   List<Installment> get schedule {
     validate();
     final p = principal;
-    final r = monthlyRate;
+    final r = monthlyRate < 1e-10 ? 0.0 : monthlyRate;
     final standard = r == 0 ? p / months :
       p * r / (1 - math.pow(1 + r, -months));
     var balance = p.toDouble();

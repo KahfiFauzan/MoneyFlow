@@ -7,6 +7,7 @@ import '../../finance/domain/finance_summary.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/presentation/transaction_list.dart';
 import 'balance_overview.dart';
+import 'adaptive_overview.dart';
 import 'balance_trend.dart';
 import 'budget_progress.dart';
 import 'home_actions.dart';
@@ -36,16 +37,14 @@ class _DashboardPageState extends State<DashboardPage> {
     final repository = widget.repository;
     final onAdd = widget.onAdd, onTransfer = widget.onTransfer, onWallets = widget.onWallets;
     final onAnalytics = widget.onAnalytics, onTransactions = widget.onTransactions;
-    return PageBody(children: [
-    AccountGreeting(displayName: widget.accountName),
-    const SizedBox(height: 20),
+    return AdaptiveOverview(header: AccountGreeting(displayName: widget.accountName), primary: [
     BalanceOverview(summary: summary, hidden: hidden, onToggle: () => setState(() => hidden = !hidden)),
     const SizedBox(height: 18),
     HomeActions(onAdd: onAdd, onTransfer: onTransfer, onWallets: onWallets, onSubscriptions: widget.onSubscriptions),
     if (widget.onBills != null) ...[
       const SizedBox(height: 12), FinancingShortcut(plans: hidden ? null : widget.financing, onTap: widget.onBills!),
     ],
-    const SizedBox(height: 26),
+    ], secondary: [
     if (hidden) const EmptyState('Nominal ringkasan disembunyikan. Ketuk ikon mata untuk menampilkan kembali.')
     else ...[
     _Budget(summary: summary, repository: repository),
@@ -67,9 +66,7 @@ class _DashboardPageState extends State<DashboardPage> {
     const SizedBox(height: 4),
     TransactionList(entries: summary.sorted.take(5).toList()),
     ],
-    const SizedBox(height: 28),
-    const CreatorCredit(),
-  ]);
+  ], footer: const CreatorCredit());
   }
 }
 
