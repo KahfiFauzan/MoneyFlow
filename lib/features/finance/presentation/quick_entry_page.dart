@@ -135,7 +135,9 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
           child: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
         selectedOptionBuilder: (context, option) => Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
         onChanged: (option) {
-          if (!busy && option != null) change(option);
+          if (!busy && option != null) {
+            change(option);
+          }
         },
       )),
     ]);
