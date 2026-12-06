@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../data/auth_repository.dart';
+import '../domain/auth_actions.dart';
 import '../domain/auth_messages.dart';
+import 'auth_fields.dart';
+
+enum _AuthMode { signIn, register, reset }
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.auth});
-  final AuthRepository auth;
+  final AuthActions auth;
+
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
@@ -15,10 +19,11 @@ class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   final name = TextEditingController();
-  bool registering = false;
+  _AuthMode mode = _AuthMode.signIn;
   bool busy = false;
   bool obscure = true;
   String? error;
+  String? success;
 
   @override
   void dispose() {
@@ -28,122 +33,150 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  Future<void> runAuth(Future<void> Function() action) async {
+  void changeMode(_AuthMode next) {
     if (busy) return;
-    setState(() { busy = true; error = null; });
+    FocusScope.of(context).unfocus();
+    setState(() {
+      mode = next;
+      error = null;
+      success = null;
+      obscure = true;
+      password.clear();
+    });
+  }
+
+  Future<void> runAuth(Future<void> Function() action, {bool reset = false}) async {
+    if (busy) return;
+    setState(() { busy = true; error = null; success = null; });
     try {
       await action();
     } on FirebaseAuthException catch (e) {
-      if (mounted && e.code != 'google-canceled' && e.code != 'popup-closed-by-user') {
-        setState(() => error = authMessage(e.code));
+      if (mounted) {
+        setState(() => error = e.code == 'google-canceled'
+          ? 'Pemilihan akun dibatalkan. Jika ini terjadi setelah memilih akun, periksa SHA-1 dan OAuth Android.'
+          : authMessage(e.code));
       }
+      return;
     } catch (_) {
       if (mounted) setState(() => error = authMessage('unknown'));
+      return;
     } finally {
       if (mounted) setState(() => busy = false);
     }
+    // Success is rendered as ordinary UI state. No toast or navigation call
+    // is inside the try/catch that handles the authentication request.
+    if (mounted && reset) {
+      setState(() => success = 'Permintaan reset berhasil. Jika email terdaftar, tautan reset dikirim ke kotak masuk. Periksa juga folder spam.');
+    }
   }
 
-  Future<void> submit({bool reset = false}) async {
+  Future<void> submit() async {
     if (busy) return;
-    if (!email.text.trim().contains('@')) {
-      setState(() => error = 'Masukkan email yang valid.');
+    final address = email.text.trim();
+    if (!address.contains('@') || address.startsWith('@') || address.endsWith('@')) {
+      setState(() { error = 'Masukkan email yang valid.'; success = null; });
       return;
     }
+    final reset = mode == _AuthMode.reset;
+    final registering = mode == _AuthMode.register;
     if (!reset && (password.text.length < 6 ||
         (registering && name.text.trim().length < 2))) {
-      setState(() => error = 'Periksa nama dan kata sandi (minimal 6 karakter).');
+      setState(() { error = 'Periksa nama dan kata sandi (minimal 6 karakter).'; success = null; });
       return;
     }
-    await runAuth(() async {
-      if (reset) {
-        await widget.auth.reset(email.text.trim());
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Jika email terdaftar, periksa kotak masuk untuk tautan reset.')));
-        }
-      } else if (registering) {
-        await widget.auth.register(name.text.trim(), email.text.trim(), password.text);
-      } else {
-        await widget.auth.signIn(email.text.trim(), password.text);
-      }
-    });
+    if (reset) {
+      await runAuth(() => widget.auth.reset(address), reset: true);
+    } else if (registering) {
+      await runAuth(() => widget.auth.register(name.text.trim(), address, password.text));
+    } else {
+      await runAuth(() => widget.auth.signIn(address, password.text));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = ShadTheme.of(context).colorScheme;
+    final reset = mode == _AuthMode.reset;
+    final registering = mode == _AuthMode.register;
+    final title = reset ? 'Atur ulang kata sandi' : registering ? 'Buat akun' : 'Masuk';
     return Scaffold(
-      backgroundColor: const Color(0xFF17243A),
-      body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720;
-        final panel = Material(color: scheme.surface,
-          borderRadius: BorderRadius.circular(wide ? 28 : 30),
-          child: Padding(padding: const EdgeInsets.fromLTRB(26, 28, 26, 28),
-            child: AutofillGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(registering ? 'Buat akun' : 'Masuk', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.8)),
-              const SizedBox(height: 6),
-              Text(registering ? 'Simpan catatan keuangan dalam satu akun.' : 'Buka catatan keuangan kamu.',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
-              const SizedBox(height: 24),
-              if (widget.auth.supportsGoogle) ...[
-                OutlinedButton(onPressed: busy ? null : () => runAuth(widget.auth.signInWithGoogle),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  child: const Text('Lanjutkan dengan Google')),
-                const SizedBox(height: 18),
+      backgroundColor: colors.background,
+      body: SafeArea(child: LayoutBuilder(builder: (context, bounds) {
+        return SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(26, 24, 26, 32),
+          child: Center(child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 380, minHeight: (bounds.maxHeight - 56).clamp(0.0, double.infinity).toDouble()),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Text('moneyflow', semanticsLabel: 'MoneyFlow', style: TextStyle(
+                  color: colors.foreground, fontWeight: FontWeight.w700, fontSize: 23, letterSpacing: -1.3)),
+                const SizedBox(width: 3),
+                Container(width: 6, height: 6, decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle)),
+                const Spacer(),
+                if (mode != _AuthMode.signIn)
+                  ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(_AuthMode.signIn),
+                    child: const Text('Kembali')),
+              ]),
+              const SizedBox(height: 48),
+              Text(title, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600,
+                letterSpacing: -1.2, height: 1.12, color: colors.foreground)),
+              const SizedBox(height: 9),
+              Text(reset ? 'Masukkan email akun MoneyFlow.' : registering
+                ? 'Mulai dengan email atau akun Google.' : 'Masuk untuk melihat dompet dan catatanmu.',
+                style: TextStyle(color: colors.mutedForeground, fontSize: 14, height: 1.5)),
+              const SizedBox(height: 28),
+              if (!reset && widget.auth.supportsGoogle) ...[
+                ShadButton.outline(width: double.infinity, height: 48, enabled: !busy,
+                  onPressed: () => runAuth(widget.auth.signInWithGoogle),
+                  leading: const GoogleMark(), child: const Text('Lanjutkan dengan Google')),
+                const SizedBox(height: 23),
                 Row(children: [
                   const Expanded(child: Divider()),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('atau email', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))),
+                    child: Text('atau email', style: TextStyle(color: colors.mutedForeground, fontSize: 12))),
                   const Expanded(child: Divider()),
                 ]),
-                const SizedBox(height: 18),
+                const SizedBox(height: 23),
               ],
-              if (registering) ...[
-                TextField(controller: name, enabled: !busy, textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name], decoration: const InputDecoration(labelText: 'Nama')),
-                const SizedBox(height: 14),
-              ],
-              TextField(controller: email, enabled: !busy, keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(labelText: 'Email')),
-              const SizedBox(height: 14),
-              TextField(controller: password, enabled: !busy, obscureText: obscure,
-                autofillHints: [registering ? AutofillHints.newPassword : AutofillHints.password],
-                onSubmitted: (_) => submit(), decoration: InputDecoration(labelText: 'Kata sandi',
-                  suffixIcon: IconButton(tooltip: obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
-                    onPressed: () => setState(() => obscure = !obscure),
-                    icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20)))),
-              if (!registering) Align(alignment: Alignment.centerRight,
-                child: TextButton(onPressed: busy ? null : () => submit(reset: true), child: const Text('Lupa kata sandi?'))),
-              if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
-                child: Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: scheme.error, height: 1.4)))),
-              const SizedBox(height: 18),
-              FilledButton(onPressed: busy ? null : () => submit(),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                child: Text(busy ? 'Memproses...' : registering ? 'Daftar' : 'Masuk')),
-              const SizedBox(height: 8),
-              ShadButton.ghost(onPressed: busy ? null : () => setState(() {
-                registering = !registering; error = null; obscure = true;
-              }), child: Text(registering ? 'Sudah punya akun? Masuk' : 'Buat akun baru')),
-            ])),
-          ));
-        return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
-          child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Padding(padding: EdgeInsets.fromLTRB(10, 10, 10, 28), child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('moneyflow.', semanticsLabel: 'MoneyFlow', style: TextStyle(
-                    color: Color(0xFFF5F7FC), fontSize: 39, fontWeight: FontWeight.w700, letterSpacing: -2.2)),
-                  SizedBox(height: 6),
-                  Text('Dompet, transaksi, dan langganan.', style: TextStyle(color: Color(0xFFBAC9DE), fontSize: 14)),
-                ])),
-              panel,
+              AutofillGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (registering) ...[
+                  AuthField(label: 'Nama', controller: name, placeholder: 'Nama lengkap',
+                    enabled: !busy, autofillHints: const [AutofillHints.name]),
+                  const SizedBox(height: 16),
+                ],
+                AuthField(label: 'Email', controller: email, placeholder: 'nama@email.com',
+                  enabled: !busy, keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email], onSubmitted: reset ? (_) => submit() : null),
+                if (!reset) ...[
+                  const SizedBox(height: 16),
+                  AuthField(label: 'Kata sandi', controller: password, placeholder: 'Minimal 6 karakter',
+                    enabled: !busy, obscure: obscure, onSubmitted: (_) => submit(),
+                    autofillHints: [registering ? AutofillHints.newPassword : AutofillHints.password],
+                    trailing: ShadButton.ghost(width: 34, height: 34, padding: EdgeInsets.zero,
+                      enabled: !busy, onPressed: () => setState(() => obscure = !obscure),
+                      child: Tooltip(message: obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+                        child: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18)))),
+                ],
+              ])),
+              if (!reset && !registering) Align(alignment: Alignment.centerRight,
+                child: ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(_AuthMode.reset),
+                  child: const Text('Lupa kata sandi?'))),
+              if (error != null) ...[const SizedBox(height: 12), AuthNotice(message: error!)],
+              if (success != null) ...[const SizedBox(height: 12), AuthNotice(message: success!, success: true)],
+              const SizedBox(height: 20),
+              ShadButton(width: double.infinity, height: 48, enabled: !busy && !(reset && success != null),
+                onPressed: submit, child: Text(busy ? 'Memproses...' : reset ? 'Kirim tautan reset' : title)),
+              const SizedBox(height: 12),
+              if (!reset)
+                ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(registering ? _AuthMode.signIn : _AuthMode.register),
+                  child: Text(registering ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'))
+              else
+                ShadButton.ghost(enabled: !busy, onPressed: () => changeMode(_AuthMode.signIn),
+                  child: const Text('Kembali ke halaman masuk')),
             ]),
-          ),
-        ));
+          )),
+        );
       })),
     );
   }

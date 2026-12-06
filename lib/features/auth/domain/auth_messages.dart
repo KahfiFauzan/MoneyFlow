@@ -14,7 +14,12 @@ String authMessage(String code) => switch (code) {
   'popup-closed-by-user' || 'cancelled-popup-request' || 'google-canceled' =>
     'Proses masuk dibatalkan.',
   'account-exists-with-different-credential' => 'Akun menggunakan metode masuk lain. Masuk dengan metode sebelumnya terlebih dahulu.',
-  'google-not-configured' => 'Google Sign-In belum dikonfigurasi untuk perangkat ini.',
+  'google-not-configured' => 'Konfigurasi Google belum cocok dengan aplikasi. Periksa client OAuth dan SHA-1 APK.',
+  'google-interrupted' => 'Proses Google terputus. Coba lagi.',
+  'google-ui-unavailable' => 'Layar pemilihan akun Google tidak tersedia pada perangkat ini.',
+  'web-context-canceled' => 'Proses masuk melalui browser dibatalkan.',
+  'web-context-already-presented' => 'Proses masuk lain sedang terbuka. Tutup dahulu lalu coba lagi.',
+  'invalid-oauth-client-id' => 'Client OAuth Google tidak cocok dengan konfigurasi Firebase.',
   'google-failed' => 'Google Sign-In gagal. Periksa konfigurasi OAuth dan koneksi.',
   _ => 'Gagal memproses permintaan. Coba lagi.',
 };

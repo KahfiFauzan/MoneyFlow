@@ -3,7 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-class AuthRepository {
+import '../domain/auth_actions.dart';
+
+class AuthRepository implements AuthActions {
   AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
       : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance;
@@ -14,12 +16,14 @@ class AuthRepository {
 
   // iOS must have the registered OAuth client and reversed URL scheme.
   static const _iosGoogleConfigured = bool.fromEnvironment('MONEYFLOW_IOS_GOOGLE_ENABLED');
+  @override
   bool get supportsGoogle => kIsWeb ||
       defaultTargetPlatform == TargetPlatform.android ||
       (defaultTargetPlatform == TargetPlatform.iOS && _iosGoogleConfigured);
 
   Stream<User?> get changes => _auth.userChanges();
 
+  @override
   Future<void> signInWithGoogle() async {
     if (!supportsGoogle) {
       throw FirebaseAuthException(code: 'google-not-configured');
@@ -32,7 +36,15 @@ class AuthRepository {
     }
     try {
       final google = GoogleSignIn.instance;
-      await (_googleInitialization ??= google.initialize());
+      const webClient = String.fromEnvironment('MONEYFLOW_GOOGLE_WEB_CLIENT_ID');
+      try {
+        await (_googleInitialization ??= google.initialize(
+          serverClientId: webClient.isEmpty ? null : webClient,
+        ));
+      } catch (_) {
+        _googleInitialization = null;
+        rethrow;
+      }
       final account = await google.authenticate();
       final token = account.authentication.idToken;
       if (token == null || token.isEmpty) {
@@ -41,13 +53,21 @@ class AuthRepository {
       await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: token));
     } on GoogleSignInException catch (e) {
       throw FirebaseAuthException(
-        code: e.code.name == 'canceled' ? 'google-canceled' : 'google-failed',
+        code: switch (e.code.name) {
+          'canceled' => 'google-canceled',
+          'clientConfigurationError' || 'providerConfigurationError' => 'google-not-configured',
+          'interrupted' => 'google-interrupted',
+          'uiUnavailable' => 'google-ui-unavailable',
+          _ => 'google-failed',
+        },
       );
     }
   }
+  @override
   Future<void> signIn(String email, String password) async {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
+  @override
   Future<void> register(String name, String email, String password) async {
     final credential = await _auth.createUserWithEmailAndPassword(email: email, password: password);
     final user = credential.user;
@@ -59,7 +79,15 @@ class AuthRepository {
       await user.reload();
     }
   }
-  Future<void> reset(String email) => _auth.sendPasswordResetEmail(email: email);
+  @override
+  Future<void> reset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      // Same public result for known and unknown addresses.
+      if (e.code != 'user-not-found') rethrow;
+    }
+  }
   Future<void> updateName(String name) async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('Sesi sudah berakhir.');
