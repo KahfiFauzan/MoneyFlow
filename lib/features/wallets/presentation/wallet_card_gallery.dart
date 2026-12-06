@@ -33,7 +33,11 @@ class _WalletCardGalleryState extends State<WalletCardGallery> {
         for (final type in CardCatalog.types)
           if (!widget.lockedType || type == widget.type)
             if (type == widget.type)
-              ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 11), child: Text(type))
+              ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 11),
+                enabled: widget.enabled, onPressed: () {
+                  query.clear();
+                  setState(() => search = '');
+                }, child: Text(type))
             else
               ShadButton.outline(height: 36, padding: const EdgeInsets.symmetric(horizontal: 11),
                 enabled: widget.enabled, onPressed: () {

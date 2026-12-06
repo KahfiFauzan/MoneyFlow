@@ -146,7 +146,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                         ListTile(contentPadding: EdgeInsets.zero, title: Text(option),
                           trailing: value == option ? const Icon(Icons.check_rounded) : null,
                           onTap: () => Navigator.pop(sheet, option)),
-                    ])))));
+                    ]))));
               if (mounted && !busy && selected != null) {
                 change(selected);
               }

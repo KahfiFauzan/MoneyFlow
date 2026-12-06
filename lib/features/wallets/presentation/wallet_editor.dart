@@ -20,8 +20,10 @@ class _WalletEditor extends StatefulWidget {
 
 class _WalletEditorState extends State<_WalletEditor> {
   late final name = TextEditingController(text: widget.existing?.name ?? '');
-  late String type = CardCatalog.types.contains(widget.existing?.type) ? widget.existing!.type : 'Bank';
-  late CardPreset card = CardCatalog.resolve(type, name.text, widget.existing?.cardPreset);
+  late String type = widget.existing == null ? 'Bank' :
+    CardCatalog.types.contains(widget.existing!.type) ? widget.existing!.type : 'Lainnya';
+  late CardPreset card = widget.existing == null ? CardCatalog.byId('bca-xpresi')! :
+    CardCatalog.resolve(type, name.text, widget.existing?.cardPreset);
   late String style = CardCatalog.resolveStyle(card, widget.existing?.cardPreset, widget.existing?.cardStyle);
   bool busy = false;
   String? error;
@@ -30,11 +32,13 @@ class _WalletEditorState extends State<_WalletEditor> {
   void dispose() { name.dispose(); super.dispose(); }
 
   void choose(CardPreset next) => setState(() {
+    final replaceName = widget.existing == null &&
+      (name.text.trim().isEmpty || name.text.trim() == card.issuer);
     card = next;
     type = next.walletType;
     style = next.finish;
     error = null;
-    if (widget.existing == null && name.text.trim().isEmpty) {
+    if (replaceName) {
       name.text = next.issuer;
     }
   });
@@ -50,7 +54,10 @@ class _WalletEditorState extends State<_WalletEditor> {
     try {
       await widget.onSave(Wallet(id: widget.existing?.id ?? '', name: title,
         type: widget.existing?.type ?? type, cardPreset: card.id, cardStyle: style));
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        setState(() => busy = false);
+        Navigator.pop(context);
+      }
     } catch (_) {
       if (mounted) {
         setState(() { busy = false; error = 'Dompet gagal disimpan. Periksa nama atau koneksi.'; });
@@ -67,12 +74,14 @@ class _WalletEditorState extends State<_WalletEditor> {
           icon: const Icon(Icons.close_rounded))),
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600), child: Column(children: [
-          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), children: [
-            Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340),
-              child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-                child: BankCardPreview(key: ValueKey('${card.id}-$style'), name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
-                  preset: card, type: type, style: style, compactFace: true)))),
-            const SizedBox(height: 14),
+          if (MediaQuery.viewInsetsOf(context).bottom == 0 && MediaQuery.sizeOf(context).height > 520)
+            Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 12), child: Center(
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 286),
+                child: AnimatedSwitcher(duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                  child: BankCardPreview(key: ValueKey('${card.id}-$style'), name: name.text.trim().isEmpty ? card.issuer : name.text.trim(),
+                    preset: card, type: type, style: style, compactFace: true))))),
+          const Divider(height: 1),
+          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), children: [
             Text('Nama dompet', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
             const SizedBox(height: 6),
             ShadInput(controller: name, enabled: !busy && widget.existing == null,

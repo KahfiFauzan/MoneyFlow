@@ -12,12 +12,13 @@ import 'chat_welcome.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.summary, required this.budget,
-    this.wallets = const [], this.subscriptions, this.previewMode = false});
+    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client});
   final FinanceSummary summary;
   final int? budget;
   final List<Wallet> wallets;
   final List<Subscription>? subscriptions;
   final bool previewMode;
+  final AssistantClient? client;
 
   @override
   State<AssistantPage> createState() => _AssistantPageState();
@@ -27,7 +28,7 @@ class _AssistantPageState extends State<AssistantPage> {
   final input = TextEditingController();
   final scroll = ScrollController();
   final assistant = const FinanceAssistant();
-  final client = AssistantClient();
+  late final client = widget.client ?? AssistantClient();
   final messages = <ChatTurn>[];
   bool online = false, busy = false;
   String? pending, inputError, connectionError;
