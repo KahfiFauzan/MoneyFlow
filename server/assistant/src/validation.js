@@ -56,10 +56,14 @@ export function validate(body) {
 
 export function parseModelResult(result) {
   const raw = result?.response;
-  if (typeof raw !== 'string') throw Error('INVALID_MODEL_RESPONSE');
   let parsed;
-  try { parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')); }
-  catch { throw Error('INVALID_MODEL_RESPONSE'); }
+  try {
+    // Workers AI JSON mode can return an object; plain text adapters return JSON text.
+    parsed = typeof raw === 'string'
+      ? JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))
+      : raw;
+  } catch { throw Error('INVALID_MODEL_RESPONSE'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Error('INVALID_MODEL_RESPONSE');
   if (!['allowed','outside','unsafe'].includes(parsed.scope)) throw Error('INVALID_MODEL_RESPONSE');
   if (parsed.scope !== 'allowed') return {scope: parsed.scope};
   const answer = clean(parsed.answer, 4001);

@@ -32,7 +32,7 @@ abstract final class AppTheme {
   );
 
   static ThemeData material(BuildContext context, ThemeData base) {
-    final s = ShadTheme.of(context).colorScheme;
+    final s = (base.brightness == Brightness.dark ? dark : light).colorScheme;
     final outline = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: s.border),
     );

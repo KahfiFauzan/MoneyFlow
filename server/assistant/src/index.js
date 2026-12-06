@@ -74,8 +74,8 @@ export function makeHandler(auth = verifyFirebase) {
   };
 }
 function normalizeDecision(raw) {
-  if (typeof raw !== 'string') throw Error('INVALID_SCOPE');
-  const data=JSON.parse(raw);
+  const data=typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('INVALID_SCOPE');
   if (!['allowed','outside','unsafe'].includes(data.scope)) throw Error('INVALID_SCOPE');
   return JSON.stringify({scope:data.scope,answer:'classification'});
 }

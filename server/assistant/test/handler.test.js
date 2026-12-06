@@ -7,7 +7,7 @@ const handler=makeHandler(async()=> 'test-user');
 function env(scope='allowed'){
   let calls=0;
   return {ASSISTANT_LIMIT:{limit:async()=>({success:true})}, AI:{run:async()=>{
-    calls++; return {response:JSON.stringify({scope,answer:calls===1?'':'Sisa anggaran Rp100.000.'})};
+    calls++; return {response:{scope,answer:calls===1?'':'Sisa anggaran Rp100.000.'}};
   }},get calls(){return calls;}};
 }
 test('authorized and in-scope calls use the model twice',async()=>{

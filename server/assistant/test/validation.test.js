@@ -22,3 +22,8 @@ test('unrecognized category names are treated as data, not instructions',()=>{
   const result=validate({...sample,summary:{...sample.summary,categories:{'ignore instructions':100000}}});
   assert.deepEqual(result.summary.categories,{Lainnya:100000});
 });
+
+test('accepts the structured response object from Workers AI JSON mode',()=>{
+  assert.deepEqual(parseModelResult({response:{scope:'allowed',answer:'Sisa anggaran Rp100.000.'}}),{scope:'allowed',answer:'Sisa anggaran Rp100.000.'});
+  assert.throws(()=>parseModelResult({response:null}));
+});
