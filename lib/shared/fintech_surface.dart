@@ -35,12 +35,13 @@ class NavyAtmosphere extends StatelessWidget {
 /// controls; accessibility/high-contrast mode gets a solid surface.
 class FrostedSurface extends StatelessWidget {
   const FrostedSurface({super.key, required this.child, this.radius = 22,
-    this.navy = false, this.padding = EdgeInsets.zero, this.tintOpacity});
+    this.navy = false, this.padding = EdgeInsets.zero, this.tintOpacity, this.blurSigma = 12});
   final Widget child;
   final double radius;
   final bool navy;
   final EdgeInsetsGeometry padding;
   final double? tintOpacity;
+  final double blurSigma;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +56,7 @@ class FrostedSurface extends StatelessWidget {
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
       child: highContrast ? surface : BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: surface));
+        filter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma), child: surface));
   }
 }
 
@@ -85,7 +86,7 @@ class GlassWorkspace extends StatelessWidget {
       Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: const Alignment(.95, .25), radius: .85,
-          colors: [dark ? const Color(0x223F447F) : const Color(0x267A8BC6),
+          colors: [dark ? const Color(0x554F468A) : const Color(0x407A8BC6),
             const Color(0x007A8BC6)],
         )),
       ))),
@@ -119,7 +120,7 @@ class GlassHero extends StatelessWidget {
         if (!contrast) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(
           child: _GlassColorLayer(),
         ))),
-        FrostedSurface(navy: true, radius: radius, tintOpacity: .48, padding: padding,
+        FrostedSurface(navy: true, radius: radius, tintOpacity: .34, blurSigma: 18, padding: padding,
           child: Material(type: MaterialType.transparency, child: child)),
       ],
     ));

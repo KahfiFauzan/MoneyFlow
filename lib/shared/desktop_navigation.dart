@@ -5,6 +5,7 @@ import 'brand_lockup.dart';
 import 'fintech_surface.dart';
 import 'workspace_motion.dart';
 import 'moneyflow_language.dart';
+import 'flow_glyph.dart';
 
 class DesktopNavigation extends StatelessWidget {
   const DesktopNavigation({super.key, required this.labels, required this.icons,
@@ -39,7 +40,8 @@ class DesktopNavigation extends StatelessWidget {
                         borderRadius: BorderRadius.circular(2))),
                       SizedBox(width: compact ? 5 : 9),
                       AnimatedScale(scale: selected == i ? 1.08 : 1.0, duration: motionDuration(context, 180),
-                        child: Icon(icons[i], size: 20, color: selected == i ? colors.primary : colors.mutedForeground)),
+                        child: FlowGlyph.fromMaterial(icons[i], size: 22, selected: selected == i,
+                          color: selected == i ? colors.primary : colors.mutedForeground)),
                       if (!compact) ...[const SizedBox(width: 10),
                       Expanded(child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: selected == i ? colors.primary : colors.foreground,

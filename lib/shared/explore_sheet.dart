@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_identity.dart';
+import 'flow_glyph.dart';
 
 class ExploreAction {
   const ExploreAction(this.label, this.icon, this.onTap);
@@ -29,7 +30,7 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
               onPressed: () { Navigator.pop(sheet); action.onTap(); },
               leading: Container(width: 34, height: 34, decoration: BoxDecoration(
                 color: colors.muted, borderRadius: BorderRadius.circular(9)),
-                child: Icon(action.icon, size: 19, color: colors.foreground)),
+                child: FlowGlyph.fromMaterial(action.icon, size: 21, color: colors.foreground)),
               trailing: Icon(Icons.chevron_right_rounded, size: 19, color: colors.mutedForeground),
               child: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14))),

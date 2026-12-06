@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/fintech_surface.dart';
-import '../../../shared/layout.dart';
+import '../../../shared/flow_glyph.dart';
 import '../../../shared/moneyflow_language.dart';
 
 /// Shared by real card management and the isolated preview. No simulated
@@ -15,7 +15,7 @@ class NfcIntro extends StatelessWidget {
     final colors = ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       GlassHero(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.nfc_rounded, color: Color(0xFFC7DAFF), size: 34),
+        const _NfcEmblem(),
         const SizedBox(height: 16),
         Text(tr(context,'NFC & kartu e-money','NFC & e-money cards'),
           style: const TextStyle(color: Color(0xFFF1F5FF), fontSize: 23, fontWeight: FontWeight.w700)),
@@ -24,7 +24,7 @@ class NfcIntro extends StatelessWidget {
           style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 13, height: 1.45)),
         const SizedBox(height: 16),
         ShadButton(expands: true, height: 45, onPressed: onScan,
-          leading: const Icon(Icons.contactless_outlined, size: 20),
+          leading: const FlowGlyph(FlowGlyphKind.nfc, color: Color(0xFF142B50), size: 22),
           child: Text(tr(context,'Pindai kartu NFC','Scan NFC card'))),
         if (onScan == null) Padding(padding: const EdgeInsets.only(top: 10),
           child: Text(preview
@@ -33,7 +33,8 @@ class NfcIntro extends StatelessWidget {
             style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 12))),
       ])),
       const SizedBox(height: 16),
-      Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FrostedSurface(radius: 20, tintOpacity: .65, blurSigma: 18,
+        padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr(context,'Cara menggunakan NFC','How to use NFC'),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
@@ -46,7 +47,10 @@ class NfcIntro extends StatelessWidget {
             tr(context,'Pilih penerbit, beri nama, dan masukkan saldo manual jika diketahui.','Select the issuer, name the card, and enter its balance manually if known.')),
         ]) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(item.$1, size: 20, color: colors.primary),
+            Container(width: 40, height: 40, decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: colors.primary.withValues(alpha: .22))),
+              child: Center(child: FlowGlyph.fromMaterial(item.$1, size: 23, color: colors.primary))),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item.$2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
@@ -65,4 +69,17 @@ class NfcIntro extends StatelessWidget {
       const SizedBox(height: 16),
     ]);
   }
+}
+
+class _NfcEmblem extends StatelessWidget {
+  const _NfcEmblem();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 62, height: 62, decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xFF5A85C5),Color(0xFF303F70),Color(0xFF62528F)]),
+      border: Border.all(color: const Color(0xAAACD4FF)),
+      boxShadow: const [BoxShadow(color: Color(0x334C8FE0), blurRadius: 12, offset: Offset(0,4))],
+    ), child: const Center(child: FlowGlyph(FlowGlyphKind.nfc, size: 33, color: Color(0xFFE1EDFF))));
 }
