@@ -54,7 +54,7 @@ class _TransactionEditorState extends State<_TransactionEditor> {
         await widget.repository.saveEntry(id: widget.entry?.id, title: title.text,
           amount: income ? n : -n, category: category, wallet: wallet, date: date);
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) { setState(() => busy = false); Navigator.pop(context); }
     } catch (e) {
       if (mounted) setState(() { error = 'Gagal menyimpan: ' + e.toString(); busy = false; });
     }

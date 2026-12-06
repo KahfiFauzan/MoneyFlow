@@ -93,7 +93,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 Text(idr(item.value),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w600)),
                 const SizedBox(height:10),
                 TransactionList(entries:selectedRows.where((e)=>e.isExpense&&e.category==item.key).toList(),groupByDate:true),
-              ]))));
+              ])));
         },child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Column(children:[
           Row(children:[
             Expanded(child:Text(item.key)),

@@ -38,7 +38,10 @@ class _BalanceTrendState extends State<BalanceTrend> {
           child:Text(idr(current.value),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w600))),
         const SizedBox(height:12),
         LayoutBuilder(builder:(context,c){
-          void select(double x)=>setState(()=>cursor=(x/c.maxWidth*(points.length-1)).round().clamp(0,points.length-1).toInt());
+          void select(double x) {
+            if (c.maxWidth <= 12) return;
+            setState(()=>cursor=((x-6)/(c.maxWidth-12)*(points.length-1)).round().clamp(0,points.length-1).toInt());
+          }
           return Semantics(label:'Grafik saldo tercatat hingga hari ini, periode '+days.toString()+' hari',
             child:GestureDetector(onTapDown:(d)=>select(d.localPosition.dx),
               onHorizontalDragUpdate:(d)=>select(d.localPosition.dx),

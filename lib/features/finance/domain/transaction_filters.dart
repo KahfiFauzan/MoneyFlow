@@ -14,7 +14,6 @@ class TransactionFilters {
   final String? wallet;
 
   List<FinanceEntry> apply(Iterable<FinanceEntry> entries, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
     final month = DateTime(now.year, now.month);
     final end = DateTime(now.year, now.month, now.day + 1);
     final previous = DateTime(now.year, now.month - 1);

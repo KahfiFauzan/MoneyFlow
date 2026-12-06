@@ -10,7 +10,7 @@ import 'balance_overview.dart';
 import 'balance_trend.dart';
 import '../../wallets/domain/wallet.dart';
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
     required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics,
     this.onTransfer});
@@ -20,10 +20,20 @@ class DashboardPage extends StatelessWidget {
   final VoidCallback onAdd, onTransactions, onWallets, onAnalytics;
   final VoidCallback? onTransfer;
   @override
-  Widget build(BuildContext context) => PageBody(children: [
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+class _DashboardPageState extends State<DashboardPage> {
+  bool hidden = false;
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.summary, wallets = widget.wallets;
+    final repository = widget.repository;
+    final onAdd = widget.onAdd, onTransfer = widget.onTransfer, onWallets = widget.onWallets;
+    final onAnalytics = widget.onAnalytics, onTransactions = widget.onTransactions;
+    return PageBody(children: [
     const SectionTitle('Ringkasan'),
     const SizedBox(height: 20),
-    BalanceOverview(summary: summary),
+    BalanceOverview(summary: summary, hidden: hidden, onToggle: () => setState(() => hidden = !hidden)),
     const SizedBox(height: 18),
     Wrap(spacing: 8, runSpacing: 8, children: [
       ShadButton(onPressed: onAdd, child: const Row(mainAxisSize: MainAxisSize.min,
@@ -33,6 +43,8 @@ class DashboardPage extends StatelessWidget {
       ShadButton.ghost(onPressed: onWallets, child: const Text('Dompet')),
     ]),
     const SizedBox(height: 26),
+    if (hidden) const EmptyState('Nominal ringkasan disembunyikan. Ketuk ikon mata untuk menampilkan kembali.')
+    else ...[
     BalanceTrend(summary: summary, onAnalytics: onAnalytics),
     const SizedBox(height: 22), const Divider(height: 1), const SizedBox(height: 18),
     SectionTitle('Dompet saya', action: ShadButton.ghost(onPressed: onWallets, child: const Text('Lihat semua'))),
@@ -51,7 +63,9 @@ class DashboardPage extends StatelessWidget {
       onPressed: onTransactions, child: const Text('Lihat semua'))),
     const SizedBox(height: 4),
     TransactionList(entries: summary.sorted.take(5).toList()),
+    ],
   ]);
+  }
 }
 
 class _Budget extends StatefulWidget {

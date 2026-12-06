@@ -4,24 +4,20 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
 
-class BalanceOverview extends StatefulWidget {
-  const BalanceOverview({super.key, required this.summary});
+class BalanceOverview extends StatelessWidget {
+  const BalanceOverview({super.key, required this.summary, required this.hidden, required this.onToggle});
   final FinanceSummary summary;
-  @override
-  State<BalanceOverview> createState() => _BalanceOverviewState();
-}
-class _BalanceOverviewState extends State<BalanceOverview> {
-  bool hidden = false;
+  final bool hidden;
+  final VoidCallback onToggle;
   @override
   Widget build(BuildContext context) {
-    final summary = widget.summary;
     final colors = ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text('Saldo tercatat', style: TextStyle(color: colors.mutedForeground, fontSize: 13))),
-        IconButton(tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+        IconButton(tooltip: hidden ? 'Tampilkan nominal ringkasan' : 'Sembunyikan nominal ringkasan',
           icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
-          onPressed: () => setState(() => hidden = !hidden)),
+          onPressed: onToggle),
       ]),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
         child: Text(hidden ? '••••••••' : idr(summary.balance),
