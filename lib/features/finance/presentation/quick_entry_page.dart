@@ -116,10 +116,12 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
         Navigator.pop(context);
       }
     } catch (_) {
-      if (mounted) setState(() {
-        busy = false;
-        error = 'Transaksi belum dapat disimpan. Periksa koneksi, lalu coba lagi.';
-      });
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = 'Transaksi belum dapat disimpan. Periksa koneksi, lalu coba lagi.';
+        });
+      }
     }
   }
 
