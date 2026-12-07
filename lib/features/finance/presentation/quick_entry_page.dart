@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
 import 'wallet_card_selector.dart';
@@ -111,33 +112,33 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
   Widget choosePage(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
     final choices=<({String id,String title,String detail,IconData icon,VoidCallback? action})>[
-      (id:'expense',title:'Pengeluaran',detail:'Belanja, makan, transportasi',icon:Icons.shopping_bag_outlined,action:()=>chooseType(EntryMode.expense)),
-      (id:'income',title:'Pemasukan',detail:'Gaji, bonus, freelance',icon:Icons.south_west_rounded,action:()=>chooseType(EntryMode.income)),
-      (id:'transfer',title:'Transfer',detail:'Pindah saldo antar dompet',icon:Icons.swap_horiz_rounded,
+      (id:'expense',title:tr(context,'Pengeluaran','Expense'),detail:tr(context,'Belanja, makan, transportasi','Shopping, food, transport'),icon:Icons.shopping_bag_outlined,action:()=>chooseType(EntryMode.expense)),
+      (id:'income',title:tr(context,'Pemasukan','Income'),detail:tr(context,'Gaji, bonus, freelance','Salary, bonus, freelance'),icon:Icons.south_west_rounded,action:()=>chooseType(EntryMode.income)),
+      (id:'transfer',title:tr(context,'Transfer','Transfer'),detail:tr(context,'Pindah saldo antar dompet','Move money between wallets'),icon:Icons.swap_horiz_rounded,
         action:names.length>1?()=>chooseType(EntryMode.transfer):null),
-      (id:'bill',title:'Tagihan',detail:'Listrik, pulsa, internet',icon:Icons.receipt_long_outlined,action:()=>chooseType(EntryMode.expense,categoryOverride:'Tagihan')),
+      (id:'bill',title:tr(context,'Tagihan','Bill'),detail:tr(context,'Listrik, pulsa, internet','Utilities, phone, internet'),icon:Icons.receipt_long_outlined,action:()=>chooseType(EntryMode.expense,categoryOverride:'Tagihan')),
       if(widget.canOpenSubscription)
-        (id:'subscription',title:'Langganan',detail:'Atur pembayaran rutin',icon:Icons.repeat_rounded,
+        (id:'subscription',title:tr(context,'Langganan','Subscription'),detail:tr(context,'Atur pembayaran rutin','Manage recurring payments'),icon:Icons.repeat_rounded,
           action:()=>Navigator.pop(context,(wallet:wallet,kind:'subscription'))),
       if(widget.canOpenInstallment)
-        (id:'installment',title:'Cicilan',detail:'PayLater, emas, pinjaman',icon:Icons.calendar_month_outlined,
+        (id:'installment',title:tr(context,'Cicilan','Installment'),detail:tr(context,'PayLater, emas, pinjaman','PayLater, gold, loans'),icon:Icons.calendar_month_outlined,
           action:()=>Navigator.pop(context,(wallet:wallet,kind:'installment'))),
-      (id:'other',title:'Lainnya',detail:'Catatan pengeluaran lain',icon:Icons.more_horiz_rounded,
+      (id:'other',title:tr(context,'Lainnya','Other'),detail:tr(context,'Catatan pengeluaran lain','Other expenses'),icon:Icons.more_horiz_rounded,
         action:()=>chooseType(EntryMode.expense,categoryOverride:'Lainnya')),
     ];
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
       steps(context),
       const SizedBox(height:22),
-      Text('Pilih dompet / kartu',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
+      Text(tr(context,'Pilih dompet / kartu','Choose wallet or card'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
       const SizedBox(height:5),
-      Text('Pilih sumber atau penerima dana sebelum mencatat.',style:TextStyle(fontSize:12,color:c.mutedForeground)),
+      Text(tr(context,'Pilih sumber atau penerima dana sebelum mencatat.','Choose an account before recording.'),style:TextStyle(fontSize:12,color:c.mutedForeground)),
       const SizedBox(height:12),
       WalletCardSelector(label:'',names:names,wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-wallet',
         enabled:!busy,onSelect:(name)=>setState((){wallet=name;target=null;error=null;})),
       const SizedBox(height:24),
-      Text('Pilih jenis transaksi',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
+      Text(tr(context,'Pilih jenis transaksi','Choose transaction type'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
       const SizedBox(height:5),
-      Text(wallet.isEmpty?'Pilih dompet dahulu.':'Dompet terpilih: $wallet',style:TextStyle(fontSize:12,color:c.mutedForeground)),
+      Text(wallet.isEmpty?tr(context,'Pilih dompet dahulu.','Choose a wallet first.'):tr(context,'Dompet terpilih: $wallet','Selected wallet: $wallet'),style:TextStyle(fontSize:12,color:c.mutedForeground)),
       const SizedBox(height:12),
       LayoutBuilder(builder:(context,b){
         final width=(b.maxWidth-8)/2;
@@ -169,7 +170,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
         ]);
       }),
       const SizedBox(height:15),
-      Text('Langganan dan cicilan membuka pengelolaan jadwal, bukan langsung mengurangi saldo.',style:TextStyle(fontSize:11,color:c.mutedForeground,height:1.4)),
+      Text(tr(context,'Langganan dan cicilan membuka pengelolaan jadwal, bukan langsung mengurangi saldo.','Subscriptions and installments open their schedules without debiting your balance.'),style:TextStyle(fontSize:11,color:c.mutedForeground,height:1.4)),
     ]);
   }
 
@@ -253,7 +254,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                       Padding(padding: const EdgeInsets.only(bottom: 10),
                         child: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
                       for (final option in choices)
-                        ListTile(contentPadding: EdgeInsets.zero, title: Text(option),
+                        ListTile(contentPadding: EdgeInsets.zero, title: Text(categoryLabel(context,option)),
                           trailing: value == option ? const Icon(Icons.check_rounded) : null,
                           onTap: () => Navigator.pop(sheet, option)),
                     ]))))));
@@ -266,7 +267,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
                 if(label.toLowerCase().contains('dompet')) ...[Icon(Icons.account_balance_wallet_outlined,size:19,color:colors.primary),const SizedBox(width:8)],
-                Expanded(child: Text(value == null || value.isEmpty ? 'Pilih' : value, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(value == null || value.isEmpty ? tr(context,'Pilih','Choose') : categoryLabel(context,value), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: 8),
                 Icon(Icons.expand_more_rounded, size: 18, color: colors.mutedForeground),
               ])),
@@ -285,8 +286,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
     final modes = EntryMode.values.where((m) =>
       m != EntryMode.transfer || (widget.entry == null && names.length > 1)).toList();
     return PopScope(canPop: !busy, child: Scaffold(
-      appBar: AppBar(title: Text(widget.entry == null ? 'Catat transaksi' : 'Ubah transaksi'),
-        leading: IconButton(tooltip: !choosing&&widget.entry==null?'Kembali':'Batal', onPressed:busy?null:(){
+      appBar: AppBar(title: Text(widget.entry == null ? tr(context,'Catat transaksi','Record transaction') : tr(context,'Ubah transaksi','Edit transaction')),
+        leading: IconButton(tooltip: !choosing&&widget.entry==null?tr(context,'Kembali','Back'):tr(context,'Batal','Cancel'), onPressed:busy?null:(){
           if(!choosing&&widget.entry==null){setState(()=>choosing=true);}else{Navigator.pop(context);}
         },icon:Icon(!choosing&&widget.entry==null?Icons.arrow_back_rounded:Icons.close_rounded))),
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
@@ -297,8 +298,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               if(widget.entry==null)...[steps(context),const SizedBox(height:15),
-                Row(children:[Expanded(child:Text('$wallet · ${mode.label}',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600,color:colors.foreground))),
-                  TextButton(onPressed:busy?null:()=>setState(()=>choosing=true),child:const Text('Ubah'))]),
+                Row(children:[Expanded(child:Text('$wallet · ${mode==EntryMode.expense?tr(context,'Keluar','Expense'):mode==EntryMode.income?tr(context,'Masuk','Income'):'Transfer'}',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600,color:colors.foreground))),
+                  TextButton(onPressed:busy?null:()=>setState(()=>choosing=true),child:Text(tr(context,'Ubah','Edit')))]),
               ],
               if(widget.entry!=null) Container(height:48,padding:const EdgeInsets.all(4),
                 decoration:BoxDecoration(color:colors.muted,borderRadius:BorderRadius.circular(15)),
@@ -316,13 +317,13 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                         child:PressMotion(enabled:!busy,child:InkWell(
                           onTap:busy?null:()=>changeMode(choice),borderRadius:BorderRadius.circular(11),
                           child:Center(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),
-                            child:FittedBox(fit:BoxFit.scaleDown,child:Text(choice.label,style:TextStyle(
+                            child:FittedBox(fit:BoxFit.scaleDown,child:Text(choice==EntryMode.expense?tr(context,'Keluar','Expense'):choice==EntryMode.income?tr(context,'Masuk','Income'):'Transfer',style:TextStyle(
                               fontSize:13,fontWeight:FontWeight.w600,color:choice==mode?colors.primaryForeground:colors.foreground))))))))),
                     ]))),
                   ]);
                 })),
               const SizedBox(height: 18),
-              Text('Nominal', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+              Text(tr(context,'Nominal','Amount'), style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
               const SizedBox(height: 5),
               Semantics(liveRegion: true, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                 child: Text(amount == null ? expression.isEmpty ? 'Rp 0' : 'Rp —' : idr(amount),
@@ -335,7 +336,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                     fontFeatures: const [ui.FontFeature.tabularFigures()]))),
               const SizedBox(height: 12),
               if (!isTransfer && recent.isNotEmpty) ...[
-                Text('Kategori terakhir', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+                Text(tr(context,'Kategori terakhir','Recent categories'), style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
                 const SizedBox(height: 5),
                 Wrap(spacing: 5, runSpacing: 5, children: [
                   for (final item in recent)
@@ -343,17 +344,17 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                       ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                         enabled: !busy, onPressed: () => setState(() => category = item),
                         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
-                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis)))
+                          child: Text(categoryLabel(context,item), maxLines: 1, overflow: TextOverflow.ellipsis)))
                     else
                       ShadButton.outline(height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                         enabled: !busy, onPressed: () => setState(() => category = item),
                         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
-                          child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis))),
+                          child: Text(categoryLabel(context,item), maxLines: 1, overflow: TextOverflow.ellipsis))),
                 ]),
                 const SizedBox(height: 10),
               ],
               AnimatedSize(duration:motionDuration(context,280),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,child:LayoutBuilder(builder: (context, bounds) {
-                final source = WalletCardSelector(label:isTransfer?'Dari dompet':'Dompet',names:names,
+                final source = WalletCardSelector(label:isTransfer?tr(context,'Dari dompet','From wallet'):tr(context,'Dompet','Wallet'),names:names,
                   wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-source',enabled:!busy,
                   onSelect:(value)=>setState((){
                     wallet=value;
@@ -361,10 +362,10 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                     error=null;
                   }));
                 final destination = isTransfer
-                  ? WalletCardSelector(label:'Ke dompet',names:names.where((n)=>n!=wallet).toList(),
+                  ? WalletCardSelector(label:tr(context,'Ke dompet','To wallet'),names:names.where((n)=>n!=wallet).toList(),
                       wallets:widget.walletCards,selected:target,keyPrefix:'entry-target',enabled:!busy,
                       onSelect:(value)=>setState((){target=value;error=null;}))
-                  : select('Kategori', categories, category, (value) => setState(() => category = value));
+                  : select(tr(context,'Kategori','Category'), categories, category, (value) => setState(() => category = value));
                 // ShadSelect has an intrinsic minimum; do not force two controls
                 // into narrow mobile columns.
                 return !isTransfer && bounds.maxWidth >= 500
@@ -377,14 +378,14 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               AmountKeypad(onKey: keyPressed, enabled: !busy),
               if (hasOperators)
                 _EntryAction(
-                  label: '= Gunakan hasil',
+                  label: tr(context,'= Gunakan hasil','= Use result'),
                   icon: Icons.calculate_outlined,
                   onTap: !busy && amount != null
                     ? () => setState(() => expression = amount.toString()) : null,
                 ),
               const Divider(height: 1),
               _EntryAction(
-                label: 'Ubah tanggal',
+                label: tr(context,'Ubah tanggal','Change date'),
                 detail: dateLabel(date),
                 icon: Icons.calendar_today_outlined,
                 onTap: busy ? null : () async {
@@ -396,14 +397,14 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               ),
               if (!isTransfer) ...[
                 _EntryAction(
-                  label: details ? 'Sembunyikan judul' : 'Tambah judul (opsional)',
+                  label: details ? tr(context,'Sembunyikan judul','Hide title') : tr(context,'Tambah judul (opsional)','Add title (optional)'),
                   icon: details ? Icons.expand_less : Icons.add_rounded,
                   onTap: busy ? null : () => setState(() => details = !details),
                 ),
                 AnimatedSize(duration:motionDuration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,
-                  child:details?ShadInput(controller:note,enabled:!busy,placeholder:const Text('Contoh: Makan siang')):const SizedBox.shrink()),
+                  child:details?ShadInput(controller:note,enabled:!busy,placeholder:Text(tr(context,'Contoh: Makan siang','Example: Lunch'))):const SizedBox.shrink()),
               ] else
-                Text('Transfer hanya memindahkan saldo yang tercatat di MoneyFlow.',
+                Text(tr(context,'Transfer hanya memindahkan saldo yang tercatat di MoneyFlow.','Transfers only move recorded MoneyFlow balances.'),
                   style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
             ],
           )),
@@ -415,7 +416,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                   style: TextStyle(fontSize: 12, color: colors.destructive)))),
               ShadButton(expands: true, height: 48, enabled: !busy && names.isNotEmpty,
                 onPressed: save, child: FittedBox(fit: BoxFit.scaleDown,
-                  child: Text(busy ? 'Menyimpan...' : 'Simpan transaksi', maxLines: 1))),
+                  child: Text(busy ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan transaksi','Save transaction'), maxLines: 1))),
             ])),
         ]),
       ))),

@@ -97,3 +97,6 @@ String categoryLabel(BuildContext context,String value){
     'Investasi':'Investment','Lainnya':'Other','Pemasukan':'Income','Pengeluaran':'Expense',
     'Langganan':'Subscriptions','Cicilan':'Installments','Tunai':'Cash','Bonus':'Bonus' }[value]??value;
 }
+
+String billingCycleLabel(BuildContext context,String value)=>MoneyFlowLanguage.maybeOf(context)?.english==true?
+  (const {'Harian':'Daily','Mingguan':'Weekly','Bulanan':'Monthly','Tahunan':'Yearly'}[value]??value):value;

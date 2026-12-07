@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -28,8 +29,8 @@ class BudgetProgress extends StatelessWidget {
         decoration:BoxDecoration(border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(12)),
         padding:const EdgeInsets.fromLTRB(12,10,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
-            Expanded(child:Text('Anggaran bulan ini',style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-            Text(configured?'${(fraction*100).round()}%':'Atur',style:TextStyle(fontSize:12,color:ink,fontWeight:FontWeight.w600)),
+            Expanded(child:Text(tr(context,'Anggaran bulan ini','Monthly budget'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+            Text(configured?'${(fraction*100).round()}%':tr(context,'Atur','Set'),style:TextStyle(fontSize:12,color:ink,fontWeight:FontWeight.w600)),
             const SizedBox(width:5),Icon(Icons.chevron_right_rounded,size:17,color:colors.mutedForeground),
           ]),
           if(configured)...[
@@ -37,8 +38,8 @@ class BudgetProgress extends StatelessWidget {
               value:fraction.clamp(0.0,1.0).toDouble(),minHeight:5,color:ink,backgroundColor:colors.muted)),
             const SizedBox(height:6),Wrap(spacing:8,runSpacing:2,children:[
               Text('${idr(spent)} / ${idr(limit)}',style:TextStyle(fontSize:11,color:colors.mutedForeground)),
-              Text(exceeded?'Melebihi batas':'Sisa ${idr(limit-spent)}',style:TextStyle(fontSize:11,color:ink)),
-              if(!exceeded)Text('${idr(dailyBudgetRemainder(limit,spent,today))}/hari',style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+              Text(exceeded?tr(context,'Melebihi batas','Over budget'):tr(context,'Sisa ${idr(limit-spent)}','Remaining ${idr(limit-spent)}'),style:TextStyle(fontSize:11,color:ink)),
+              if(!exceeded)Text(tr(context,'${idr(dailyBudgetRemainder(limit,spent,today))}/hari','${idr(dailyBudgetRemainder(limit,spent,today))}/day'),style:TextStyle(fontSize:11,color:colors.mutedForeground)),
             ]),
           ],
         ]),
@@ -46,11 +47,11 @@ class BudgetProgress extends StatelessWidget {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-        ShadButton.ghost(onPressed: onEdit, height: 34, child: Text(configured ? 'Ubah' : 'Atur')),
+        Expanded(child: Text(tr(context,'Anggaran bulan ini','Monthly budget'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+        ShadButton.ghost(onPressed: onEdit, height: 34, child: Text(configured ? tr(context,'Ubah','Edit') : tr(context,'Atur','Set'))),
       ]),
       if (!configured)
-        Text('Tetapkan batas pengeluaran untuk bulan ini.', style: TextStyle(fontSize: 13, color: colors.mutedForeground))
+        Text(tr(context,'Tetapkan batas pengeluaran untuk bulan ini.','Set a spending limit for this month.'), style: TextStyle(fontSize: 13, color: colors.mutedForeground))
       else ...[
         const SizedBox(height: 2),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -63,7 +64,7 @@ class BudgetProgress extends StatelessWidget {
               fontFeatures: const [ui.FontFeature.tabularFigures()]))),
         ]),
         const SizedBox(height: 4),
-        Text('dari ${idr(limit)}', style: TextStyle(fontSize: 12, color: colors.mutedForeground,
+        Text(tr(context,'dari ${idr(limit)}','of ${idr(limit)}'), style: TextStyle(fontSize: 12, color: colors.mutedForeground,
           fontFeatures: const [ui.FontFeature.tabularFigures()])),
         const SizedBox(height: 9),
         TweenAnimationBuilder<double>(
@@ -74,14 +75,14 @@ class BudgetProgress extends StatelessWidget {
               backgroundColor: colors.muted, color: ink))),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child:Text(exceeded ? 'Melebihi batas ${idr(spent - limit)}' : 'Sisa ${idr(limit - spent)}',
+          Expanded(child:Text(exceeded ? tr(context,'Melebihi batas ${idr(spent - limit)}','Over by ${idr(spent - limit)}') : tr(context,'Sisa ${idr(limit - spent)}','Remaining ${idr(limit - spent)}'),
             style: TextStyle(fontSize: 12, color: exceeded ? ink : colors.mutedForeground,
               fontFeatures: const [ui.FontFeature.tabularFigures()]))),
-          if (!exceeded) Flexible(child:Text('${idr(dailyBudgetRemainder(limit,spent,today))}/hari',
+          if (!exceeded) Flexible(child:Text(tr(context,'${idr(dailyBudgetRemainder(limit,spent,today))}/hari','${idr(dailyBudgetRemainder(limit,spent,today))}/day'),
             textAlign:TextAlign.end,style: TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:ink))),
         ]),
         if(!exceeded) Padding(padding:const EdgeInsets.only(top:4),child:Text(
-          'Rata-rata sisa anggaran untuk $daysLeft hari hingga akhir bulan.',
+          tr(context,'Rata-rata sisa anggaran untuk $daysLeft hari hingga akhir bulan.','Average remaining budget for $daysLeft days until month end.'),
           style:TextStyle(fontSize:11,color:colors.mutedForeground))),
       ],
     ]);
@@ -136,16 +137,16 @@ class _BudgetEditorState extends State<_BudgetEditor> {
 
   @override
   Widget build(BuildContext context) => ShadDialog(
-    title: const Text('Anggaran bulan ini'),
-    description: const Text('Masukkan batas pengeluaran. Isi 0 untuk menghapus batas.'),
+    title: Text(tr(context,'Anggaran bulan ini','Monthly budget')),
+    description: Text(tr(context,'Masukkan batas pengeluaran. Isi 0 untuk menghapus batas.','Enter a spending limit. Enter 0 to remove it.')),
     actions: [
-      ShadButton.outline(enabled: !busy, onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-      ShadButton(enabled: !busy, onPressed: save, child: Text(busy ? 'Menyimpan...' : 'Simpan')),
+      ShadButton.outline(enabled: !busy, onPressed: () => Navigator.pop(context), child: Text(tr(context,'Batal','Cancel'))),
+      ShadButton(enabled: !busy, onPressed: save, child: Text(busy ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan','Save'))),
     ],
     child: SizedBox(width: 320, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min, children: [
         ShadInput(controller: controller, enabled: !busy, keyboardType: TextInputType.number,
-          placeholder: const Text('Nominal Rp')),
+          placeholder: Text(tr(context,'Nominal Rp','Amount (Rp)'))),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
           child: Text(error!, style: TextStyle(color: ShadTheme.of(context).colorScheme.destructive))),
       ])),

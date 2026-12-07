@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/horizontal_drag_region.dart';
 import '../../../shared/workspace_motion.dart';
@@ -62,7 +63,7 @@ class _WalletCardSelectorState extends State<WalletCardSelector>{
         ]),const SizedBox(height:6),
       ],
       if(widget.names.isEmpty)
-        Text('Tidak ada dompet tersedia.',style:TextStyle(fontSize:12,color:c.mutedForeground))
+        Text(tr(context,'Tidak ada dompet tersedia.','No wallets available.'),style:TextStyle(fontSize:12,color:c.mutedForeground))
       else HorizontalDragRegion(child:SingleChildScrollView(
         key:ValueKey('${widget.keyPrefix}-carousel'),controller:scroll,scrollDirection:Axis.horizontal,
         child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -100,7 +101,7 @@ class _WalletCardSelectorState extends State<WalletCardSelector>{
         ]),
       )),
       if(widget.names.length>2)Padding(padding:const EdgeInsets.only(top:4),
-        child:Text('Geser kartu untuk melihat lainnya',style:TextStyle(fontSize:10,color:c.mutedForeground))),
+        child:Text(tr(context,'Geser kartu untuk melihat lainnya','Swipe cards to see more'),style:TextStyle(fontSize:10,color:c.mutedForeground))),
     ]);
   }
 }

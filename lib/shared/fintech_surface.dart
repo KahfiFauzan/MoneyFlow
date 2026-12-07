@@ -305,8 +305,8 @@ class _WorkspaceLightPainter extends CustomPainter{
     final angle=phase.value*2*math.pi;
     final a=Alignment(.86*math.sin(angle),-.82+.19*math.cos(angle));
     final b=Alignment(-.95+.22*math.cos(angle),.70+.20*math.sin(angle));
-    final blue=dark?const Color(0x4C397EBC):const Color(0x455D9ED9);
-    final steel=dark?const Color(0x303A8295):const Color(0x2784BFDA);
+    final blue=dark?const Color(0x30397EBC):const Color(0x305D9ED9);
+    final steel=dark?const Color(0x203A8295):const Color(0x1C84BFDA);
     for(final (center,ink,radius) in [(a,blue,1.25),(b,steel,1.05)]){
       canvas.drawRect(rect,Paint()..shader=RadialGradient(center:center,radius:radius,
         colors:[ink,ink.withValues(alpha:0)]).createShader(rect));

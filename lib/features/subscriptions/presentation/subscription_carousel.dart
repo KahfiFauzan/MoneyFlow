@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/horizontal_drag_region.dart';
@@ -39,11 +40,11 @@ class _SubscriptionCarouselState extends State<SubscriptionCarousel>{
     final c=ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Expanded(child:Text('Tagihan berikutnya',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600,color:c.foreground))),
+        Expanded(child:Text(tr(context,'Tagihan berikutnya','Upcoming bills'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w600,color:c.foreground))),
         Text('${current+1}/${widget.rows.length}',style:TextStyle(fontSize:12,color:c.mutedForeground)),
-        IconButton(tooltip:'Langganan sebelumnya',onPressed:current==0?null:()=>move(-1),
+        IconButton(tooltip:tr(context,'Langganan sebelumnya','Previous subscription'),onPressed:current==0?null:()=>move(-1),
           icon:const Icon(Icons.chevron_left_rounded,size:22)),
-        IconButton(tooltip:'Langganan berikutnya',onPressed:current>=widget.rows.length-1?null:()=>move(1),
+        IconButton(tooltip:tr(context,'Langganan berikutnya','Next subscription'),onPressed:current>=widget.rows.length-1?null:()=>move(1),
           icon:const Icon(Icons.chevron_right_rounded,size:22)),
       ]),
       SizedBox(height:122,child:HorizontalDragRegion(
@@ -66,7 +67,7 @@ class _SubscriptionCarouselState extends State<SubscriptionCarousel>{
                       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                         Text(row.name,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:14,fontWeight:FontWeight.w600,color:c.foreground)),
                         const SizedBox(height:4),
-                        Text('${row.wallet} · ${row.cycle.label}',maxLines:1,overflow:TextOverflow.ellipsis,
+                        Text('${row.wallet} · ${billingCycleLabel(context,row.cycle.label)}',maxLines:1,overflow:TextOverflow.ellipsis,
                           style:TextStyle(fontSize:12,color:c.mutedForeground)),
                       ])),
                       const SizedBox(width:5),Icon(Icons.chevron_right_rounded,color:c.mutedForeground,size:20),
@@ -74,8 +75,8 @@ class _SubscriptionCarouselState extends State<SubscriptionCarousel>{
                     const Spacer(),
                     Row(children:[
                       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                        Text('Jatuh tempo',style:TextStyle(fontSize:11,color:c.mutedForeground)),
-                        Text(dateLabel(row.due),maxLines:1,overflow:TextOverflow.ellipsis,
+                        Text(tr(context,'Jatuh tempo','Due date'),style:TextStyle(fontSize:11,color:c.mutedForeground)),
+                        Text(dateLabel(row.due,english:MoneyFlowLanguage.maybeOf(context)?.english??false),maxLines:1,overflow:TextOverflow.ellipsis,
                           style:TextStyle(fontSize:12,fontWeight:FontWeight.w500,color:c.foreground)),
                       ])),
                       const SizedBox(width:10),

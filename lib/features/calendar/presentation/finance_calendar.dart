@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../core/app_theme.dart';
@@ -64,14 +65,14 @@ class _FinanceCalendarState extends State<FinanceCalendar>{
       color:c.card,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:c.border)),
       child:Padding(padding:EdgeInsets.all(wide?18:10),child:Column(children:[
         Row(children:[
-          IconButton(tooltip:'Bulan sebelumnya',onPressed:()=>move(-1),icon:const Icon(Icons.chevron_left_rounded)),
-          Expanded(child:Text('${monthLabel(month)} ${month.year}',maxLines:1,overflow:TextOverflow.ellipsis,
+          IconButton(tooltip:tr(context,'Bulan sebelumnya','Previous month'),onPressed:()=>move(-1),icon:const Icon(Icons.chevron_left_rounded)),
+          Expanded(child:Text('${monthLabel(month,english:MoneyFlowLanguage.maybeOf(context)?.english??false)} ${month.year}',maxLines:1,overflow:TextOverflow.ellipsis,
             textAlign:TextAlign.center,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600))),
-          IconButton(tooltip:'Bulan berikutnya',onPressed:()=>move(1),icon:const Icon(Icons.chevron_right_rounded)),
+          IconButton(tooltip:tr(context,'Bulan berikutnya','Next month'),onPressed:()=>move(1),icon:const Icon(Icons.chevron_right_rounded)),
         ]),
-        Align(alignment:Alignment.centerRight,child:TextButton(onPressed:today,child:const Text('Hari ini'))),
+        Align(alignment:Alignment.centerRight,child:TextButton(onPressed:today,child:Text(tr(context,'Hari ini','Today')))),
         Row(children:[
-          for(final label in ['Min','Sen','Sel','Rab','Kam','Jum','Sab'])
+          for(final label in (MoneyFlowLanguage.maybeOf(context)?.english==true?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Min','Sen','Sel','Rab','Kam','Jum','Sab']))
             Expanded(child:Center(child:Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground)))),
         ]),
         const SizedBox(height:8),
@@ -87,7 +88,7 @@ class _FinanceCalendarState extends State<FinanceCalendar>{
                 final current=date==todayDate;
                 final ink=chosen?c.primaryForeground:c.foreground;
                 return SizedBox(height:height,child:Padding(padding:const EdgeInsets.all(2),child:Semantics(
-                  label:dateLabel(date),selected:chosen,button:true,
+                  label:dateLabel(date,english:MoneyFlowLanguage.maybeOf(context)?.english??false),selected:chosen,button:true,
                   child:InkWell(key:ValueKey('calendar-day-${billingDateKey(date)}'),
                     onTap:()=>setState(()=>selected=date),borderRadius:BorderRadius.circular(8),
                     child:DecoratedBox(decoration:BoxDecoration(
@@ -109,45 +110,45 @@ class _FinanceCalendarState extends State<FinanceCalendar>{
           ]),
         const SizedBox(height:12),Divider(height:1,color:c.border),const SizedBox(height:10),
         Wrap(spacing:12,runSpacing:8,children:[
-          legend('Transaksi',c.primary),legend('Langganan',AppTheme.incomeColor(context)),
-          legend('Cicilan',const Color(0xFFBA9053)),
+          legend(tr(context,'Transaksi','Transactions'),c.primary),legend(tr(context,'Langganan','Subscriptions'),AppTheme.incomeColor(context)),
+          legend(tr(context,'Cicilan','Installments'),const Color(0xFFBA9053)),
         ]),
       ])),
     );
     final details=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(dateLabel(selected),key:const ValueKey('calendar-selected-date'),
+      Text(dateLabel(selected,english:MoneyFlowLanguage.maybeOf(context)?.english??false),key:const ValueKey('calendar-selected-date'),
         style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600)),
       const SizedBox(height:14),
       Row(children:[
-        Expanded(child:_Amount('Pemasukan',widget.summary.income(dayRows))),
+        Expanded(child:_Amount(tr(context,'Pemasukan','Income'),widget.summary.income(dayRows))),
         const SizedBox(width:12),
-        Expanded(child:_Amount('Pengeluaran',widget.summary.expense(dayRows))),
+        Expanded(child:_Amount(tr(context,'Pengeluaran','Expenses'),widget.summary.expense(dayRows))),
       ]),
       const SizedBox(height:15),
       FilledButton.icon(key:const ValueKey('calendar-record'),onPressed:()=>widget.onRecord(selected),
-        icon:const Icon(Icons.add_rounded,size:19),label:const Text('Catat di tanggal ini'),
+        icon:const Icon(Icons.add_rounded,size:19),label:Text(tr(context,'Catat di tanggal ini','Record on this date')),
         style:FilledButton.styleFrom(minimumSize:const Size(0,44),
           shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(8)))),
       const SizedBox(height:20),Divider(height:1,color:c.border),const SizedBox(height:13),
-      Text('Transaksi · ${dayRows.length}',style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+      Text(tr(context,'Transaksi · ${dayRows.length}','Transactions · ${dayRows.length}'),style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
       if(dayRows.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(
-        'Belum ada transaksi pada tanggal ini.',style:TextStyle(fontSize:13,color:c.mutedForeground)))
+        tr(context,'Belum ada transaksi pada tanggal ini.','No transactions on this date.'),style:TextStyle(fontSize:13,color:c.mutedForeground)))
       else TransactionList(entries:dayRows),
       if(bills.isNotEmpty)...[
         const SizedBox(height:16),
-        const Text('Jadwal langganan',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+        Text(tr(context,'Jadwal langganan','Subscription schedule'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
         for(final bill in bills)ListTile(contentPadding:EdgeInsets.zero,leading:ServiceMark(service:bill.service),
           title:Text(bill.name,maxLines:2),subtitle:Text(bill.wallet),
           trailing:Text(idr(bill.amount)),onTap:widget.onRecurring),
       ],
       if(widget.financing==null)Padding(padding:const EdgeInsets.symmetric(vertical:12),
-        child:Text('Jadwal cicilan belum tersedia.',style:TextStyle(color:c.mutedForeground,fontSize:12))),
+        child:Text(tr(context,'Jadwal cicilan belum tersedia.','Installment schedule unavailable.'),style:TextStyle(color:c.mutedForeground,fontSize:12))),
       if(installments.isNotEmpty)...[
         const SizedBox(height:16),
-        const Text('Jadwal cicilan',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+        Text(tr(context,'Jadwal cicilan','Installment schedule'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
         for(final item in installments)ListTile(contentPadding:EdgeInsets.zero,
           leading:const Icon(Icons.receipt_long_outlined),title:Text(item.plan.name,maxLines:2),
-          subtitle:Text(item.paid?'Lunas':'Angsuran ke-${item.installment.number}'),
+          subtitle:Text(item.paid?tr(context,'Lunas','Paid'):tr(context,'Angsuran ke-${item.installment.number}','Payment ${item.installment.number}')),
           trailing:Text(idr(item.installment.amount)),onTap:widget.onBills),
       ],
     ]);

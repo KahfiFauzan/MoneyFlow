@@ -309,7 +309,7 @@ class _SpendingBreakdown extends StatelessWidget{
           style:TextStyle(color:c.mutedForeground,fontSize:13)))
       else for(final row in categories)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(children:[
         Row(children:[
-          Expanded(child:Text(row.key,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13))),
+          Expanded(child:Text(categoryLabel(context,row.key),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13))),
           Text(idr(row.value),style:const TextStyle(fontSize:13,fontFeatures:_figures,fontWeight:FontWeight.w500)),
           const SizedBox(width:10),
           SizedBox(width:42,child:Text('${(100*row.value/total).toStringAsFixed(0)}%',textAlign:TextAlign.end,
@@ -391,7 +391,7 @@ class _UpcomingRow extends StatelessWidget{
         Icon(Icons.calendar_month_outlined,color:c.primary,size:22),const SizedBox(width:10),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(tr(context,'Tagihan terdekat','Upcoming bills'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
-          Text(complete?'$count tagihan · 7 hari + terlambat':'Ringkasan belum lengkap',
+          Text(complete?tr(context,'$count tagihan · 7 hari + terlambat','$count bills · 7 days + overdue'):tr(context,'Ringkasan belum lengkap','Incomplete summary'),
             maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:c.mutedForeground)),
         ])),
         if(complete)Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(idr(total),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600,fontFeatures:_figures)))),

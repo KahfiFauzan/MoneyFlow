@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/brand_logo.dart';
@@ -64,7 +65,7 @@ class BankCardPreview extends StatelessWidget {
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ink)),
                     const Spacer(),
                     if (showAmount) ...[
-                      const Text('Saldo tercatat', style: TextStyle(fontSize: 11)),
+                      Text(tr(context,'Saldo tercatat','Recorded balance'), style: TextStyle(fontSize: 11)),
                       const SizedBox(height: 4),
                       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                         child: Text(hideBalance ? '••••••••' : idr(balance!), style: const TextStyle(

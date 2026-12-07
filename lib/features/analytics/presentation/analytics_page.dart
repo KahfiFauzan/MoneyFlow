@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
@@ -46,16 +47,16 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final incoming=AppTheme.incomeColor(context),outgoing=AppTheme.expenseColor(context);
     final colors=ShadTheme.of(context).colorScheme;
     return PageBody(children:[
-      SectionTitle('Laporan', action: widget.onCalendar == null ? null : ShadButton.outline(onPressed: widget.onCalendar,
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.calendar_month_outlined, size: 17), SizedBox(width: 6), Text('Kalender')]))), const SizedBox(height:18),
+      SectionTitle(tr(context,'Laporan','Reports'), action: widget.onCalendar == null ? null : ShadButton.outline(onPressed: widget.onCalendar,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.calendar_month_outlined, size: 17), const SizedBox(width: 6), Text(tr(context,'Kalender','Calendar'))]))), const SizedBox(height:18),
       DropdownButtonFormField<String>(
         key:ValueKey(scope),initialValue:scope??'',isExpanded:true,
-        decoration:const InputDecoration(labelText:'Dompet laporan',prefixIcon:Icon(Icons.account_balance_wallet_outlined,size:20)),
-        items:[const DropdownMenuItem(value:'',child:Text('Semua dompet')),
+        decoration:InputDecoration(labelText:tr(context,'Dompet laporan','Report wallet'),prefixIcon:const Icon(Icons.account_balance_wallet_outlined,size:20)),
+        items:[DropdownMenuItem(value:'',child:Text(tr(context,'Semua dompet','All wallets'))),
           for(final name in names)DropdownMenuItem(value:name,child:Text(name,overflow:TextOverflow.ellipsis))],
         onChanged:(v)=>setState((){wallet=v==''?null:v;selectedOffset=0;})),
       const SizedBox(height:18),
-      Text('Arus kas',style:Theme.of(context).textTheme.titleMedium),
+      Text(tr(context,'Arus kas','Cash flow'),style:Theme.of(context).textTheme.titleMedium),
       const SizedBox(height:8),
       Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:colors.muted,borderRadius:BorderRadius.circular(12)),
         child:Row(children:[
@@ -66,12 +67,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 backgroundColor:n==monthsCount?colors.card:Colors.transparent,
                 shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(9))),
               onPressed:()=>setState((){monthsCount=n;selectedOffset=math.min(selectedOffset,n-1);}),
-              child:Text('${n}B',style:TextStyle(fontWeight:n==monthsCount?FontWeight.w600:FontWeight.w400))))),
+              child:Text(tr(context,'${n}B','${n}M'),style:TextStyle(fontWeight:n==monthsCount?FontWeight.w600:FontWeight.w400))))),
         ])),
       const SizedBox(height:14),
       Row(children:[
-        Icon(Icons.circle,size:9,color:incoming),const SizedBox(width:6),const Text('Pemasukan',style:TextStyle(fontSize:12)),
-        const SizedBox(width:18),Icon(Icons.circle,size:9,color:outgoing),const SizedBox(width:6),const Text('Pengeluaran',style:TextStyle(fontSize:12)),
+        Icon(Icons.circle,size:9,color:incoming),const SizedBox(width:6),Text(tr(context,'Pemasukan','Income'),style:TextStyle(fontSize:12)),
+        const SizedBox(width:18),Icon(Icons.circle,size:9,color:outgoing),const SizedBox(width:6),Text(tr(context,'Pengeluaran','Expenses'),style:TextStyle(fontSize:12)),
       ]),
       const SizedBox(height:16),
       SizedBox(height:155,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
@@ -88,43 +89,43 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 _Bar(value:expenses[i],maximum:maximum,color:outgoing),
               ])),
               const SizedBox(height:6),
-              Text(monthLabel(months[i]),style:TextStyle(fontSize:monthsCount==12?9:11)),
+              Text(monthLabel(months[i],english:MoneyFlowLanguage.maybeOf(context)?.english??false),style:TextStyle(fontSize:monthsCount==12?9:11)),
             ]),
           ),
         )),
       ])),
-      const SizedBox(height:6),Text('Ketuk bulan pada grafik untuk melihat rinciannya.',style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+      const SizedBox(height:6),Text(tr(context,'Ketuk bulan pada grafik untuk melihat rinciannya.','Tap a month to see the details.'),style:TextStyle(fontSize:11,color:colors.mutedForeground)),
       const SizedBox(height:24),const Divider(height:1),const SizedBox(height:16),
       Row(children:[
-        IconButton(tooltip:'Bulan sebelumnya',onPressed:selectedOffset>=monthsCount-1?null:()=>setState(()=>selectedOffset++),icon:const Icon(Icons.chevron_left)),
-        Expanded(child:Text('${monthLabel(selected)} ${selected.year}',textAlign:TextAlign.center,
+        IconButton(tooltip:tr(context,'Bulan sebelumnya','Previous month'),onPressed:selectedOffset>=monthsCount-1?null:()=>setState(()=>selectedOffset++),icon:const Icon(Icons.chevron_left)),
+        Expanded(child:Text('${monthLabel(selected,english:MoneyFlowLanguage.maybeOf(context)?.english??false)} ${selected.year}',textAlign:TextAlign.center,
           style:const TextStyle(fontWeight:FontWeight.w600))),
-        IconButton(tooltip:'Bulan berikutnya',onPressed:selectedOffset==0?null:()=>setState(()=>selectedOffset--),icon:const Icon(Icons.chevron_right)),
+        IconButton(tooltip:tr(context,'Bulan berikutnya','Next month'),onPressed:selectedOffset==0?null:()=>setState(()=>selectedOffset--),icon:const Icon(Icons.chevron_right)),
       ]),
-      for(final row in [('Pemasukan',income),('Pengeluaran',expense),('Arus kas bersih',income-expense)])
+      for(final row in [(tr(context,'Pemasukan','Income'),income),(tr(context,'Pengeluaran','Expenses'),expense),(tr(context,'Arus kas bersih','Net cash flow'),income-expense)])
         Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(children:[
           Expanded(child:Text(row.$1)),Flexible(child:Text(idr(row.$2),textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w600))),
         ])),
       if(widget.financing != null && scope==null) ...[
-        const Divider(),const SectionTitle('Kewajiban cicilan'),
-        Text('30 hari ke depan + lewat tempo: ${idr(dueWithin(widget.financing!,now,30))}'),
-        const Text('Proyeksi pembayaran, bukan pengeluaran aktual.'),
+        const Divider(),SectionTitle(tr(context,'Kewajiban cicilan','Installment obligations')),
+        Text(tr(context,'30 hari ke depan + lewat tempo: ${idr(dueWithin(widget.financing!,now,30))}','Next 30 days + overdue: ${idr(dueWithin(widget.financing!,now,30))}')),
+        Text(tr(context,'Proyeksi pembayaran, bukan pengeluaran aktual.','Projected payments, not actual expenses.')),
       ],
-      const SizedBox(height:20),const SectionTitle('Pengeluaran per kategori'),
-      if(ranked.isEmpty)const EmptyState('Tidak ada pengeluaran pada bulan ini.'),
+      const SizedBox(height:20),SectionTitle(tr(context,'Pengeluaran per kategori','Spending by category')),
+      if(ranked.isEmpty)EmptyState(tr(context,'Tidak ada pengeluaran pada bulan ini.','No expenses this month.')),
       for(final item in ranked) ...[
         InkWell(onTap:() async {
           await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,showDragHandle:true,
             constraints:const BoxConstraints(maxWidth:560),builder:(c)=>FractionallySizedBox(heightFactor:.80,
               child:PageBody(children:[
-                SectionTitle(item.key),
+                SectionTitle(categoryLabel(c,item.key)),
                 Text(idr(item.value),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w600)),
                 const SizedBox(height:10),
                 TransactionList(entries:selectedRows.where((e)=>e.isExpense&&e.category==item.key).toList(),groupByDate:true),
               ])));
         },child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Column(children:[
           Row(children:[
-            Expanded(child:Text(item.key)),
+            Expanded(child:Text(categoryLabel(context,item.key))),
             Text(idr(item.value),style:const TextStyle(fontWeight:FontWeight.w600)),
             const SizedBox(width:4),const Icon(Icons.chevron_right,size:18),
           ]),const SizedBox(height:8),
