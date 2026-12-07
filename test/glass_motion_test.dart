@@ -41,6 +41,18 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('one explicitly opted-in native surface retains bounded blur',(tester)async{
+    await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:Column(children:[
+        const FrostedSurface(liveBlur:true,blurSigma:6,liquid:true,child:Text('Dock')),
+        const FrostedSurface(liquid:true,child:Text('Action')),
+        const GlassHero(child:Text('Hero')),
+      ]))));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('ambient color motion stops when paused or the page is hidden', (tester) async {
     var enabled = true;
     var visible = true;

@@ -46,7 +46,8 @@ void main() {
     expect(find.text('NADIA SARI'), findsNothing);
     expect(find.text(creatorCredit), findsOneWidget);
     expect(find.text('KAHFI'), findsNothing);
-    expect(find.byType(BackdropFilter), findsWidgets);
+    expect(find.byType(FrostedSurface), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing); // Default glass must not incur a blur pass.
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
