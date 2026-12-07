@@ -87,3 +87,16 @@ The API version remains 2 for old clients; new clients require conversationVersi
 
 ## Provider outage resilience
 Gemini 3.5 Flash-Lite remains primary; GEMINI_FALLBACK_MODEL is configured as gemini-3.8-flash in wrangler.jsonc. On a fast 502/503/504 the primary gets one 700ms backoff retry; then an alternate model and OpenRouter may be tried, with at most four attempts and a shared 44-second inference budget. A quota/auth failure does not trigger a repeated retry on the same model. OpenRouter stays free-only with ZDR and data_collection deny, but prompts for JSON instead of requiring native schema support, and the gateway validates the returned JSON before using it. No privacy constraint is disabled. If no eligible endpoint exists it can still fail. Gemini's free tier and availability depend on the actual project's settings; verify quota and do not enable billing if free-only usage is required. An outage does not switch the app to local mode or discard the last successful conversation. The Worker must be redeployed to apply these changes.
+
+## Knowledge and response quality (r29.2)
+
+The same versioned product facts, concise behavior instructions, and seven few-shot examples are used for Gemini and OpenRouter. Public creator information is grounded in [the developer's portfolio](https://kahfifauzan.github.io/) and repository; feature facts are reviewed against docs/FINANCING.md, docs/MONEYFLOW-FINANCING-UPGRADE.md, docs/SUBSCRIPTIONS.md, docs/MONEYFLOW-NFC.md, docs/MONEYFLOW-SPENDING-REVIEWS.md and current Dart domain models. Update src/knowledge.js when features change. No private account records or secrets belong in this knowledge file.
+
+npm test runs deterministic privacy, routing, prompt and mock-response tests, including eight public evaluation case inputs. For actual model quality, an optional manual smoke evaluation uses synthetic conversations only. Set the relevant key securely in the local process environment (not in Git or chat), then run one case:
+
+```powershell
+npm run eval:live -- gemini --run creator-followup
+npm run eval:live -- openrouter --run context
+```
+
+Omit the case ID only when intentionally running all eight cases. The evaluation makes live provider calls and consumes quota; charges may depend on provider account configuration. It checks simple expected answer markers and scope and prints the actual response for manual review. These are not fine-tuning, a model accuracy guarantee, or external fact-checking. No live evaluations run automatically in CI. Deploy the Worker to apply the prompt updates; no app rebuild is required for this server-only change.

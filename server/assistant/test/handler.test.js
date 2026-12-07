@@ -250,3 +250,21 @@ test('rejected Gemini credentials skip the alternate model',async()=>{
   assert.equal((await (await m.handler(chatRequest('halo'),m.env)).json()).provider,'openrouter');
   assert.equal(m.calls.length,2);
 });
+
+test('actual creator follow-up is passed to Gemini with verified public developer identity',async()=>{
+  const m=mock();
+  await m.handler(chatRequest('buatan siapa?',[{question:'MoneyFlow itu apa?',answer:'Aplikasi pencatatan keuangan.'}]),m.env);
+  const body=m.calls[0].body;
+  assert.equal(body.contents.at(-1).parts[0].text,'buatan siapa?');
+  assert.match(body.systemInstruction.parts[0].text,/MoneyFlow dikembangkan oleh Kahfi Fauzan Habibi/);
+  assert.match(body.systemInstruction.parts[0].text,/Kalimat pertama langsung menjawab inti/);
+});
+test('OpenRouter fallback receives the same factual grounding and conversational examples',async()=>{
+  const m=mock({geminiStatus:429});
+  await m.handler(chatRequest('menurutmu aplikasi ini berapa ratenya?'),m.env);
+  const body=m.calls[1].body;
+  assert.match(body.messages[0].content,/Kahfi Fauzan Habibi/);
+  assert.match(body.messages[0].content,/penilaian subjektif/);
+  assert.match(body.messages[0].content,/koreksi jika keliru/);
+  assert.equal(body.messages.at(-1).content,'menurutmu aplikasi ini berapa ratenya?');
+});
