@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:moneyflow/features/cards/domain/emoney_card.dart';
 import 'package:moneyflow/features/cards/presentation/cards_section.dart';
 import 'package:moneyflow/features/cards/presentation/nfc_balance_preview.dart';
 import 'package:moneyflow/features/cards/presentation/emoney_card_face.dart';
+import 'package:moneyflow/features/cards/presentation/nfc_motion.dart';
 
 class _Cards extends Fake implements CardRepository {
   _Cards(this.card);
@@ -134,6 +136,48 @@ void main(){
     expect(cards.refreshes,0);
     expect(cards.adds,0);
     await tester.ensureVisible(find.text('Tutup tanpa menyimpan'));
+    await tester.tap(find.text('Tutup tanpa menyimpan'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('NFC motion follows pending scan and validated success, not a timer',(tester)async{
+    tester.view.physicalSize=const Size(390,844);
+    tester.view.devicePixelRatio=1;
+    debugDefaultTargetPlatformOverride=TargetPlatform.android;
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final token=List.filled(64,'c').join();
+    final cards=_Cards(EmoneyCard(id:'motion-1',name:'Kartu tol',issuer:'Mandiri e-money',balance:80000,fingerprint:token));
+    final pending=Completer<Map<String,Object>>();
+    messenger.setMockMethodCallHandler(NfcService.channel,(call)async{
+      if(call.method=='status') return 'available';
+      if(call.method=='readBalance') return pending.future;
+      return null;
+    });
+    addTearDown((){
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      debugDefaultTargetPlatformOverride=null;
+      messenger.setMockMethodCallHandler(NfcService.channel,null);
+    });
+    await tester.pumpWidget(_app(CardsSection(repository:cards)));
+    await tester.pumpAndSettle();
+    expect(find.byType(NfcAmbientStage),findsOneWidget);
+    await tester.ensureVisible(find.text('Cek saldo NFC'));
+    await tester.tap(find.text('Cek saldo NFC'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds:400));
+    expect(find.byKey(const ValueKey('nfc-active-motion')),findsOneWidget);
+    expect(find.byKey(const ValueKey('nfc-success-motion')),findsNothing);
+    await tester.pump(const Duration(seconds:2));
+    expect(find.byKey(const ValueKey('nfc-active-motion')),findsOneWidget);
+    expect(cards.refreshes,0);
+    pending.complete({'issuer':'Mandiri e-money','fingerprint':token,'balance':83000});
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('nfc-active-motion')),findsNothing);
+    expect(find.byKey(const ValueKey('nfc-success-motion')),findsOneWidget);
+    expect(find.text('Rp 83.000'),findsOneWidget);
+    expect(cards.refreshes,0);
     await tester.tap(find.text('Tutup tanpa menyimpan'));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);

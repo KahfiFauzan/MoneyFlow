@@ -9,6 +9,7 @@ import 'nfc_balance_preview.dart';
 import '../../../shared/moneyflow_language.dart';
 import 'nfc_intro.dart';
 import 'emoney_card_face.dart';
+import 'nfc_motion.dart';
 import '../data/card_repository.dart';
 import '../data/nfc_service.dart';
 import '../domain/emoney_card.dart';
@@ -118,7 +119,7 @@ class _CardEditorState extends State<_CardEditor> {
   late String issuer = widget.card?.issuer ?? widget.selectedIssuer ?? 'Mandiri e-money';
   late String? fingerprint = widget.card?.fingerprint;
   final nfc = NfcService();
-  bool busy = false, scanning = false, cancelling = false, nfcDisabled = false;
+  bool busy = false, scanning = false, cancelling = false, nfcDisabled = false, readerReady = false;
   NfcBalanceReading? reading;
   EmoneyCard? matched;
   bool lookingUp = false, lookupComplete = false;
@@ -172,7 +173,7 @@ class _CardEditorState extends State<_CardEditor> {
     }
     final generation = ++scanGeneration;
     final english = MoneyFlowLanguage.maybeOf(context)?.english ?? false;
-    setState(() { scanning = true; nfcDisabled = false; error = null; reading = null; matched = null; lookupComplete = false; });
+    setState(() { scanning = true; readerReady = false; nfcDisabled = false; error = null; reading = null; matched = null; lookupComplete = false; });
     try {
       final status = await nfc.availability();
       if (!mounted || generation != scanGeneration) { return; }
@@ -185,6 +186,7 @@ class _CardEditorState extends State<_CardEditor> {
         }; });
         return;
       }
+      setState(() => readerReady = true);
       final result = checkBalance ? await nfc.readBalance(issuer: issuer, english: english) : null;
       final value = result?.fingerprint ?? await nfc.scan(english: english);
       if (!mounted || generation != scanGeneration) { return; }
@@ -300,7 +302,7 @@ class _CardEditorState extends State<_CardEditor> {
       content: SizedBox(width: 380, child: SingleChildScrollView(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (check) ...[
-          if(result==null) ...[
+          if(result==null && !scanning) ...[
             Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:250),
               child:EmoneyCardFace(issuer:issuer,catalog:true))),
             const SizedBox(height:12),
@@ -347,16 +349,19 @@ class _CardEditorState extends State<_CardEditor> {
         ] else Text(tr(context,'NFC belum didukung pada platform ini. Gunakan pencatatan manual.','NFC is unavailable on this platform. Use manual recording.')),
         if (scanning) ...[
           const SizedBox(height:12),
-          const LinearProgressIndicator(),
-          const SizedBox(height:8),
-          Text(tr(context,'Siap membaca kartu','Ready to read'),style:const TextStyle(fontWeight:FontWeight.w600)),
+          NfcScanMotion(key:const ValueKey('nfc-active-motion'),accent:EmoneyCardDesign.palette(issuer).$3),
+          const SizedBox(height:6),
+          Text(cancelling?tr(context,'Menghentikan sesi','Stopping session'):readerReady
+            ?tr(context,'Siap membaca kartu','Ready to read'):tr(context,'Menyiapkan NFC','Preparing NFC'),
+            textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w600)),
+          const SizedBox(height:5),
           Text(defaultTargetPlatform==TargetPlatform.iOS
             ? tr(context,'Dekatkan satu kartu ke bagian atas iPhone. Angkat saat saldo muncul atau ada getaran.','Bring one card near the top of your iPhone. Remove it when the balance appears or the phone vibrates.')
             : tr(context,'Dekatkan satu kartu ke belakang ponsel. Angkat saat saldo muncul atau ada getaran.','Bring one card behind your phone. Remove it when the balance appears or the phone vibrates.')),
         ],
         if (check && result!=null) ...[
           const SizedBox(height:16),
-          Row(children:[Icon(Icons.check_circle_outline,color:Theme.of(context).colorScheme.primary,size:20),const SizedBox(width:7),
+          Row(children:[const NfcSuccessMotion(key:ValueKey('nfc-success-motion')),const SizedBox(width:7),
             Expanded(child:Text(tr(context,'Saldo terbaca · kartu boleh diangkat','Balance read · remove the card'),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13)))]),
           const SizedBox(height:10),
           NfcBalancePreview(issuer:result.issuer,balance:result.balance,previousBalance:target?.balance),

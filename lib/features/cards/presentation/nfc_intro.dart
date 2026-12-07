@@ -6,6 +6,7 @@ import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../data/nfc_service.dart';
 import 'emoney_card_face.dart';
+import 'nfc_motion.dart';
 
 /// Shared by the real NFC page and the isolated preview. Catalog cards never
 /// show invented balances or invoke a native scan in preview mode.
@@ -44,7 +45,7 @@ class _NfcIntroState extends State<NfcIntro> {
     final canScan=widget.onScan!=null && supported && !widget.preview;
     final supportedOnDevice=const NfcService().supportedPlatform;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      FrostedSurface(radius:20,tintOpacity:.96,blurSigma:12,padding:const EdgeInsets.fromLTRB(14,18,14,16),
+      NfcAmbientStage(accent:EmoneyCardDesign.palette(issuer).$3,
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Container(width:42,height:42,decoration:BoxDecoration(
@@ -60,7 +61,7 @@ class _NfcIntroState extends State<NfcIntro> {
           const SizedBox(height:16),
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
             child:LayoutBuilder(builder:(context,bounds){
-              final height=(bounds.maxWidth*.88-14)*202/320+14;
+              final height=(bounds.maxWidth*.88-14)*202/320+24;
               return SizedBox(height:height,child:HorizontalDragRegion(child:PageView.builder(
                 key:const ValueKey('nfc-card-carousel'),
                 controller:controller,
@@ -69,13 +70,18 @@ class _NfcIntroState extends State<NfcIntro> {
                 itemBuilder:(context,index){
                   final active=index==selected;
                   final name=issuers[index];
-                  return Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:7),
+                  return Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:12),
                     child:AnimatedScale(scale:active?1:.91,duration:motionDuration(context,220),
                       curve:Curves.easeOutCubic,child:Semantics(button:true,selected:active,
                         label:tr(context,'Pilih $name','Select $name'),
                         child:GestureDetector(key:ValueKey('nfc-issuer-$index'),onTap:(){
                           if(active && canScan) {widget.onScan!(name);} else {select(index);}
-                        },child:EmoneyCardFace(issuer:name,catalog:true)))));
+                        },child:TweenAnimationBuilder<double>(
+                          tween:Tween(end:active?0.0:(index<selected?.035:-.035)),
+                          duration:motionDuration(context,220),curve:Curves.easeOutCubic,
+                          builder:(context,value,child)=>Transform.rotate(angle:value,child:child),
+                          child:EmoneyCardFace(issuer:name,catalog:true,active:active),
+                        ))))));
                 },
               )));
             }))),
@@ -105,7 +111,7 @@ class _NfcIntroState extends State<NfcIntro> {
             leading:const Icon(Icons.contactless_outlined,size:20),child:Text(tr(context,'Cek saldo NFC','Check NFC balance'))),
           if(!canScan) Padding(padding:const EdgeInsets.only(top:9),
             child:Text(widget.preview
-              ? tr(context,'Preview Chrome · scan memerlukan HP fisik.','Chrome preview · scanning requires a physical phone.')
+              ? tr(context,'Preview Chrome · membutuhkan HP fisik','Chrome preview · scanning requires a physical phone.')
               : !supportedOnDevice
                 ? tr(context,'NFC tidak tersedia di platform ini.','NFC is unavailable on this platform.')
                 : tr(context,'Penerbit ini belum mendukung pembacaan saldo di perangkat ini. Catat manual.','Balance reading for this issuer is unavailable on this device. Record manually.'),
