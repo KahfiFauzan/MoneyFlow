@@ -24,7 +24,7 @@ void main(){
       expect(find.text('Tagihan'),findsNothing);
       await tester.tap(find.text('Beranda'));await tester.pumpAndSettle();expect(selected,0);
       await tester.tap(find.text('Jelajah'));await tester.pumpAndSettle();expect(explored,1);expect(selected,0);
-      await tester.tap(find.text('AI'));await tester.pumpAndSettle();expect(selected,6);
+      await tester.tap(find.text('Asisten'));await tester.pumpAndSettle();expect(selected,6);
       await tester.tap(find.text('Beranda'));await tester.pumpAndSettle();
       expect(tester.getCenter(find.text('Catat')).dx,closeTo(width/2,.5));
       await tester.tap(find.text('Catat'));await tester.pumpAndSettle();expect(added,1);expect(selected,0);
