@@ -5,6 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../shared/app_identity.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
+import '../../../shared/flow_glyph.dart';
 import '../../profile/data/profile_photo_store.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -246,7 +247,7 @@ class _Action extends StatelessWidget{
           padding:const EdgeInsets.symmetric(vertical:4),child:Column(children:[
             Container(width:42,height:42,decoration:BoxDecoration(
               color:primary?c.primary:c.muted,borderRadius:BorderRadius.circular(12)),
-              child:Icon(icon,size:23,color:primary?c.primaryForeground:fg)),
+              child:FlowGlyph.fromMaterial(icon,size:22,color:primary?c.primaryForeground:fg)),
             const SizedBox(height:5),
             SizedBox(height:27,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
               style:TextStyle(fontSize:11,height:1.2,color:fg,fontWeight:FontWeight.w500)))),
@@ -254,11 +255,11 @@ class _Action extends StatelessWidget{
         ))));
     }
     if(primary&&!secondary){
-      return FilledButton.icon(onPressed:onTap,icon:Icon(icon,size:18),label:Text(label),
+      return FilledButton.icon(onPressed:onTap,icon:FlowGlyph.fromMaterial(icon,size:18,color:c.primaryForeground),label:Text(label),
         style:FilledButton.styleFrom(minimumSize:const Size(0,40),
           shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(8))));
     }
-    return TextButton.icon(onPressed:onTap,icon:Icon(icon,size:17),label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis),
+    return TextButton.icon(onPressed:onTap,icon:FlowGlyph.fromMaterial(icon,size:17,color:fg),label:Text(label,maxLines:1,overflow:TextOverflow.ellipsis),
       style:TextButton.styleFrom(foregroundColor:fg,minimumSize:const Size(0,40),
         padding:const EdgeInsets.symmetric(horizontal:9,vertical:8),
         alignment:Alignment.centerLeft,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(8)),

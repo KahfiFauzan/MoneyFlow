@@ -29,7 +29,7 @@ class BrandLogo extends StatelessWidget {
     'flazz':'bca','brizzi':'bri','tapcash':'bni',
   };
   static const _serviceMarks=<String,String>{
-    'netflix':'netflix','spotify':'spotify','pegadaian':'pegadaian','gopaylater':'gopaylater',
+    'youtube':'youtube','netflix':'netflix','spotify':'spotify','pegadaian':'pegadaian','gopaylater':'gopaylater',
   };
   Widget fallback(BuildContext context)=>fallbackIcon!=null?Icon(fallbackIcon,size:20,color:Theme.of(context).colorScheme.onSurface):
     FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(label,maxLines:1,
@@ -41,6 +41,7 @@ class BrandLogo extends StatelessWidget {
       padding:EdgeInsets.symmetric(horizontal:width>90?7:5,vertical:4),
       decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(cardInk!=null?5:8)),
       child:SvgPicture.asset('assets/brands/$asset.svg',fit:BoxFit.contain,excludeFromSemantics:true,
+        colorFilter:asset=='youtube'?const ColorFilter.mode(Color(0xFFFF0000),BlendMode.srcIn):null,
         errorBuilder:(context,error,stack)=>fallback(context)),
     ));
   }

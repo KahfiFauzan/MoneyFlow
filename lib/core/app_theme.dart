@@ -7,6 +7,7 @@ abstract final class AppTheme {
   // Use the actual Apple platform system font; never redistribute SF files.
   static bool get appleNative => !kIsWeb && (defaultTargetPlatform==TargetPlatform.iOS || defaultTargetPlatform==TargetPlatform.macOS);
   static const appleFont = '.SF UI Text';
+  static String get interfaceFont => appleNative ? appleFont : !kIsWeb && defaultTargetPlatform==TargetPlatform.windows ? 'Segoe UI' : 'Roboto';
   static const brand = Color(0xFF203142);
   static const income = Color(0xFF246650);
   static const expense = Color(0xFFAD4946);
@@ -20,7 +21,7 @@ abstract final class AppTheme {
 
   static final light = ShadThemeData(
     brightness: Brightness.light,
-    textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
+    textTheme: ShadTextTheme(family: interfaceFont),
     colorScheme: const ShadBlueColorScheme.light(
       background: Color(0xFFF8F9FB), foreground: Color(0xFF202632),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
@@ -36,7 +37,7 @@ abstract final class AppTheme {
 
   static final dark = ShadThemeData(
     brightness: Brightness.dark,
-    textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
+    textTheme: ShadTextTheme(family: interfaceFont),
     colorScheme: const ShadBlueColorScheme.dark(
       background: Color(0xFF15191F), foreground: Color(0xFFEBEEF3),
       card: Color(0xFF1C222A), popover: Color(0xFF1C222A),
@@ -57,7 +58,7 @@ abstract final class AppTheme {
       borderSide: BorderSide(color: s.border),
     );
     return base.copyWith(
-      textTheme: appleNative ? base.textTheme.apply(fontFamily: appleFont) : base.textTheme,
+      textTheme: base.textTheme.apply(fontFamily: interfaceFont,bodyColor:s.foreground,displayColor:s.foreground),
       colorScheme: base.colorScheme.copyWith(
         primary: s.primary, onPrimary: s.primaryForeground,
         surface: s.card, onSurface: s.foreground,
