@@ -6,7 +6,8 @@
     "FIREBASE_PROJECT_ID": "moneyfliow",
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "OPENROUTER_MODEL": "openrouter/free",
-    "ALLOWED_ORIGINS": "http://localhost:8083,http://127.0.0.1:8083"
+    "ALLOWED_ORIGINS": "http://localhost:8083,http://127.0.0.1:8083",
+    "ALLOW_LOCAL_ORIGINS": "true"
   },
   "ratelimits": [
     {

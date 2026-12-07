@@ -3,10 +3,20 @@ import { refusal, systemPrompt } from './knowledge.js';
 import { publicTopic, publicTopics } from './public_topics.js';
 import { configuredProviders, generatePublicAnswer } from './providers.js';
 
+function isLocalDevelopmentOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    return url.origin === origin &&
+      ['http:', 'https:'].includes(url.protocol) &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+      url.username === '' && url.password === '';
+  } catch { return false; }
+}
 function cors(request, env) {
   const origin = request.headers.get('Origin');
   const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map(v=>v.trim()).filter(Boolean);
-  if (origin && !allowed.includes(origin)) return null;
+  const local = env.ALLOW_LOCAL_ORIGINS === 'true' && origin && isLocalDevelopmentOrigin(origin);
+  if (origin && !allowed.includes(origin) && !local) return null;
   return {
     'Cache-Control':'no-store', 'Vary':'Origin',
     ...(origin ? {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type',

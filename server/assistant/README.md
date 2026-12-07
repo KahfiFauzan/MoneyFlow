@@ -40,3 +40,25 @@ Sign into MoneyFlow, select AI Online and try "Bagaimana membangun dana darurat?
 ## Tests and limitations
 
 npm test runs mocked provider responses, authentication, quota fallback, fail-closed routing and public-topic privacy tests. It does not prove live keys, deployment, Firebase authentication, provider quota or regional eligibility. No credentials are stored in Git. Updating source code does not redeploy the Worker; run the deployment commands with authorized access. If both online providers fail, the app provides labelled on-device fallback. Do not treat general model guidance as financial advice or assume bank access. The fixed public-topic mapping deliberately sacrifices some question specificity to avoid forwarding private free text.
+
+## Troubleshoot browser connectivity
+
+The gateway supports Flutter's dynamically allocated localhost ports when ALLOW_LOCAL_ORIGINS is "true". It accepts only exact localhost, 127.0.0.1 and [::1] origins, not arbitrary websites or lookalike hostnames. Firebase ID tokens and rate limiting are still required for inference. Set ALLOW_LOCAL_ORIGINS to "false" for strict production deployment and keep only exact approved origins in ALLOWED_ORIGINS. Redeploy after changing this setting.
+
+First compare the actual deployed Worker URL with the Flutter endpoint. From server/assistant, run:
+
+```powershell
+npx wrangler whoami
+npx wrangler secret list
+npm run deploy
+```
+
+Then test the actual deployed base URL in PowerShell. Substitute the hostname printed by Wrangler if it differs from the default.
+
+```powershell
+$worker = 'https://moneyflow-assistant.fauzankahfi28.workers.dev'
+curl.exe -i "$worker/health"
+curl.exe -i -X OPTIONS "$worker/assistant" -H "Origin: http://localhost:8083" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization, content-type"
+```
+
+Health should return HTTP 200 with apiVersion 2 and status ok. OPTIONS should return HTTP 204 and Access-Control-Allow-Origin matching the browser origin. If the health URL is unavailable, check the deployed hostname and workers.dev route rather than changing provider keys. If the hostname differs from the default, use `flutter run -d chrome --web-port=8083 --dart-define=MONEYFLOW_AI_ENDPOINT=https://ACTUAL-HOST/assistant`. A deployed Worker on another domain needs a corresponding build-time endpoint override. Never share secrets or tokens.

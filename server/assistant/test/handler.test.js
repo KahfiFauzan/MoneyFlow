@@ -102,3 +102,24 @@ test('health reports configured providers without consuming quota',async()=>{
   const missing=await m.handler(new Request('https://worker.example/health'),{});
   assert.equal(missing.status,503);
 });
+
+test('development allows only exact loopback origins on dynamic Flutter ports',async()=>{
+  const m=mock(),env={...m.env,ALLOW_LOCAL_ORIGINS:'true'};
+  for(const origin of ['http://localhost:54621','http://127.0.0.1:54211','http://[::1]:8080']){
+    const res=await m.handler(new Request('https://worker.example/assistant',{
+      method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST',
+        'Access-Control-Request-Headers':'authorization,content-type'}
+    }),env);
+    assert.equal(res.status,204);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin);
+    assert.equal((await m.handler(new Request('https://worker.example/health',{headers:{Origin:origin}}),env)).status,200);
+  }
+  for(const origin of ['https://localhost.evil.example','https://evil.example','null','http://localhost@evil.example','http://localhost:8080/path']){
+    const res=await m.handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:origin}}),env);
+    assert.equal(res.status,403);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'),null);
+  }
+  const disabled=await m.handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'http://localhost:54621'}}),{...env,ALLOW_LOCAL_ORIGINS:'false'});
+  assert.equal(disabled.status,403);
+  assert.equal(m.calls.length,0);
+});
