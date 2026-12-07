@@ -187,9 +187,9 @@ class _AssistantPageState extends State<AssistantPage> {
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('MoneyFlow AI', style: TextStyle(
+            if(wide) Expanded(child: Text('MoneyFlow AI', style: TextStyle(
               color: colors.foreground, fontSize: 17, fontWeight: FontWeight.w600,letterSpacing:-.3))),
-            Flexible(child: Text(widget.previewMode ? 'Demo lokal' : checking
+            Expanded(child: Text(widget.previewMode ? 'Demo lokal' : checking
               ? 'Memeriksa Worker…' : online ? 'Cloud terpilih' : 'Di perangkat',
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colors.mutedForeground, fontSize: 11))),
@@ -220,7 +220,7 @@ class _AssistantPageState extends State<AssistantPage> {
           child: Text(connectionError!, style: TextStyle(color: colors.destructive, fontSize: 12))),
       Expanded(child: ListView(key: const ValueKey('assistant-transcript'), controller: scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
+        padding: EdgeInsets.fromLTRB(wide?24:22,24,wide?24:22,24),
         children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)

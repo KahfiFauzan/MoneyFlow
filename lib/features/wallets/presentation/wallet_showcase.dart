@@ -104,6 +104,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     return LayoutBuilder(builder:(context,bounds){
       final wide=bounds.maxWidth>=820;
       final header=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        if(wide)...[
         Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             if(wide)...[
@@ -120,6 +121,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             child:Text(tr(context,'Tambah','Add'))),
         ]),
         const SizedBox(height:9),
+        ],
         Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr(context,'Total saldo tercatat','Total recorded balance'),
@@ -132,6 +134,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           IconButton(tooltip:hidden?'Tampilkan nominal':'Sembunyikan nominal',
             onPressed:()=>setState(()=>hidden=!hidden),
             icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,color:colors.mutedForeground,size:21)),
+          if(!wide) Tooltip(message:tr(context,'Tambah dompet','Add wallet'),child:ShadButton.ghost(
+            width:44,height:44,padding:EdgeInsets.zero,onPressed:widget.onAdd,
+            child:const Icon(Icons.add_rounded,size:25))),
         ]))),
       ]);
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -149,7 +154,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         if(widget.extra!=null&&!hidden)...[const SizedBox(height:16),widget.extra!],
       ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[
+          if(wide) Row(children:[
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w700)),
@@ -159,7 +164,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               tooltip:tr(context,'Ubah desain kartu','Edit card design'),
               onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
           ]),
-          const SizedBox(height:14),
+          if(wide)const SizedBox(height:14),
           LayoutBuilder(builder:(context,c){
             final preview=PressMotion(enabled:!hidden,depth:.018,child:InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
@@ -180,6 +185,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:preview)),
               const SizedBox(height:12),Row(children:[
                 Expanded(child:money),
+                if(!wide&&widget.onStyle!=null) IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
+                  onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
                 if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
                   child:Text(tr(context,'Detail','Details'))),
               ]),
@@ -194,8 +201,14 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             WalletQuickAction(tr(context,'Catat','Record'),Icons.add_rounded,()=>widget.onRecord(active),primary:true),
             WalletQuickAction(tr(context,'Transfer','Transfer'),Icons.swap_horiz,
               widget.onTransfer==null?null:()=>widget.onTransfer!(active)),
-            WalletQuickAction(tr(context,'Rutin','Recurring'),Icons.repeat_rounded,widget.onRecurring),
-            WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,widget.onAnalytics),
+            if(wide)...[
+              WalletQuickAction(tr(context,'Rutin','Recurring'),Icons.repeat_rounded,widget.onRecurring),
+              WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,widget.onAnalytics),
+            ] else Expanded(child:PopupMenuButton<String>(tooltip:tr(context,'Opsi dompet','Wallet options'),
+              onSelected:(value){if(value=='recurring'){widget.onRecurring();}else{widget.onAnalytics();}},
+              itemBuilder:(_)=>[PopupMenuItem(value:'recurring',child:Text(tr(context,'Transaksi rutin','Recurring'))),
+                PopupMenuItem(value:'reports',child:Text(tr(context,'Laporan','Reports')))],
+              icon:const Icon(Icons.more_horiz_rounded))),
           ]),
         ])),
         const SizedBox(height:14),
@@ -252,8 +265,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           )),
         ));
       }
-      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,16,16,24),children:[
-        header,const Divider(height:1),const SizedBox(height:8),title(),
+      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(20,20,20,30),children:[
+        header,const SizedBox(height:12),const Divider(height:1),const SizedBox(height:12),title(),
         if(widget.wallets.isNotEmpty) ...[
           // Two visible accounts and the selected account, with full picker access.
           for(final wallet in [
