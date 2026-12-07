@@ -1,0 +1,2 @@
+# Brand assets
+Indonesian SVG logos: [idn-finlogos](https://github.com/hafidznoor/idn-finlogos/tree/443e012b93e5ebeb9948a12de054abca4412a7e6/icons), curated by Hafidz Noor Fauzi. Unmodified files. CC BY-NC 4.0 for collection/curation, non-commercial demo/portfolio use only. https://creativecommons.org/licenses/by-nc/4.0/. See docs/licenses for original license and notice. All marks belong to their respective owners; no endorsement or affiliation is implied. Review permissions before commercial distribution. MoneyFlow card designs are illustrations, not bank-issued cards.
