@@ -104,6 +104,6 @@ class _ProfilePhotoPageState extends State<ProfilePhotoPage> {
             child:Text(busy?tr(context,'Memproses…','Working…'):tr(context,'Simpan perubahan','Save changes'))),
           const SizedBox(height:8),
           TextButton(onPressed:busy?null:()=>Navigator.pop(context),child:Text(tr(context,'Batal','Cancel'))),
-        ]))))));
+        ])))));
   }
 }
