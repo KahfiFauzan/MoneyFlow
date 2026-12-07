@@ -1,0 +1,127 @@
+name: MoneyFlow Signed Android Release
+
+# Only a maintainer explicitly dispatches this workflow on main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-signed-apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build with permanent owner signing key and verify the APK
+        shell: bash
+        env:
+          MONEYFLOW_SIGNING_KEYSTORE_BASE64: ${{ secrets.MONEYFLOW_SIGNING_KEYSTORE_BASE64 }}
+          MONEYFLOW_SIGNING_PASSWORD: ${{ secrets.MONEYFLOW_SIGNING_PASSWORD }}
+          MONEYFLOW_REQUIRE_RELEASE_SIGNING: 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$MONEYFLOW_SIGNING_KEYSTORE_BASE64" || -z "$MONEYFLOW_SIGNING_PASSWORD" ]]; then
+            echo "Missing signing secrets. Follow docs/ANDROID-RELEASE-SIGNING.md."
+            exit 1
+          fi
+          keystore="$(mktemp "$RUNNER_TEMP/moneyflow-signing-XXXXXX")"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$MONEYFLOW_SIGNING_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$keystore"
+          unset MONEYFLOW_SIGNING_KEYSTORE_BASE64
+          export MONEYFLOW_SIGNING_STORE_FILE="$keystore"
+          expected="$(keytool -exportcert -alias moneyflow -keystore "$keystore" -storetype PKCS12 -storepass:env MONEYFLOW_SIGNING_PASSWORD | sha256sum | cut -d' ' -f1)"
+          test -n "$expected"
+          flutter build apk --release --target=lib/main.dart
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/moneyflow.apk
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          aapt="$(dirname "$signer")/aapt"
+          test -x "$aapt"
+          "$signer" verify --verbose --print-certs dist/moneyflow.apk > dist/apk-signature.txt
+          actual="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2)}' dist/apk-signature.txt)"
+          test "$actual" = "$expected"
+          "$aapt" dump permissions dist/moneyflow.apk > dist/apk-permissions.txt
+          "$aapt" dump badging dist/moneyflow.apk > dist/apk-metadata.txt
+          if grep -q 'application-debuggable' dist/apk-metadata.txt; then
+            echo "Unexpected debuggable distribution APK."
+            exit 1
+          fi
+          if grep -Eq "android\.permission\.(REQUEST_INSTALL_PACKAGES|READ_SMS|RECEIVE_SMS|SEND_SMS|READ_CONTACTS|WRITE_CONTACTS|READ_CALL_LOG|WRITE_CALL_LOG|MANAGE_EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW|QUERY_ALL_PACKAGES|BIND_ACCESSIBILITY_SERVICE)'" dist/apk-permissions.txt; then
+            echo "Unexpected high-risk permission. Review the merged APK permissions before releasing."
+            exit 1
+          fi
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          printf '%s\n' "$version" > dist/version.txt
+          printf '%s\n' "$GITHUB_SHA" > dist/source-commit.txt
+          (cd dist && sha256sum moneyflow.apk > moneyflow.apk.sha256)
+      - name: Test native NFC adapters
+        working-directory: android
+        run: bash ./gradlew :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MoneyFlow-owner-signed-Android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-signed-apk:
+    needs: build-signed-apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-owner-signed-Android
+          path: dist
+      - name: Publish separate owner-signed preview with verification reports
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c moneyflow.apk.sha256
+          version="$(cat version.txt)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          test "$(cat source-commit.txt)" = "$GITHUB_SHA"
+          tag="v${version%%+*}-signed.${version##*+}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "This signed version already exists. Increment the version for a new build; never replace published binaries."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          MoneyFlow owner-signed Android preview.
+
+          This APK uses the permanent MoneyFlow signing certificate rather than the CI debug certificate. The build checks the certificate against the configured keystore, verifies APK signatures, checks selected high-risk permissions, and publishes a SHA-256 checksum and the merged permission report. These checks do not constitute a malware scan or guarantee that browsers, messaging apps or Play Protect will not warn.
+
+          Existing debug-signed installations cannot be updated in place if their certificates differ. Verify backups and Firebase synchronization before migrating; do not uninstall blindly. Google Sign-In or other Firebase integrations may require registering the new certificate fingerprints.
+
+          NFC balance readers are experimental. Confirm results against the issuer's app. No top-up or physical card writes. iOS uses its separate Apple signing flow.
+          EOF
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 apk-signature.txt apk-permissions.txt apk-metadata.txt source-commit.txt \
+            --target "$GITHUB_SHA" --title "MoneyFlow $version (owner-signed Android preview)" --prerelease --notes-file notes.md

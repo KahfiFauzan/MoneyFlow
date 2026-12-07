@@ -7,6 +7,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseStore = System.getenv("MONEYFLOW_SIGNING_STORE_FILE")
+val releasePassword = System.getenv("MONEYFLOW_SIGNING_PASSWORD")
+val requireReleaseSigning = System.getenv("MONEYFLOW_REQUIRE_RELEASE_SIGNING") == "true"
+val hasReleaseSigning = !releaseStore.isNullOrBlank() && !releasePassword.isNullOrBlank()
+
+// A requested signed distribution must fail closed; never silently use debug signing.
+if (requireReleaseSigning || releaseStore != null || releasePassword != null) {
+    require(hasReleaseSigning) { "MoneyFlow release signing configuration is incomplete." }
+    require(file(releaseStore!!).isFile) { "MoneyFlow release keystore file was not found." }
+}
+
 android {
     namespace = "com.example.moneyflow"
     compileSdk = flutter.compileSdkVersion
@@ -34,11 +45,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("moneyflowRelease") {
+                storeFile = file(releaseStore!!)
+                storeType = "PKCS12"
+                storePassword = releasePassword
+                keyAlias = "moneyflow"
+                keyPassword = releasePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Existing CI previews remain debug-signed; owner releases require the
+            // permanent signing identity and are built by a separate manual workflow.
+            signingConfig = signingConfigs.getByName(
+                if (hasReleaseSigning) "moneyflowRelease" else "debug"
+            )
         }
     }
 }
