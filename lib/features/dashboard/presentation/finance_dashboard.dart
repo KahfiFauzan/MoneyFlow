@@ -265,14 +265,14 @@ class _Shortcut extends StatelessWidget {
   final bool primary;
   @override Widget build(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
-    return Expanded(child:Semantics(button:true,enabled:onTap!=null,child:InkWell(
+    return Expanded(child:Semantics(button:true,enabled:onTap!=null,child:PressMotion(enabled:onTap!=null,child:InkWell(
       onTap:onTap,borderRadius:BorderRadius.circular(10),child:Opacity(opacity: onTap == null ? 0.4 : 1.0,child:Padding(
         padding:const EdgeInsets.symmetric(vertical:3),child:Column(children:[
           Container(width:42,height:42,decoration:BoxDecoration(
             color:primary?c.primary:c.accent.withValues(alpha:.56),shape:BoxShape.circle),
             child:Center(child:FlowGlyph.fromMaterial(icon,size:21,color:primary?c.primaryForeground:c.primary))),
           const SizedBox(height:6),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w500)),
-        ]))))));
+        ])))))));
   }
 }
 class _AccountGrid extends StatelessWidget {

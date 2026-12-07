@@ -42,10 +42,10 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   image_path_ios: "assets/images/moneyflow_logo.png"
   image_path: "assets/images/moneyflow_logo.png"
-  adaptive_icon_background: "#14264A"
+  adaptive_icon_background: "#203142"
   adaptive_icon_foreground: "assets/images/moneyflow_foreground.png"
   web:
     generate: true
     image_path: "assets/images/moneyflow_logo.png"
-    background_color: "#14264A"
-    theme_color: "#14264A"
+    background_color: "#203142"
+    theme_color: "#203142"

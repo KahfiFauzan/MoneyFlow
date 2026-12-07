@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import '../shared/workspace_motion.dart';
 
 abstract final class AppTheme {
   // Use the actual Apple platform system font; never redistribute SF files.
   static bool get appleNative => !kIsWeb && (defaultTargetPlatform==TargetPlatform.iOS || defaultTargetPlatform==TargetPlatform.macOS);
   static const appleFont = '.SF UI Text';
-  static const brand = Color(0xFF14264A);
-  static const income = Color(0xFF2459B8);
-  static const expense = Color(0xFFB43A3A);
-  static const incomeDark = Color(0xFF9AC8FF);
-  static const expenseDark = Color(0xFFF0A0A0);
+  static const brand = Color(0xFF203142);
+  static const income = Color(0xFF246650);
+  static const expense = Color(0xFFAD4946);
+  static const incomeDark = Color(0xFF8CCAB5);
+  static const expenseDark = Color(0xFFE8A29F);
 
   static Color incomeColor(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? incomeDark : income;
@@ -21,14 +22,14 @@ abstract final class AppTheme {
     brightness: Brightness.light,
     textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.light(
-      background: Color(0xFFF4F7FB), foreground: Color(0xFF172437),
+      background: Color(0xFFF5F5F2), foreground: Color(0xFF20262B),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
-      primary: Color(0xFF245DC0), primaryForeground: Color(0xFFFFFFFF),
-      secondary: Color(0xFFEAF0F7), secondaryForeground: Color(0xFF172437),
-      muted: Color(0xFFEAF0F7), mutedForeground: Color(0xFF53657D),
-      accent: Color(0xFFE5EEFF), accentForeground: Color(0xFF245DC0),
-      border: Color(0xFFD7E1EE), input: Color(0xFFD7E1EE),
-      ring: Color(0xFF245DC0),
+      primary: Color(0xFF345D84), primaryForeground: Color(0xFFFFFFFF),
+      secondary: Color(0xFFEBEDEB), secondaryForeground: Color(0xFF20262B),
+      muted: Color(0xFFEBEDEB), mutedForeground: Color(0xFF5D666C),
+      accent: Color(0xFFE3EBF1), accentForeground: Color(0xFF345D84),
+      border: Color(0xFFDADFDA), input: Color(0xFFDADFDA),
+      ring: Color(0xFF345D84),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );
@@ -37,14 +38,14 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.dark(
-      background: Color(0xFF12171F), foreground: Color(0xFFF2F4F7),
-      card: Color(0xFF1D242E), popover: Color(0xFF1D242E),
-      primary: Color(0xFF94BEF5), primaryForeground: Color(0xFF172B48),
-      secondary: Color(0xFF252D38), secondaryForeground: Color(0xFFF2F4F7),
-      muted: Color(0xFF252D38), mutedForeground: Color(0xFFADB7C4),
-      accent: Color(0xFF29384C), accentForeground: Color(0xFFDCE9FA),
-      border: Color(0xFF343E4B), input: Color(0xFF343E4B),
-      ring: Color(0xFF94BEF5),
+      background: Color(0xFF191C20), foreground: Color(0xFFF0F1EF),
+      card: Color(0xFF22262B), popover: Color(0xFF22262B),
+      primary: Color(0xFFA4C6E2), primaryForeground: Color(0xFF1B2C3B),
+      secondary: Color(0xFF2B3035), secondaryForeground: Color(0xFFF0F1EF),
+      muted: Color(0xFF2B3035), mutedForeground: Color(0xFFADB4B9),
+      accent: Color(0xFF303B46), accentForeground: Color(0xFFD6E3ED),
+      border: Color(0xFF373D43), input: Color(0xFF373D43),
+      ring: Color(0xFFA4C6E2),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );
@@ -63,6 +64,12 @@ abstract final class AppTheme {
         onSurfaceVariant: s.mutedForeground, outline: s.border,
         error: base.brightness == Brightness.dark ? expenseDark : expense,
       ),
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        ...base.pageTransitionsTheme.builders,
+        TargetPlatform.windows: const WorkspaceRouteMotion(),
+        TargetPlatform.linux: const WorkspaceRouteMotion(),
+        TargetPlatform.fuchsia: const WorkspaceRouteMotion(),
+      }),
       scaffoldBackgroundColor: s.background,
       cardColor: s.card, dividerColor: s.border,
       appBarTheme: AppBarTheme(

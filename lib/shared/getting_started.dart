@@ -92,6 +92,8 @@ class _GuideDialogState extends State<_GuideDialog>{
               duration:motionDuration(context,220),curve:Curves.easeOutCubic,
               builder:(context,value,_)=>LinearProgressIndicator(value:value,minHeight:4,borderRadius:BorderRadius.circular(4))),
             const SizedBox(height:24),
+            AnimatedSize(duration:motionDuration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.topLeft,
+              child:EntranceMotion(key:ValueKey(index),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Align(alignment:Alignment.centerLeft,child:Container(width:56,height:56,
               decoration:BoxDecoration(color:colors.accent,borderRadius:BorderRadius.circular(14)),
               child:FlowGlyph.fromMaterial(s.icon,color:colors.primary,size:28))),
@@ -99,6 +101,7 @@ class _GuideDialogState extends State<_GuideDialog>{
             Text(tr(context,s.idTitle,s.enTitle),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w700,letterSpacing:-.5)),
             const SizedBox(height:10),
             Text(tr(context,s.idBody,s.enBody),style:TextStyle(fontSize:14,height:1.55,color:colors.mutedForeground)),
+              ]))),
             const SizedBox(height:24),
             ShadButton(expands:true,height:46,onPressed:(){
               if(end){Navigator.pop(context,GuideDestination.home);}

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
+import '../../../shared/fintech_surface.dart';
 import '../domain/card_catalog.dart';
 import '../domain/wallet.dart';
 
@@ -9,8 +11,10 @@ import '../domain/wallet.dart';
 Future<String?> chooseWallet(BuildContext context,List<Wallet> wallets,String selectedId,
     {Map<String,double> balances=const {},bool hidden=false}) =>
   showModalBottomSheet<String>(context:context,isScrollControlled:true,
-    useSafeArea:true,showDragHandle:true,constraints:const BoxConstraints(maxWidth:520),
-    builder:(context)=>_WalletPicker(wallets:wallets,selectedId:selectedId,balances:balances,hidden:hidden));
+    sheetAnimationStyle:sheetMotion(context),backgroundColor:Colors.transparent,
+    useSafeArea:true,showDragHandle:false,constraints:const BoxConstraints(maxWidth:520),
+    builder:(context)=>FrostedSurface(radius:26,tintOpacity:.92,blurSigma:20,
+      child:Material(type:MaterialType.transparency,child:_WalletPicker(wallets:wallets,selectedId:selectedId,balances:balances,hidden:hidden))));
 
 class _WalletPicker extends StatefulWidget {
   const _WalletPicker({required this.wallets,required this.selectedId,required this.balances,required this.hidden});
@@ -32,9 +36,12 @@ class _WalletPickerState extends State<_WalletPicker> {
     return Padding(padding:EdgeInsets.only(bottom:media.viewInsets.bottom),
       child:SafeArea(top:false,child:SizedBox(
         height:((media.size.height-media.viewInsets.bottom)*.76).clamp(180.0,600.0).toDouble(),
-        child:Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),child:Column(
+        child:Padding(padding:const EdgeInsets.fromLTRB(16,12,16,12),child:Column(
           crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            Text(tr(context,'Pilih dompet','Choose wallet'),style:const TextStyle(fontSize:23,fontWeight:FontWeight.w700)),
+            Center(child:Container(width:34,height:4,decoration:BoxDecoration(color:colors.mutedForeground.withValues(alpha:.45),borderRadius:BorderRadius.circular(4)))),
+            const SizedBox(height:8),
+            Row(children:[Expanded(child:Text(tr(context,'Pilih dompet','Choose wallet'),style:const TextStyle(fontSize:23,fontWeight:FontWeight.w600))),
+              IconButton(tooltip:tr(context,'Tutup','Close'),onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.close_rounded,size:21))]),
             const SizedBox(height:3),
             Text('${widget.wallets.length} ${tr(context,'rekening dan dompet','accounts and wallets')}',
               style:TextStyle(fontSize:12,color:colors.mutedForeground)),
@@ -47,7 +54,7 @@ class _WalletPickerState extends State<_WalletPicker> {
                 itemBuilder:(context,i){
                   final wallet=filtered[i],selected=filtered[i].id==widget.selectedId;
                   final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
-                  return Material(color:selected?colors.accent:Colors.transparent,borderRadius:BorderRadius.circular(10),
+                  return PressMotion(child:Material(color:selected?colors.accent:Colors.transparent,borderRadius:BorderRadius.circular(10),
                     child:ListTile(key:ValueKey('pick-wallet-${wallet.id}'),selected:selected,
                       contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
                       leading:Icon(wallet.type=='Bank'?Icons.account_balance_outlined:Icons.account_balance_wallet_outlined,
@@ -61,7 +68,7 @@ class _WalletPickerState extends State<_WalletPicker> {
                         const SizedBox(width:6),
                         Icon(selected?Icons.check_circle_rounded:Icons.chevron_right_rounded,size:19,color:colors.primary),
                       ])),
-                      onTap:()=>Navigator.pop(context,wallet.id)));
+                      onTap:()=>Navigator.pop(context,wallet.id))));
                 })),
           ],
         )),

@@ -48,8 +48,13 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   }
 
   void select(Wallet wallet) {
+    if(selected?.id==wallet.id)return;
     setState(()=>selectedId=wallet.id);
-    if(desktopScroll.hasClients){desktopScroll.jumpTo(0);}
+    if(desktopScroll.hasClients){
+      final duration=motionDuration(context,240);
+      if(duration==Duration.zero){desktopScroll.jumpTo(0);}
+      else{desktopScroll.animateTo(0,duration:duration,curve:Curves.easeOutCubic);}
+    }
   }
 
   Future<void> pick() async {
@@ -156,9 +161,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           ]),
           const SizedBox(height:14),
           LayoutBuilder(builder:(context,c){
-            final preview=InkWell(key:ValueKey('wallet-card-${active.id}'),
+            final preview=PressMotion(enabled:!hidden,depth:.018,child:InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
-              borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active)));
+              borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active))));
             final stacked=!wide||c.maxWidth<260;
             final money=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(tr(context,'Saldo tersedia (catatan)','Recorded balance'),
@@ -227,8 +232,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                         itemBuilder:(context,i){
                           final wallet=filtered[i];
                           final isSelected=wallet.id==active?.id;
-                          return Material(color:isSelected?colors.accent:colors.card,
-                            borderRadius:BorderRadius.circular(10),child:ListTile(
+                          return AnimatedContainer(duration:motionDuration(context,220),curve:Curves.easeOutCubic,
+                            decoration:BoxDecoration(color:isSelected?colors.accent:Colors.transparent,borderRadius:BorderRadius.circular(10)),
+                            child:PressMotion(child:Material(type:MaterialType.transparency,child:ListTile(
                               key:ValueKey('desktop-wallet-${wallet.id}'),selected:isSelected,
                               contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:3),
                               leading:Icon(iconFor(wallet),color:colors.primary,size:20),
@@ -236,7 +242,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                                 style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13)),
                               subtitle:Text(hidden?'••••••':idr(balances[wallet.name]??0),maxLines:1,overflow:TextOverflow.ellipsis),
                               trailing:Icon(isSelected?Icons.check_circle_outline:Icons.chevron_right,size:18,color:colors.mutedForeground),
-                              onTap:()=>select(wallet)));
+                              onTap:()=>select(wallet)))));
                         })),
                   ]))),
                 const SizedBox(width:18),
@@ -255,8 +261,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             if(active!=null&&!widget.wallets.take(2).any((w)=>w.id==active.id))active,
           ])
             Padding(padding:const EdgeInsets.only(bottom:5),
-              child:Material(color:wallet.id==active?.id?colors.accent.withValues(alpha:.65):Colors.transparent,
-                borderRadius:BorderRadius.circular(12),child:ListTile(
+              child:AnimatedContainer(duration:motionDuration(context,220),curve:Curves.easeOutCubic,
+                decoration:BoxDecoration(color:wallet.id==active?.id?colors.accent:Colors.transparent,borderRadius:BorderRadius.circular(12)),
+                child:PressMotion(child:Material(type:MaterialType.transparency,child:ListTile(
                   key:ValueKey('mobile-wallet-${wallet.id}'),
                   dense:true,visualDensity:VisualDensity.compact,
                   contentPadding:const EdgeInsets.symmetric(horizontal:9),
@@ -273,7 +280,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                       Icon(wallet.id==active?.id?Icons.check_rounded:Icons.chevron_right_rounded,
                         size:17,color:wallet.id==active?.id?colors.primary:colors.mutedForeground),
                     ])),
-                  onTap:()=>select(wallet)))),
+                  onTap:()=>select(wallet)))))),
           const SizedBox(height:10),
         ],
         detail,

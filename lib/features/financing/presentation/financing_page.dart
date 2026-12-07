@@ -196,6 +196,7 @@ class _PlanTile extends StatelessWidget {
           style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600))),
       ]),
       Material(type: MaterialType.transparency, child: ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,
+        expansionAnimationStyle:AnimationStyle(duration:motionDuration(context,260),reverseDuration:motionDuration(context,190),curve:Curves.easeOutCubic,reverseCurve:Curves.easeInOut),
         title:const Text('Detail & jadwal',style:TextStyle(fontSize:13,fontWeight:FontWeight.w500)),
         children:[
           _Detail('Pokok tersisa',plan.remainingPrincipal == null ? 'Tidak diketahui' : idr(plan.remainingPrincipal!)),

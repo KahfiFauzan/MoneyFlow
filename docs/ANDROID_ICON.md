@@ -1,5 +1,2 @@
-# Android launcher artwork
-
-The Android 8+ adaptive icon uses an original two-layer folded ledger mark, rather than the old MF monogram. The vector is stored in drawable/moneyflow_launcher_mark.xml; its navy background is defined in values/colors.xml. The design source is assets/images/moneyflow_android_mark.svg. Samsung S23 uses the adaptive icon.
-
-Do not run flutter_launcher_icons blindly: the existing legacy PNG sources still represent the old mark, and icon regeneration would replace the adaptive configuration. Android pre-26, iOS, desktop and web launcher images are not changed in this iteration. The in-app identity remains the text wordmark. Review the new mark on-device before replacing the remaining native assets.
+# MoneyFlow launcher identity
+Original MF monogram, drawn from a 100-unit geometric artboard. Single ink color #F4F6F3 on slate #203142. Android 8+ adaptive mark scales to 72% around the center to stay within the adaptive mask safe region. The Flutter painter, SVG favicon, legacy Android, iOS, macOS, Windows and web icon artwork share this design. The 1024px foreground PNG is provided for flutter_launcher_icons configuration; retain the native vector for Android adaptive icons. No bank-card artwork is modified.

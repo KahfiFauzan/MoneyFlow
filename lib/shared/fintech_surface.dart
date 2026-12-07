@@ -8,7 +8,7 @@ class NavyAtmosphere extends StatelessWidget {
   const NavyAtmosphere({super.key, required this.child, this.radius = 0});
   final Widget child;
   final double radius;
-  static const base = Color(0xFF101C30);
+  static const base = Color(0xFF203142);
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -17,13 +17,13 @@ class NavyAtmosphere extends StatelessWidget {
       const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
         color: base,
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF19283D), base, Color(0xFF0F1928)],
+          colors: [Color(0xFF2B3D4B), base, Color(0xFF202830)],
           stops: [0, .53, 1]),
       ))),
       const Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: Alignment(.95, -.75), radius: .95,
-          colors: [Color(0x183B82F6), Color(0x003B82F6)],
+          colors: [Color(0x147DA5C4), Color(0x007DA5C4)],
         )),
       ))),
       child,
@@ -47,8 +47,8 @@ class FrostedSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final highContrast = MediaQuery.of(context).highContrast;
-    final tint = navy ? const Color(0xFF18283C) : colors.card;
-    final border = navy ? const Color(0xFF3D506B) : colors.border;
+    final tint = navy ? const Color(0xFF243442) : colors.card;
+    final border = navy ? const Color(0xFF465766) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
       color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
       borderRadius: BorderRadius.circular(radius),
@@ -75,26 +75,8 @@ class GlassWorkspace extends StatelessWidget {
     if (MediaQuery.highContrastOf(context)) {
       return _AmbientColorScope(enabled: false, child: ColoredBox(color: colors.background, child: child));
     }
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if(dark){return _AmbientColorScope(enabled:animateColors,child:ColoredBox(color:colors.background,child:child));}
-    return _AmbientColorScope(enabled: animateColors, child: Stack(fit: StackFit.passthrough, children: [
-      Positioned.fill(child: IgnorePointer(child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.background,
-          gradient: RadialGradient(
-            center: const Alignment(-.85, -.8), radius: 1.1,
-            colors: [const Color(0xFFE9F0F9), colors.background],
-          ),
-        ),
-      ))),
-      Positioned.fill(child: IgnorePointer(child: DecoratedBox(
-        decoration: BoxDecoration(gradient: RadialGradient(
-          center: const Alignment(.95, .25), radius: .85,
-          colors: [const Color(0x107A8BC6), const Color(0x007A8BC6)],
-        )),
-      ))),
-      child,
-    ]));
+    return _AmbientColorScope(enabled:animateColors,
+      child:ColoredBox(color:colors.background,child:child));
   }
 }
 
@@ -201,13 +183,13 @@ class _GlassReflection extends CustomPainter {
     // Restrained blue/steel lighting. No purple ribbon, neon or rainbow.
     final blend = (1 - math.cos(angle)) / 2;
     final drift = math.sin(angle) * .26;
-    final top = Color.lerp(const Color(0xFF2D527D),const Color(0xFF3A536F),blend)!;
+    final top = Color.lerp(const Color(0xFF354C60),const Color(0xFF3C4C59),blend)!;
     canvas.drawRect(rect,Paint()..shader=LinearGradient(
       begin: Alignment(-1+drift,-1),end:const Alignment(1,1),
-      colors:[top,const Color(0xFF192A40),const Color(0xFF172337)],
+      colors:[top,const Color(0xFF283744),const Color(0xFF222C34)],
       stops:const [0,.55,1],
     ).createShader(rect));
-    final glow=Color.lerp(const Color(0x527AB5F4),const Color(0x3C8FA8C4),blend)!;
+    final glow=Color.lerp(const Color(0x407DA8CA),const Color(0x308EADB9),blend)!;
     canvas.drawRect(rect,Paint()..shader=RadialGradient(
       center:Alignment(.65*math.sin(angle),-.75),
       radius:.88,colors:[glow,glow.withValues(alpha:0)],
