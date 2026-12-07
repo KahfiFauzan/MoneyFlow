@@ -8,6 +8,7 @@ import '../../../shared/brand_logo.dart';
 import '../domain/card_catalog.dart';
 import 'card_artwork.dart';
 import 'card_finish.dart';
+import 'manual_wallet_mascot.dart';
 
 class BankCardPreview extends StatelessWidget {
   const BankCardPreview({super.key, required this.name, required this.style,
@@ -52,15 +53,14 @@ class BankCardPreview extends StatelessWidget {
             // The artboard is shared by small thumbnails and full-size cards.
             MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.contain,
               child: SizedBox(width: 320, height: 202,
-              child: Padding(padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
+              child: card.id=='custom'? _ManualWalletFace(name:name,owner:owner,ink:ink,base:finish.base,
+                balance:balance,hideBalance:hideBalance,showAmount:showAmount,style:style,animate: animatedLight)
+              : Padding(padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
                 child: DefaultTextStyle(style: TextStyle(fontFamily:AppTheme.interfaceFont,color: ink, fontSize: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Align(alignment:Alignment.centerLeft,child:card.id=='custom'
-                        ? Text(name.trim().isEmpty?tr(context,'Dompet','Wallet'):name,
-                          maxLines:1,overflow:TextOverflow.ellipsis,
-                          style:TextStyle(fontSize:22,fontWeight:FontWeight.w600,color:ink,letterSpacing:-.45))
-                        : BrandLogo.wallet(preset:card,label:card.issuer,width:108,height:30,cardInk:ink,fallbackSize:titleSize))),
+                      Expanded(child: Align(alignment:Alignment.centerLeft,child:
+                        BrandLogo.wallet(preset:card,label:card.issuer,width:108,height:30,cardInk:ink,fallbackSize:titleSize))),
                       const SizedBox(width: 8),
                       Text(kind, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                         letterSpacing: 1.1, color: ink)),
@@ -100,6 +100,47 @@ class BankCardPreview extends StatelessWidget {
         ),
       )),
     ));
+  }
+}
+
+/// Manual accounts have their own illustrated layout. The artwork never
+/// shares the amount's text bounds, including with very long ledger values.
+class _ManualWalletFace extends StatelessWidget{
+  const _ManualWalletFace({required this.name,required this.owner,required this.ink,required this.base,
+    required this.balance,required this.hideBalance,required this.showAmount,required this.style,required this.animate});
+  final String name,owner,style;
+  final Color ink,base;
+  final double? balance;
+  final bool hideBalance,showAmount,animate;
+  @override Widget build(BuildContext context){
+    return DefaultTextStyle(style:TextStyle(fontFamily:AppTheme.interfaceFont,color:ink,fontSize:12),
+      child:Stack(children:[
+        Positioned(left:18,right:78,top:17,child:Text(
+          name.trim().isEmpty?tr(context,'Dompet','Wallet'):name,
+          maxLines:1,overflow:TextOverflow.ellipsis,
+          style:TextStyle(fontSize:22,fontWeight:FontWeight.w600,color:ink,letterSpacing:-.5))),
+        Positioned(right:17,top:23,child:Text('MANUAL',
+          style:TextStyle(fontSize:9,fontWeight:FontWeight.w600,letterSpacing:1.3,color:ink))),
+        Positioned(left:18,right:20,top:47,child:Text(tr(context,'Dompet pribadi','Personal wallet'),
+          style:TextStyle(fontSize:12,fontWeight:FontWeight.w500,color:ink.withValues(alpha:.88)))),
+        Positioned(left:18,top:86,right:119,bottom:43,child:Column(
+          mainAxisAlignment:MainAxisAlignment.end,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            if(showAmount)...[
+              Text(tr(context,'Saldo tercatat','Recorded balance'),style:TextStyle(fontSize:11,color:ink)),
+              const SizedBox(height:6),
+              FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+                child:Text(hideBalance?'••••••••':idr(balance!),key:const ValueKey('manual-wallet-amount'),
+                  style:const TextStyle(fontSize:29,fontWeight:FontWeight.w600,letterSpacing:-.8,
+                    fontFeatures:[ui.FontFeature.tabularFigures()]))),
+            ]else Text(style.toUpperCase(),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600,letterSpacing:1.3)),
+          ])),
+        Positioned(left:204,top:54,width:105,height:108,child:ManualWalletMascot(base:base,animate:animate)),
+        Positioned(left:18,right:18,bottom:15,child:Row(children:[
+          Expanded(child:Text(owner.isEmpty?'MoneyFlow':owner,maxLines:1,overflow:TextOverflow.ellipsis,
+            style:const TextStyle(fontSize:11,fontWeight:FontWeight.w500))),
+          const Text('moneyflow.',style:TextStyle(fontSize:11,fontWeight:FontWeight.w600)),
+        ])),
+      ]));
   }
 }
 

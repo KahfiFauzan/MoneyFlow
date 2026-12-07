@@ -78,6 +78,7 @@ class GlassWorkspace extends StatelessWidget {
   const GlassWorkspace({super.key, required this.child, this.animateColors = true});
   final Widget child;
   final bool animateColors;
+  static bool colorMotionEnabledOf(BuildContext context)=>_AmbientColorScope.enabledOf(context);
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
