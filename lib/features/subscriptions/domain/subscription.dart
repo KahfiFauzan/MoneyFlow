@@ -32,6 +32,7 @@ class Subscription {
     required this.due,
     required this.anchorDay,
     this.active = true,
+    this.lastPaidAt,
   });
 
   final String id, name, service, wallet;
@@ -39,6 +40,8 @@ class Subscription {
   final BillingCycle cycle;
   final DateTime due;
   final bool active;
+  /// Actual recorded payment timestamp, not the next scheduled due date.
+  final DateTime? lastPaidAt;
 
   double get monthlyEquivalent => switch (cycle) {
     BillingCycle.weekly => amount * 52 / 12,
@@ -46,10 +49,10 @@ class Subscription {
     BillingCycle.yearly => amount / 12,
   };
 
-  Subscription copyWith({String? id, bool? active, DateTime? due}) => Subscription(
+  Subscription copyWith({String? id, bool? active, DateTime? due, DateTime? lastPaidAt}) => Subscription(
     id: id ?? this.id, name: name, service: service, amount: amount,
     wallet: wallet, cycle: cycle, due: due ?? this.due, anchorDay: anchorDay,
-    active: active ?? this.active,
+    active: active ?? this.active, lastPaidAt:lastPaidAt??this.lastPaidAt,
   );
 
   void validate() {

@@ -57,6 +57,7 @@ class _SubscriptionEditorState extends State<_SubscriptionEditor> {
       id: original?.id ?? '', name: name.text.trim(), service: service,
       amount: nominal, wallet: wallet, cycle: cycle, due: calendarDay(due),
       anchorDay: sameDate ? original.anchorDay : due.day, active: original?.active ?? true,
+      lastPaidAt:original?.lastPaidAt,
     );
     try {
       row.validate();

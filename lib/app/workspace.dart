@@ -147,7 +147,8 @@ class _WorkspaceState extends State<Workspace> {
   }
   Future<void> openSubscriptions(List<Wallet> values, {String? initialWallet}) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
-      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet)));
+      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet,
+      balances:{for(final w in values)w.name:FinanceSummary(recentEntries).walletBalance(w.name)})));
 
   Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => CalendarScreen(finance: repository, subscriptions: subscriptions,
@@ -223,7 +224,7 @@ class _WorkspaceState extends State<Workspace> {
           if(snapshot.hasError)return const Center(child:Text('Langganan tidak dapat dimuat.'));
           if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
           return SubscriptionsPage(key:ValueKey('scope-$obligationWallet'),rows:snapshot.data!,
-            wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,
+            wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,balances:{for(final w in values)w.name:summary.walletBalance(w.name)},
             onSave:subscriptions.save,onActive:subscriptions.setActive,onDelete:subscriptions.delete,
             onPaid:subscriptions.confirmPayment);
         }),

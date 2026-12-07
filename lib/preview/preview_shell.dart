@@ -299,7 +299,7 @@ class _PreviewShellState extends State<PreviewShell> {
     setState(() {
       entries.add(FinanceEntry(id:'demo-${++sequence}',title:row.name,amount:-row.amount.toDouble(),
         category:'Tagihan',wallet:row.wallet,date:DateTime.now()));
-      subscriptions[i]=row.copyWith(due:nextBillingDate(row.due,row.cycle,row.anchorDay));
+      subscriptions[i]=row.copyWith(due:nextBillingDate(row.due,row.cycle,row.anchorDay),lastPaidAt:DateTime.now());
     });
   }
 
@@ -337,7 +337,7 @@ class _PreviewShellState extends State<PreviewShell> {
         onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(key:ValueKey('report-$reportScope'),summary:summary,financing:financing,initialWallet:reportScope,wallets:wallets.map((w)=>w.name).toList(),onCalendar:()=>select(5)),
       SubscriptionsPage(key:ValueKey('subscriptions-$subscriptionScope'),rows:subscriptions,
-        wallets:wallets.map((w)=>w.name).toList(),initialWallet:subscriptionScope,onSave:saveSubscription,
+        wallets:wallets.map((w)=>w.name).toList(),initialWallet:subscriptionScope,balances:{for(final w in wallets)w.name:summary.walletBalance(w.name)},onSave:saveSubscription,
         onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,financing:financing,onBills:()=>select(7),onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
       AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,
@@ -356,7 +356,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text(tr(context,'Mode demo · UI r23','Demo mode · UI r23'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r24','Demo mode · UI r24'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(CupertinoIcons.chevron_left)),

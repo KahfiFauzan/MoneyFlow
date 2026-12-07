@@ -41,11 +41,13 @@ class _SubscriptionCarouselState extends State<SubscriptionCarousel>{
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
         Expanded(child:Text(tr(context,'Tagihan berikutnya','Upcoming bills'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w600,color:c.foreground))),
+        if(widget.rows.length>1)...[
         Text('${current+1}/${widget.rows.length}',style:TextStyle(fontSize:12,color:c.mutedForeground)),
         IconButton(tooltip:tr(context,'Langganan sebelumnya','Previous subscription'),onPressed:current==0?null:()=>move(-1),
           icon:const Icon(Icons.chevron_left_rounded,size:22)),
         IconButton(tooltip:tr(context,'Langganan berikutnya','Next subscription'),onPressed:current>=widget.rows.length-1?null:()=>move(1),
           icon:const Icon(Icons.chevron_right_rounded,size:22)),
+        ],
       ]),
       SizedBox(height:122,child:HorizontalDragRegion(
         child:PageView.builder(

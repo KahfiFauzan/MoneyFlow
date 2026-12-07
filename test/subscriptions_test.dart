@@ -26,6 +26,12 @@ void main() {
       row('paused', 999000, BillingCycle.monthly, active: false),
     ]), 122000);
   });
+  test('recorded payment timestamp survives pausing and resuming',(){
+    final paid=DateTime(2026,12,7,15,30);
+    final subscription=row('paid',50000,BillingCycle.monthly).copyWith(lastPaidAt:paid);
+    expect(subscription.copyWith(active:false).lastPaidAt,paid);
+    expect(subscription.copyWith(due:DateTime(2027,2,28)).lastPaidAt,paid);
+  });
   test('invalid amounts cannot be stored', () {
     expect(() => row('bad', 0, BillingCycle.monthly).validate(), throwsArgumentError);
   });

@@ -18,6 +18,7 @@ class SubscriptionRepository {
       cycle: BillingCycle.values.byName(data['cycle'] as String),
       due: calendarDay(due), anchorDay: (data['anchorDay'] as num).toInt(),
       active: data['active'] == true,
+      lastPaidAt: data['lastPaidAt'] is Timestamp?(data['lastPaidAt'] as Timestamp).toDate():null,
     );
     row.validate();
     return row;

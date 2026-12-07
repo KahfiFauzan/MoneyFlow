@@ -61,7 +61,7 @@ class _SubscriptionPreviewState extends State<SubscriptionPreview> {
     }
     setState(() {
       paidTotal += row.amount;
-      rows[index] = row.copyWith(due: nextBillingDate(row.due, row.cycle, row.anchorDay));
+      rows[index] = row.copyWith(due:nextBillingDate(row.due,row.cycle,row.anchorDay),lastPaidAt:DateTime.now());
     });
   }
 
