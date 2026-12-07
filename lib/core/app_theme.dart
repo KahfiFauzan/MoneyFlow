@@ -39,20 +39,23 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     textTheme: ShadTextTheme(family: interfaceFont),
     colorScheme: const ShadBlueColorScheme.dark(
-      background: Color(0xFF15191F), foreground: Color(0xFFEBEEF3),
-      card: Color(0xFF1C222A), popover: Color(0xFF1C222A),
-      primary: Color(0xFFA5C9F3), primaryForeground: Color(0xFF162C45),
-      secondary: Color(0xFF252B34), secondaryForeground: Color(0xFFEBEEF3),
-      muted: Color(0xFF252B34), mutedForeground: Color(0xFFADB7C3),
-      accent: Color(0xFF28394C), accentForeground: Color(0xFFD8EBFF),
-      border: Color(0xFF323B47), input: Color(0xFF323B47),
-      ring: Color(0xFFA9D1F5),
+      // A single steel-navy palette: surfaces are lighter than the canvas,
+      // rather than black/gray panels dropped over a blue background.
+      background: Color(0xFF142638), foreground: Color(0xFFEFF5FC),
+      card: Color(0xFF20364B), popover: Color(0xFF263D53),
+      primary: Color(0xFFB7D9FA), primaryForeground: Color(0xFF152D45),
+      secondary: Color(0xFF294258), secondaryForeground: Color(0xFFEFF5FC),
+      muted: Color(0xFF294258), mutedForeground: Color(0xFFB8CDDF),
+      accent: Color(0xFF34526D), accentForeground: Color(0xFFE2F0FF),
+      border: Color(0xFF3B536B), input: Color(0xFF3B536B),
+      ring: Color(0xFFB7D9FA),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );
 
   static ThemeData material(BuildContext context, ThemeData base) {
-    final s = (base.brightness == Brightness.dark ? dark : light).colorScheme;
+    final isDark=base.brightness==Brightness.dark;
+    final s = (isDark ? dark : light).colorScheme;
     final outline = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: s.border),
@@ -63,6 +66,16 @@ abstract final class AppTheme {
         primary: s.primary, onPrimary: s.primaryForeground,
         surface: s.card, onSurface: s.foreground,
         onSurfaceVariant: s.mutedForeground, outline: s.border,
+        secondary: isDark?s.secondary:base.colorScheme.secondary,
+        onSecondary: isDark?s.secondaryForeground:base.colorScheme.onSecondary,
+        secondaryContainer: isDark?s.accent:base.colorScheme.secondaryContainer,
+        onSecondaryContainer: isDark?s.accentForeground:base.colorScheme.onSecondaryContainer,
+        surfaceContainerLowest: isDark?s.background:base.colorScheme.surfaceContainerLowest,
+        surfaceContainerLow: isDark?s.card:base.colorScheme.surfaceContainerLow,
+        surfaceContainer: isDark?s.card:base.colorScheme.surfaceContainer,
+        surfaceContainerHigh: isDark?s.secondary:base.colorScheme.surfaceContainerHigh,
+        surfaceContainerHighest: isDark?s.muted:base.colorScheme.surfaceContainerHighest,
+        surfaceTint: isDark?Colors.transparent:base.colorScheme.surfaceTint,
         error: base.brightness == Brightness.dark ? expenseDark : expense,
       ),
       pageTransitionsTheme: PageTransitionsTheme(builders: {

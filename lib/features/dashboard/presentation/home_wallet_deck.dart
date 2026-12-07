@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
@@ -86,7 +87,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
         }),
         Row(children:[
           IconButton(tooltip:tr(context,'Dompet sebelumnya','Previous wallet'),
-            onPressed:index>0?()=>move(-1):null,icon:const Icon(Icons.chevron_left_rounded)),
+            onPressed:index>0?()=>move(-1):null,icon:const Icon(CupertinoIcons.chevron_left)),
           Expanded(child:Column(children:[
             Text(widget.wallets[index].name,maxLines:1,overflow:TextOverflow.ellipsis,
               style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
@@ -94,7 +95,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
               style:TextStyle(color:c.mutedForeground,fontSize:11)),
           ])),
           IconButton(tooltip:tr(context,'Dompet berikutnya','Next wallet'),
-            onPressed:index+1<widget.wallets.length?()=>move(1):null,icon:const Icon(Icons.chevron_right_rounded)),
+            onPressed:index+1<widget.wallets.length?()=>move(1):null,icon:const Icon(CupertinoIcons.chevron_right)),
         ]),
         if(widget.wallets.length>1&&!widget.compact)Text(tr(context,'Geser kartu atau gunakan panah','Swipe the card or use the arrows'),
           textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:c.mutedForeground)),

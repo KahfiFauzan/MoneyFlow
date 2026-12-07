@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../core/app_theme.dart';
@@ -66,7 +67,7 @@ class FinanceDashboard extends StatelessWidget {
     final planning=onBills==null?null:PlanningPanel(plans:plans,hidden:hidden,onBills:onBills!,
       onSimulation:onSimulation??onBills!,onCalendar:onCalendar,onGuide:onGuide);
     final assistant=onAssistant==null?null:TextButton.icon(
-      onPressed:onAssistant,icon:const Icon(Icons.chat_bubble_outline,size:19),
+      onPressed:onAssistant,icon:const Icon(CupertinoIcons.chat_bubble_2,size:19),
       label:Text(tr(context,'Tanya MoneyFlow AI','Ask MoneyFlow AI')));
     return LayoutBuilder(builder:(context,bounds){
       final desktop=bounds.maxWidth>=920;
@@ -183,7 +184,7 @@ class _Overview extends StatelessWidget {
     String amount(double value)=>hidden?'••••••':idr(value);
     Widget metric(String label,double value,Color ink,IconData icon)=>Expanded(
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[Icon(icon,color:ink,size:16),const SizedBox(width:5),
+        Row(children:[FlowGlyph.fromMaterial(icon,color:ink,size:16),const SizedBox(width:5),
           Flexible(child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
             style:TextStyle(fontSize:12,color:c.mutedForeground)))]),
         const SizedBox(height:7),
@@ -202,7 +203,7 @@ class _Overview extends StatelessWidget {
               style:TextStyle(fontSize:13,color:c.mutedForeground))),
             IconButton(key:const ValueKey('dashboard-balance-privacy'),
               tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
-              onPressed:onToggle,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,
+              onPressed:onToggle,icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,
                 size:20,color:c.mutedForeground)),
           ]),
           FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
@@ -336,7 +337,7 @@ class _CompactBalance extends StatelessWidget{
     String value(double n)=>hidden?'••••••':idr(n);
     Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[Icon(icon,size:14,color:ink),const SizedBox(width:4),
+        Row(children:[FlowGlyph.fromMaterial(icon,size:14,color:ink),const SizedBox(width:4),
           Expanded(child:Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground),maxLines:1,overflow:TextOverflow.ellipsis))]),
         const SizedBox(height:4),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(n),
@@ -349,7 +350,7 @@ class _CompactBalance extends StatelessWidget{
         Row(children:[
           Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
           IconButton(key:const ValueKey('dashboard-balance-privacy'),tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
-            onPressed:onToggle,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,color:c.mutedForeground,size:19),
+            onPressed:onToggle,icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:c.mutedForeground,size:19),
             constraints:const BoxConstraints(minWidth:36,minHeight:36),padding:EdgeInsets.zero),
         ]),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(summary.balance),
@@ -363,7 +364,7 @@ class _CompactBalance extends StatelessWidget{
         InkWell(onTap:onAnalytics,child:Padding(padding:const EdgeInsets.only(top:8,bottom:2),child:Row(children:[
           Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:11,color:c.mutedForeground))),
           Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13,fontFeatures:_figures)))),
-          const SizedBox(width:6),Icon(Icons.chevron_right_rounded,size:17,color:c.primary),
+          const SizedBox(width:6),Icon(CupertinoIcons.chevron_right,size:17,color:c.primary),
         ]))),
       ]),
     );
@@ -388,14 +389,14 @@ class _UpcomingRow extends StatelessWidget{
     final complete=plans!=null&&subscriptions!=null;
     return Material(color:Colors.transparent,child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(10),
       child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:9),child:Row(children:[
-        Icon(Icons.calendar_month_outlined,color:c.primary,size:22),const SizedBox(width:10),
+        Icon(CupertinoIcons.calendar,color:c.primary,size:22),const SizedBox(width:10),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(tr(context,'Tagihan terdekat','Upcoming bills'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
           Text(complete?tr(context,'$count tagihan · 7 hari + terlambat','$count bills · 7 days + overdue'):tr(context,'Ringkasan belum lengkap','Incomplete summary'),
             maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:c.mutedForeground)),
         ])),
         if(complete)Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(idr(total),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600,fontFeatures:_figures)))),
-        const SizedBox(width:5),Icon(Icons.chevron_right_rounded,color:c.mutedForeground,size:19),
+        const SizedBox(width:5),Icon(CupertinoIcons.chevron_right,color:c.mutedForeground,size:19),
       ]))));
   }
 }

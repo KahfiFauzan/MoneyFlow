@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
@@ -31,7 +32,7 @@ class BudgetProgress extends StatelessWidget {
           Row(children:[
             Expanded(child:Text(tr(context,'Anggaran bulan ini','Monthly budget'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
             Text(configured?'${(fraction*100).round()}%':tr(context,'Atur','Set'),style:TextStyle(fontSize:12,color:ink,fontWeight:FontWeight.w600)),
-            const SizedBox(width:5),Icon(Icons.chevron_right_rounded,size:17,color:colors.mutedForeground),
+            const SizedBox(width:5),Icon(CupertinoIcons.chevron_right,size:17,color:colors.mutedForeground),
           ]),
           if(configured)...[
             const SizedBox(height:7),ClipRRect(borderRadius:BorderRadius.circular(3),child:LinearProgressIndicator(

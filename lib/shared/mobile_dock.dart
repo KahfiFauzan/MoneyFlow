@@ -16,7 +16,6 @@ class MobileDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final c=ShadTheme.of(context).colorScheme;
     final contrast=MediaQuery.highContrastOf(context);
-    final dark=Theme.of(context).brightness==Brightness.dark;
     final active=selected==0?0:selected==2?1:selected==assistantIndex?4:-1;
     return SafeArea(top:false,child:Padding(
       padding:const EdgeInsets.fromLTRB(12,5,12,8),
@@ -33,7 +32,7 @@ class MobileDock extends StatelessWidget {
                   opacity:active<0?0:1,duration:motionDuration(context,180),
                   child:DecoratedBox(decoration:BoxDecoration(
                     borderRadius:BorderRadius.circular(17),
-                    color:contrast?c.primary:dark?const Color(0xFF305372):c.accent)))),
+                    color:contrast?c.primary:c.accent)))),
               Positioned.fill(child:Material(type:MaterialType.transparency,child:Row(children:[
                 Expanded(child:_DockItem(label:tr(context,'Beranda','Home'),
                   glyph:FlowGlyphKind.home,selected:active==0,onTap:()=>onSelect(0))),

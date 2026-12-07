@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
@@ -155,7 +156,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                       Row(children:[
                         Container(width:32,height:32,decoration:BoxDecoration(color:c.accent,borderRadius:BorderRadius.circular(9)),
                           child:FlowGlyph.fromMaterial(item.icon,size:20,color:c.primary)),
-                        const Spacer(),Icon(Icons.chevron_right_rounded,size:17,color:c.mutedForeground),
+                        const Spacer(),Icon(CupertinoIcons.chevron_right,size:17,color:c.mutedForeground),
                       ]),
                       const SizedBox(height:8),
                       Text(item.title,style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:c.foreground)),
@@ -255,7 +256,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                         child: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
                       for (final option in choices)
                         ListTile(contentPadding: EdgeInsets.zero, title: Text(categoryLabel(context,option)),
-                          trailing: value == option ? const Icon(Icons.check_rounded) : null,
+                          trailing: value == option ? const Icon(CupertinoIcons.checkmark) : null,
                           onTap: () => Navigator.pop(sheet, option)),
                     ]))))));
               if (mounted && !busy && selected != null) {
@@ -266,10 +267,10 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               decoration: BoxDecoration(border: Border.all(color: colors.border),
                 borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
-                if(label.toLowerCase().contains('dompet')) ...[Icon(Icons.account_balance_wallet_outlined,size:19,color:colors.primary),const SizedBox(width:8)],
+                if(label.toLowerCase().contains('dompet')) ...[Icon(CupertinoIcons.rectangle_stack,size:19,color:colors.primary),const SizedBox(width:8)],
                 Expanded(child: Text(value == null || value.isEmpty ? tr(context,'Pilih','Choose') : categoryLabel(context,value), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: 8),
-                Icon(Icons.expand_more_rounded, size: 18, color: colors.mutedForeground),
+                Icon(CupertinoIcons.chevron_down, size: 18, color: colors.mutedForeground),
               ])),
           ),
         )),
@@ -289,7 +290,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       appBar: AppBar(title: Text(widget.entry == null ? tr(context,'Catat transaksi','Record transaction') : tr(context,'Ubah transaksi','Edit transaction')),
         leading: IconButton(tooltip: !choosing&&widget.entry==null?tr(context,'Kembali','Back'):tr(context,'Batal','Cancel'), onPressed:busy?null:(){
           if(!choosing&&widget.entry==null){setState(()=>choosing=true);}else{Navigator.pop(context);}
-        },icon:Icon(!choosing&&widget.entry==null?Icons.arrow_back_rounded:Icons.close_rounded))),
+        },icon:Icon(!choosing&&widget.entry==null?CupertinoIcons.chevron_left:CupertinoIcons.xmark))),
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: choosing?EntranceMotion(child:choosePage(context)):Column(children: [
@@ -446,7 +447,7 @@ class _EntryAction extends StatelessWidget {
           child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48),
             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
               child: Row(children: [
-                Icon(icon, color: foreground, size: 18),
+                FlowGlyph.fromMaterial(icon,color:foreground,size:18),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min, children: [
@@ -455,7 +456,7 @@ class _EntryAction extends StatelessWidget {
                     if (detail != null) Text(detail!, style: TextStyle(
                       color: colors.mutedForeground, fontSize: 12)),
                   ])),
-                if (detail != null) Icon(Icons.chevron_right_rounded,
+                if (detail != null) Icon(CupertinoIcons.chevron_right,
                   color: colors.mutedForeground, size: 18),
               ]),
             ),

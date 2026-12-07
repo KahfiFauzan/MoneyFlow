@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
@@ -195,7 +196,7 @@ class _AssistantPageState extends State<AssistantPage> {
             const SizedBox(width: 5),
             Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
               padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
-              onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
+              onPressed: clear, child: const Icon(CupertinoIcons.square_pencil, size: 22))),
           ]),
           FrostedSurface(radius: 14, tintOpacity: .88, blurSigma: 12, padding: const EdgeInsets.all(4),
             child: Row(children: [
@@ -269,12 +270,12 @@ class _AssistantPageState extends State<AssistantPage> {
                 const SizedBox(width: 4),
                 Tooltip(message:tr(context,'Dikte suara','Voice dictation'),child:ShadButton.ghost(
                   width:40,height:44,padding:EdgeInsets.zero,enabled:!busy&&!checking&&!voiceOpen,
-                  onPressed:dictate,child:Icon(Icons.mic_none_rounded,size:23,color:colors.primary))),
+                  onPressed:dictate,child:Icon(CupertinoIcons.mic,size:23,color:colors.primary))),
                 const SizedBox(width: 4),
                 ValueListenableBuilder<TextEditingValue>(valueListenable: input, builder: (context, value, _) =>
                   Tooltip(message: 'Kirim pesan', child: ShadButton(width: 44, height: 44, padding: EdgeInsets.zero,
                     enabled: !busy && !checking && !voiceOpen && value.text.trim().isNotEmpty, onPressed: send,
-                    child: const Icon(Icons.arrow_upward_rounded, size: 22)))),
+                    child: const Icon(CupertinoIcons.arrow_up, size: 22)))),
               ])),
             const SizedBox(height: 7),
             Text(widget.previewMode ? 'Demo tanpa login. Cloudflare AI tersedia di aplikasi asli setelah masuk.' :

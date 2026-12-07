@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
@@ -41,7 +42,7 @@ class ChatWelcome extends StatelessWidget {
         child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:15),child:Row(children:[
           FlowGlyph.fromMaterial(item.$3,size:22,color:colors.primary),const SizedBox(width:13),
           Expanded(child:Text(item.$1,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w500))),
-          Icon(Icons.arrow_outward_rounded,size:17,color:colors.mutedForeground),
+          Icon(CupertinoIcons.arrow_up_right,size:17,color:colors.mutedForeground),
         ])))));
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const SizedBox(height:12),

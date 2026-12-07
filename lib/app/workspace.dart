@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../core/formatters.dart';
@@ -251,19 +252,19 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor:!wide&&selected==0?(widget.dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8)):null,
+        backgroundColor:!widget.dark&&!wide&&selected==0?const Color(0xFFE5EFF8):null,
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
           : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 0 ? const BrandLockup() : Text(labels[selected],maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
         actions: [
          if (!wide && selected == 4)
            IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
-             onPressed:closeAssistant,icon:const Icon(Icons.arrow_back_rounded)),
+             onPressed:closeAssistant,icon:const Icon(CupertinoIcons.chevron_left)),
          IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
-          icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
+          icon: Icon(widget.dark ? CupertinoIcons.sun_max : CupertinoIcons.moon)),
         const LanguageSwitch(),
-        if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
-        PopupMenuButton<String>(tooltip: 'Akun',icon:selected==0?const Icon(Icons.more_horiz_rounded):ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
+        if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(CupertinoIcons.dot_radiowaves_right),onPressed:()=>openEmoneyCards(context,cards)),
+        PopupMenuButton<String>(tooltip: 'Akun',icon:selected==0?const Icon(CupertinoIcons.ellipsis):ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
           if (v == 'profile') await editProfilePhoto();
           if (v == 'explore' && context.mounted) openExplore();
           if (v == 'spending' && context.mounted) openReview();
@@ -281,7 +282,7 @@ class _WorkspaceState extends State<Workspace> {
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),
           PopupMenuItem(value:'spending',child:Text(tr(context,'Notifikasi & evaluasi','Notifications & review'))),
           PopupMenuItem(value:'ambient', child: Row(children: [
-            Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined, size: 18),
+            Icon(animateColors ? CupertinoIcons.pause_circle : CupertinoIcons.play_circle, size: 18),
             const SizedBox(width: 10), Expanded(child: Text(animateColors
               ? tr(context,'Matikan animasi warna','Pause color motion')
               : tr(context,'Aktifkan animasi warna','Enable color motion'))),

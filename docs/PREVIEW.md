@@ -56,3 +56,6 @@ Navigation, four dashboard actions, wallet actions, desktop sidebar and Explore 
 
 ## UI r12
 Transactions use a compact cash-flow summary, single search field, segmented control and optional filter sheet. The app header exposes ID/EN on mobile and desktop. Preview supports `lang=en` or `lang=id`; UI settings remain stored separately from data. User-entered transaction titles and wallet names are never translated or rewritten. Language coverage is incremental, not a claim of full localization.
+
+## UI r13
+A unified steel-navy dark palette (background #142638, balance and cards #20364B, muted #294258) replaces charcoal panels on a blue canvas. Material and Shad surfaces agree in dark mode; header and dock use the same palette. Ambient background lighting is still animated but lower-contrast. The existing bank artwork remains unchanged. Cupertino Icons now also cover the dashboard balance, header, card navigation, transaction rows, and key assistant/entry controls. Some secondary controls may still use Material; the app does not bundle Apple's proprietary SF Symbols.

@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
-import '../../../shared/flow_glyph.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
 import '../domain/finance_entry.dart';
 import '../domain/transaction_filters.dart';
@@ -45,16 +45,16 @@ class _TransactionRow extends StatelessWidget {
   final FinanceEntry entry;
   final VoidCallback onTap;
   IconData get icon {
-    if (entry.isTransfer) return Icons.swap_horiz_rounded;
-    if (entry.isIncome) return Icons.south_west_rounded;
+    if (entry.isTransfer) return CupertinoIcons.arrow_right_arrow_left;
+    if (entry.isIncome) return CupertinoIcons.arrow_down_left;
     return switch (entry.category) {
-      'Makanan' => Icons.restaurant_outlined,
-      'Transportasi' => Icons.directions_car_outlined,
-      'Belanja' => Icons.shopping_bag_outlined,
-      'Tagihan' => Icons.receipt_long_outlined,
-      'Hiburan' => Icons.movie_outlined,
-      'Kesehatan' => Icons.medical_services_outlined,
-      _ => Icons.north_east_rounded,
+      'Makanan' => CupertinoIcons.bag,
+      'Transportasi' => CupertinoIcons.car_detailed,
+      'Belanja' => CupertinoIcons.bag,
+      'Tagihan' => CupertinoIcons.doc_text,
+      'Hiburan' => CupertinoIcons.film,
+      'Kesehatan' => CupertinoIcons.heart,
+      _ => CupertinoIcons.arrow_up_right,
     };
   }
   @override
@@ -66,7 +66,7 @@ class _TransactionRow extends StatelessWidget {
       child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
         Container(width: 38, height: 38, decoration: BoxDecoration(
           color: scheme.muted, borderRadius: BorderRadius.circular(12)),
-          child: Center(child: FlowGlyph.fromMaterial(icon, size: 19, color: entry.isIncome&&!entry.isTransfer?AppTheme.incomeColor(context):scheme.mutedForeground))),
+          child: Center(child: Icon(icon, size: 19, color: entry.isIncome&&!entry.isTransfer?AppTheme.incomeColor(context):scheme.mutedForeground))),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis,

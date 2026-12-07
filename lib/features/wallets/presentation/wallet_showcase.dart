@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
@@ -127,7 +128,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           ])),
           const SizedBox(width:8),
           ShadButton(height:40,onPressed:widget.onAdd,
-            leading:const Icon(Icons.add_rounded,size:17),
+            leading:const Icon(CupertinoIcons.plus,size:17),
             child:Text(tr(context,'Tambah','Add'))),
         ]),
         const SizedBox(height:9),
@@ -143,17 +144,17 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           ])),
           IconButton(tooltip:hidden?'Tampilkan nominal':'Sembunyikan nominal',
             onPressed:()=>setState(()=>hidden=!hidden),
-            icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,color:colors.mutedForeground,size:21)),
+            icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:colors.mutedForeground,size:21)),
           if(!wide) Tooltip(message:tr(context,'Tambah dompet','Add wallet'),child:ShadButton.ghost(
             width:44,height:44,padding:EdgeInsets.zero,onPressed:widget.onAdd,
-            child:const Icon(Icons.add_rounded,size:25))),
+            child:const Icon(CupertinoIcons.plus,size:25))),
         ]))),
       ]);
       Widget title()=>Row(children:[
         Expanded(child:Text(tr(context,'Kartu saya','My cards'),
           style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
         TextButton(onPressed:widget.wallets.isEmpty?null:pick,
-          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(Icons.chevron_right_rounded,size:17)])),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(CupertinoIcons.chevron_right,size:17)])),
       ]);
       Widget cardStrip()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         title(),
@@ -175,7 +176,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                         card(wallet,compact:true),
                         if(chosen)Positioned(top:3,right:3,child:Container(width:18,height:18,
                           decoration:BoxDecoration(color:colors.primary,shape:BoxShape.circle),
-                          child:Icon(Icons.check_rounded,size:12,color:colors.primaryForeground))),
+                          child:Icon(CupertinoIcons.checkmark,size:12,color:colors.primaryForeground))),
                       ])),
                     const SizedBox(height:5),
                     Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
@@ -190,7 +191,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       ]);
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Icon(Icons.account_balance_wallet_outlined,size:28,color:colors.primary),
+          Icon(CupertinoIcons.rectangle_stack,size:28,color:colors.primary),
           const SizedBox(height:12),
           Text(tr(context,'Tambahkan dompet pertama','Add your first wallet'),
             style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
@@ -211,7 +212,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             ])),
             if(widget.onStyle!=null) IconButton(
               tooltip:tr(context,'Ubah desain kartu','Edit card design'),
-              onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
+              onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
           ]),
           if(wide)const SizedBox(height:14),
           LayoutBuilder(builder:(context,c){
@@ -248,18 +249,18 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               if(!wide && widget.wallets.length>1) Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                 IconButton(tooltip:tr(context,'Kartu sebelumnya','Previous card'),
                   onPressed:widget.wallets.first.id==active.id?null:()=>moveCard(-1),
-                  icon:const Icon(Icons.chevron_left_rounded,size:21)),
+                  icon:const Icon(CupertinoIcons.chevron_left,size:21)),
                 Text('${widget.wallets.indexWhere((w)=>w.id==active.id)+1} / ${widget.wallets.length}',
                   style:TextStyle(fontSize:12,color:colors.mutedForeground)),
                 IconButton(tooltip:tr(context,'Kartu berikutnya','Next card'),
                   onPressed:widget.wallets.last.id==active.id?null:()=>moveCard(1),
-                  icon:const Icon(Icons.chevron_right_rounded,size:21)),
+                  icon:const Icon(CupertinoIcons.chevron_right,size:21)),
               ]),
               const SizedBox(height:4),Row(children:[
                 if(wide)Expanded(child:money) else Expanded(child:Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
                   style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600))),
                 if(!wide&&widget.onStyle!=null) IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
-                  onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
+                  onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
                 if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
                   child:Text(tr(context,'Detail','Details'))),
               ]),
@@ -318,7 +319,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                               title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,
                                 style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13)),
                               subtitle:Text(hidden?'••••••':idr(balances[wallet.name]??0),maxLines:1,overflow:TextOverflow.ellipsis),
-                              trailing:Icon(isSelected?Icons.check_circle_outline:Icons.chevron_right,size:18,color:colors.mutedForeground),
+                              trailing:Icon(isSelected?CupertinoIcons.checkmark_circle:CupertinoIcons.chevron_right,size:18,color:colors.mutedForeground),
                               onTap:()=>select(wallet)))));
                         })),
                   ]))),

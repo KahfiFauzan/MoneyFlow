@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/horizontal_drag_region.dart';
@@ -88,7 +89,7 @@ class _WalletCardSelectorState extends State<WalletCardSelector>{
                         if(selected)Positioned(top:3,right:3,child:Container(width:20,height:20,
                           decoration:BoxDecoration(color:c.primary,shape:BoxShape.circle,
                             border:Border.all(color:c.primaryForeground.withValues(alpha:.55))),
-                          child:Icon(Icons.check_rounded,size:14,color:c.primaryForeground))),
+                          child:Icon(CupertinoIcons.checkmark,size:14,color:c.primaryForeground))),
                       ])),
                     const SizedBox(height:5),
                     Text(name,maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
