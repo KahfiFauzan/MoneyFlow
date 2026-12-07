@@ -16,7 +16,7 @@ void main(){
     expect(find.text('Selamat datang di MoneyFlow'),findsOneWidget);
     expect(find.text('Tambahkan dompet'),findsOneWidget);
     final next=find.text('Mulai sekarang');
-    await tester.ensureVisible(next);await tester.pumpAndSettle();
+    expect(next.hitTestable(),findsOneWidget);
     await tester.tap(next.hitTestable());await tester.pumpAndSettle();
     expect(continued,1);expect(tester.takeException(),isNull);
   });

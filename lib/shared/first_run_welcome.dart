@@ -24,7 +24,16 @@ class FirstRunWelcome extends StatelessWidget {
       (Icons.chat_bubble_outline,tr(context,'Tanya MoneyFlow AI','Ask MoneyFlow AI'),
         tr(context,'Analisis catatanmu melalui teks atau dikte suara.','Explore your records using text or voice dictation.')),
     ];
-    return Scaffold(body:GlassWorkspace(animateColors:false,child:SafeArea(
+    return Scaffold(
+      bottomNavigationBar: SafeArea(top:false,child:Center(heightFactor:1,
+        child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:510),
+          child:Padding(padding:const EdgeInsets.fromLTRB(24,10,24,16),
+            child:ShadButton(expands:true,height:48,onPressed:onContinue,
+              child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                Text(tr(context,'Mulai sekarang','Get started')),const SizedBox(width:8),
+                const Icon(Icons.arrow_forward_rounded,size:18),
+              ])))))),
+      body:GlassWorkspace(animateColors:false,child:SafeArea(bottom:false,
       child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:510),
         child:ListView(padding:const EdgeInsets.fromLTRB(24,16,24,24),children:[
           Row(children:[
@@ -65,12 +74,6 @@ class FirstRunWelcome extends StatelessWidget {
             if(i<steps.length-1) const Divider(height:1),
           ],
           const SizedBox(height:18),
-          ShadButton(expands:true,height:48,onPressed:onContinue,
-            child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-              Text(tr(context,'Mulai sekarang','Get started')),const SizedBox(width:8),
-              const Icon(Icons.arrow_forward_rounded,size:18),
-            ])),
-          const SizedBox(height:10),
           Text(tr(context,'Panduan dapat dibuka kembali dari menu Jelajah. MoneyFlow tidak terhubung langsung ke saldo bank.',
             'Reopen the guide from Explore. MoneyFlow does not connect directly to bank balances.'),
             textAlign:TextAlign.center,style:TextStyle(fontSize:11,height:1.4,color:c.mutedForeground)),
