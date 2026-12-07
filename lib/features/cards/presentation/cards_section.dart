@@ -74,9 +74,9 @@ class _CardsSectionState extends State<CardsSection> {
             ]),
             if (const NfcService().supportedPlatform && NfcService.balanceIssuers.contains(card.issuer)) ...[
               const SizedBox(height: 12),
-              ShadButton.outline(expands: true, onPressed: () => edit(card, true),
-                leading: const Icon(Icons.contactless_outlined,size:19),
-                child: Text(tr(context,'Cek & perbarui saldo','Check & refresh balance'))),
+              OutlinedButton.icon(onPressed: () => edit(card, true),
+                icon: const Icon(Icons.contactless_outlined,size:19),
+                label: Text(tr(context,'Cek & perbarui saldo','Check & refresh balance'),textAlign:TextAlign.center)),
             ],
           ])), const SizedBox(height: 10),
         ]
@@ -289,17 +289,17 @@ class _CardEditorState extends State<_CardEditor> {
         const SizedBox(height:16),
         if (nfc.supportedPlatform) ...[
           if (check)
-            ShadButton(expands:true,onPressed:busy||cancelling||lookingUp ? null : scanning ? cancelScan
+            FilledButton(onPressed:busy||cancelling||lookingUp ? null : scanning ? cancelScan
               : NfcService.balanceIssuers.contains(issuer) ? () => scan(checkBalance:true) : null,
               child:Text(cancelling ? tr(context,'Menghentikan...','Stopping...') : scanning
                 ? tr(context,'Batalkan pemindaian','Cancel scan') : result==null
                 ? tr(context,'Cek saldo via NFC','Check balance via NFC') : tr(context,'Pindai ulang','Scan again')))
           else
-            ShadButton.outline(expands:true,onPressed:busy||cancelling ? null : scanning ? cancelScan : () => scan(),
+            OutlinedButton(onPressed:busy||cancelling ? null : scanning ? cancelScan : () => scan(),
               child:Text(cancelling ? tr(context,'Menghentikan...','Stopping...') : scanning
                 ? tr(context,'Batalkan pemindaian','Cancel scan') : tr(context,'Tautkan tag saja','Link tag only'))),
           if (nfcDisabled && !scanning && defaultTargetPlatform==TargetPlatform.android)
-            ShadButton.outline(expands:true,onPressed:busy ? null : openNfcSettings,
+            OutlinedButton(onPressed:busy ? null : openNfcSettings,
               child:Text(tr(context,'Buka pengaturan NFC','Open NFC settings'))),
           if (check && !NfcService.balanceIssuers.contains(issuer))
             Text(tr(context,'Pembacaan saldo otomatis belum tersedia untuk penerbit ini. Gunakan tambah kartu manual.','Automatic balance reading is unavailable for this issuer. Add the card manually.')),
@@ -340,14 +340,23 @@ class _CardEditorState extends State<_CardEditor> {
         if (error!=null) Padding(padding:const EdgeInsets.only(top:10),
           child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
       ]))),
+      // Stack actions and allow multiline labels instead of squeezing two
+      // intrinsic-width ShadButton rows into a narrow mobile dialog.
+      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
       actions:[
-        ShadButton.outline(onPressed:busy ? null : ()=>Navigator.pop(context,false),
-          child:Text(check ? tr(context,'Tutup tanpa menyimpan','Close without saving') : tr(context,'Batal','Cancel'))),
-        if (!check || result!=null)
-          ShadButton(onPressed:disabled || (check && !lookupComplete) ? null : check ? saveReading : save,
-            child:Text(busy ? tr(context,'Menyimpan...','Saving...') : check
-              ? target==null ? tr(context,'Simpan kartu','Save card') : tr(context,'Perbarui saldo','Update balance')
-              : tr(context,'Simpan','Save'))),
+        SizedBox(width:double.infinity, child:Column(
+          mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          if (!check || result!=null) ...[
+            FilledButton(onPressed:disabled || (check && !lookupComplete) ? null : check ? saveReading : save,
+              child:Text(busy ? tr(context,'Menyimpan...','Saving...') : check
+                ? target==null ? tr(context,'Simpan kartu','Save card') : tr(context,'Perbarui saldo','Update balance')
+                : tr(context,'Simpan','Save'),textAlign:TextAlign.center)),
+            const SizedBox(height:8),
+          ],
+          OutlinedButton(onPressed:busy ? null : ()=>Navigator.pop(context,false),
+            child:Text(check ? tr(context,'Tutup tanpa menyimpan','Close without saving') : tr(context,'Batal','Cancel'),
+              textAlign:TextAlign.center)),
+        ])),
       ],
     ));
   }

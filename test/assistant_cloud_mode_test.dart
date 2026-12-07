@@ -49,7 +49,7 @@ void main() {
     expect(find.text('Cloud terpilih'), findsOneWidget);
     expect(find.text('Gunakan AI online?'), findsNothing);
     expect(find.text('Tanya Cloudflare AI'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), 'Bagaimana membangun dana darurat?');
+    await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'Bagaimana membangun dana darurat?');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kirim pesan'));
     await tester.pumpAndSettle();
@@ -74,13 +74,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cloudflare AI'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Bagaimana cara mengelola PayLater?');
+    await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'Bagaimana cara mengelola PayLater?');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kirim pesan'));
     await tester.pumpAndSettle();
     expect(worker.requests, 1);
     expect(find.text('AI online aktif'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), 'Ringkasan cicilan saya');
+    await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'Ringkasan cicilan saya');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kirim pesan'));
     await tester.pumpAndSettle();
