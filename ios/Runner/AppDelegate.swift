@@ -85,6 +85,8 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
     if let nfcError = error as? NFCReaderError {
       switch nfcError.code {
       case .readerErrorSecurityViolation: code = "NFC_PERMISSION"
+      case .readerTransceiveErrorTagConnectionLost, .readerTransceiveErrorTagNotConnected: code = "TAG_LOST"
+      case .readerTransceiveErrorRetryExceeded: code = "NFC_IO"
       case .readerSessionInvalidationErrorUserCanceled: code = "CANCELLED"
       case .readerSessionInvalidationErrorSessionTimeout: code = "TIMEOUT"
       default: code = "SCAN_FAILED"
@@ -117,8 +119,17 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
     }
     session.connect(to: tag) { [weak self] error in
       guard let self = self, self.session === session, self.pending != nil else { return }
-      guard error == nil else { self.finish(error: "BALANCE_UNSUPPORTED"); return }
+      if let error = error { self.finish(error: self.readErrorCode(error)); return }
       self.readMandiriBalance(tag, in: session, fingerprint: fingerprint)
+    }
+  }
+
+  private func readErrorCode(_ error: Error) -> String {
+    guard let nfcError = error as? NFCReaderError else { return "NFC_IO" }
+    switch nfcError.code {
+    case .readerErrorSecurityViolation: return "NFC_PERMISSION"
+    case .readerTransceiveErrorTagConnectionLost, .readerTransceiveErrorTagNotConnected: return "TAG_LOST"
+    default: return "NFC_IO"
     }
   }
 
@@ -143,12 +154,14 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
     }
     send(select) { [weak self] _, sw1, sw2, error in
       guard let self = self, self.session === reader, self.pending != nil else { return }
-      guard error == nil && sw1 == 0x90 && sw2 == 0 else {
+      if let error = error { self.finish(error: self.readErrorCode(error)); return }
+      guard sw1 == 0x90 && sw2 == 0 else {
         self.finish(error: "BALANCE_UNSUPPORTED"); return
       }
       send(balance) { [weak self] data, sw1, sw2, error in
         guard let self = self, self.session === reader, self.pending != nil else { return }
-        guard error == nil && sw1 == 0x90 && sw2 == 0 && data.count == 10 else {
+        if let error = error { self.finish(error: self.readErrorCode(error)); return }
+        guard sw1 == 0x90 && sw2 == 0 && data.count == 10 else {
           self.finish(error: "BALANCE_UNSUPPORTED"); return
         }
         let bytes = Array(data.prefix(4))

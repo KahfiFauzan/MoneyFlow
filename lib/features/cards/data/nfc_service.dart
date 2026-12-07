@@ -47,6 +47,14 @@ class NfcService {
     return NfcBalanceReading.fromNative(data, issuer: issuer);
   }
 
+  /// Opens Android's NFC settings; the user remains in control of the switch.
+  Future<void> openSettings() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      throw UnsupportedError('NFC settings are only available on Android.');
+    }
+    await channel.invokeMethod<void>('openSettings');
+  }
+
   Future<void> cancel() async {
     if (supportedPlatform) {
       await channel.invokeMethod<void>('cancel');

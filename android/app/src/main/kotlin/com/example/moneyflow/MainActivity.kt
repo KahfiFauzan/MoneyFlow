@@ -1,5 +1,9 @@
 package com.example.moneyflow
 
+import android.content.Intent
+import android.provider.Settings
+import android.nfc.TagLostException
+import java.io.IOException
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.IsoDep
@@ -30,6 +34,14 @@ class MainActivity : FlutterActivity() {
                             else -> "available"
                         })
                     }
+                    "openSettings" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+                            result.success(null)
+                        } catch (_: Exception) {
+                            result.error("SETTINGS_UNAVAILABLE", null, null)
+                        }
+                    }
                     "scan" -> scan(result, false)
                     "readBalance" -> {
                         if (call.argument<String>("issuer") != "Mandiri e-money") {
@@ -47,8 +59,12 @@ class MainActivity : FlutterActivity() {
 
     private fun scan(result: MethodChannel.Result, readBalance: Boolean) {
         val adapter = NfcAdapter.getDefaultAdapter(this)
-        if (adapter == null || !adapter.isEnabled) {
-            result.error("UNAVAILABLE", "Aktifkan NFC atau gunakan perangkat yang mendukung NFC.", null)
+        if (adapter == null) {
+            result.error("UNAVAILABLE", "Perangkat tidak mendukung NFC.", null)
+            return
+        }
+        if (!adapter.isEnabled) {
+            result.error("NFC_DISABLED", "Aktifkan NFC terlebih dahulu.", null)
             return
         }
         if (pending != null) {
@@ -65,13 +81,26 @@ class MainActivity : FlutterActivity() {
                     val fingerprint = if (id != null && id.isNotEmpty()) MessageDigest.getInstance("SHA-256")
                         .digest(id).joinToString("") { "%02x".format(it.toInt() and 0xff) } else null
                     // Reader callback runs off the UI thread.
-                    val balance = if (readBalance && fingerprint != null) readMandiriBalance(tag) else null
+                    var readError: String? = null
+                    val balance = try {
+                        if (readBalance && fingerprint != null) readMandiriBalance(tag) else null
+                    } catch (_: TagLostException) {
+                        readError = "TAG_LOST"; null
+                    } catch (_: IOException) {
+                        readError = "NFC_IO"; null
+                    } catch (_: SecurityException) {
+                        readError = "TAG_LOST"; null
+                    } catch (_: Exception) {
+                        readError = "NFC_IO"; null
+                    }
                     handler.post {
                         if (token != generation || pending == null) return@post
                         if (fingerprint == null) {
                             finishScan("UNKNOWN_TAG", "Tag tidak memiliki identitas yang dapat dibaca.")
                         } else if (!readBalance) {
                             finishScan(value = fingerprint)
+                        } else if (readError != null) {
+                            finishScan(readError)
                         } else if (balance != null) {
                             finishScan(value = mapOf("fingerprint" to fingerprint, "issuer" to "Mandiri e-money", "balance" to balance))
                         } else {
@@ -83,7 +112,9 @@ class MainActivity : FlutterActivity() {
                 NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V or
                 NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK, null)
             handler.postDelayed(timeout, 20000)
-        } catch (e: Exception) {
+        } catch (_: SecurityException) {
+            finishScan("NFC_PERMISSION", "Akses NFC ditolak.")
+        } catch (_: Exception) {
             finishScan("SCAN_FAILED", "Pemindaian NFC gagal dimulai.")
         }
     }
@@ -105,8 +136,6 @@ class MainActivity : FlutterActivity() {
             var amount = 0L
             for (i in 0..3) amount += (reply[i].toLong() and 255L) shl (8 * i)
             if (amount in 0L..2000000L) amount.toInt() else null
-        } catch (_: Exception) {
-            null
         } finally {
             try { card.close() } catch (_: Exception) {}
         }

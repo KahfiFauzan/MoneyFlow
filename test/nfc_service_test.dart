@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moneyflow/features/cards/data/nfc_service.dart';
 import 'package:moneyflow/features/cards/presentation/nfc_intro.dart';
@@ -58,6 +59,42 @@ void main() {
     });
     expect((await nfc.readBalance(issuer:'Mandiri e-money')).balance,125000);
     await expectLater(nfc.readBalance(issuer:'BCA Flazz'),throwsUnsupportedError);
+  });
+
+  test('Android NFC settings are explicit and unavailable on iOS', () async {
+    final calls = <String>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(NfcService.channel, (call) async {
+      calls.add(call.method);
+      return call.method == 'status' ? 'disabled' : null;
+    });
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(NfcService.channel, null);
+    });
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(await nfc.availability(), NfcAvailability.disabled);
+    await nfc.openSettings();
+    expect(calls, ['status', 'openSettings']);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await expectLater(nfc.openSettings(), throwsUnsupportedError);
+    expect(calls, ['status', 'openSettings']);
+  });
+
+  test('transient NFC read errors never produce a balance', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(NfcService.channel, null);
+    });
+    for (final code in ['TAG_LOST', 'NFC_IO', 'BALANCE_UNSUPPORTED', 'NFC_PERMISSION']) {
+      messenger.setMockMethodCallHandler(NfcService.channel, (_) async {
+        throw PlatformException(code: code);
+      });
+      await expectLater(nfc.readBalance(issuer: 'Mandiri e-money'),
+        throwsA(isA<PlatformException>().having((e) => e.code, 'code', code)));
+    }
   });
 
   test('malformed native tag is rejected', () async {
