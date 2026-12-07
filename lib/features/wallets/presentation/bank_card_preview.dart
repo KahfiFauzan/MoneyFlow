@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/brand_logo.dart';
 import '../domain/card_catalog.dart';
 import 'card_artwork.dart';
 import 'card_finish.dart';
@@ -52,8 +53,8 @@ class BankCardPreview extends StatelessWidget {
                 child: DefaultTextStyle(style: TextStyle(color: ink, fontSize: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(card.issuer, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: titleSize, fontWeight: FontWeight.w700, letterSpacing: -.8))),
+                      Expanded(child: Align(alignment:Alignment.centerLeft,child:BrandLogo.wallet(
+                        preset:card,label:card.issuer,width:108,height:30,cardInk:ink,fallbackSize:titleSize))),
                       const SizedBox(width: 8),
                       Text(kind, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                         letterSpacing: 1.1, color: ink)),

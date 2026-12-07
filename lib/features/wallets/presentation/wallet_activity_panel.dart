@@ -12,7 +12,7 @@ class WalletActivityPanel extends StatelessWidget {
   const WalletActivityPanel({super.key, required this.controller,
     required this.title, required this.rows, required this.hidden,
     required this.actions, required this.onExpand, required this.monthIncome, required this.monthExpense, this.onDetail,
-    this.onEdit, this.onDelete, this.extra,this.embedded=false,this.showFlow=false});
+    this.onEdit, this.onDelete, this.extra,this.embedded=false,this.showFlow=false,this.previewLimit=8});
 
   final ScrollController controller;
   final String title;
@@ -25,6 +25,7 @@ class WalletActivityPanel extends StatelessWidget {
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
   final bool embedded,showFlow;
+  final int previewLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +88,7 @@ class WalletActivityPanel extends StatelessWidget {
                         Text('Belum ada aktivitas di dompet ini.', textAlign: TextAlign.center,
                           style: TextStyle(color: colors.mutedForeground)),
                       ]))
-                  : TransactionList(entries: rows.take(8).toList(), onEdit: onEdit, onDelete: onDelete)),
+                  : TransactionList(entries: rows.take(previewLimit).toList(), onEdit: onEdit, onDelete: onDelete)),
           if (!hidden && extra != null) ...[
             const SizedBox(height: 18), const Divider(), const SizedBox(height: 12), extra!,
           ],

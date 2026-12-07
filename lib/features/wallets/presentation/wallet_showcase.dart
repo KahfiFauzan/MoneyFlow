@@ -4,6 +4,8 @@ import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/horizontal_drag_region.dart';
+import '../../../shared/brand_logo.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
@@ -80,11 +82,12 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   }
   @override void dispose(){desktopScroll.dispose();super.dispose();}
 
-  Widget card(Wallet wallet) {
+  Widget card(Wallet wallet,{bool compact=false}) {
     final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
     return BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
       style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
-      compactFace:true,hideBalance:hidden,accountName:widget.accountName,animatedLight:true);
+      compactFace:compact,hideBalance:hidden,accountName:widget.accountName,
+      balance:widget.summary.walletBalance(wallet.name),animatedLight:!compact);
   }
 
   IconData iconFor(Wallet wallet)=>switch(wallet.type){
@@ -175,7 +178,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           LayoutBuilder(builder:(context,c){
             final face=PressMotion(enabled:!hidden,depth:.018,child:InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
-              borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active))));
+              borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active,compact:wide))));
             final preview=wide ? face : GestureDetector(
               key: const ValueKey('wallet-swipe-area'),
               onHorizontalDragStart: (_)=>swipeDistance=0,
@@ -202,7 +205,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 child:Text(tr(context,'Detail rekening','Account details'))),
             ]);
             if(stacked){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:preview)),
+              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:340),child:preview)),
               if(!wide && widget.wallets.length>1) Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                 IconButton(tooltip:tr(context,'Kartu sebelumnya','Previous card'),
                   onPressed:widget.wallets.first.id==active.id?null:()=>moveCard(-1),
@@ -213,8 +216,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   onPressed:widget.wallets.last.id==active.id?null:()=>moveCard(1),
                   icon:const Icon(Icons.chevron_right_rounded,size:21)),
               ]),
-              const SizedBox(height:8),Row(children:[
-                Expanded(child:money),
+              const SizedBox(height:4),Row(children:[
+                if(wide)Expanded(child:money) else Expanded(child:Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600))),
                 if(!wide&&widget.onStyle!=null) IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
                   onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
                 if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
@@ -243,7 +247,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           rows:rows,hidden:hidden,
           monthIncome:widget.summary.income(rows.where((e)=>!e.date.isBefore(widget.summary.monthStart)&&e.date.isBefore(widget.summary.todayEnd))),
           monthExpense:widget.summary.expense(rows.where((e)=>!e.date.isBefore(widget.summary.monthStart)&&e.date.isBefore(widget.summary.todayEnd))),
-          actions:const [],showFlow:true,onExpand:null,
+          actions:const [],showFlow:wide,onExpand:null,previewLimit:wide?8:3,
           onDetail:hidden?null:()=>widget.onDetail(active),onEdit:widget.onEdit,onDelete:widget.onDelete)),
         if(!hidden&&widget.extra!=null)...[const SizedBox(height:14),_WalletSurface(child:widget.extra!)],
       ]);
@@ -276,7 +280,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                             child:PressMotion(child:Material(type:MaterialType.transparency,child:ListTile(
                               key:ValueKey('desktop-wallet-${wallet.id}'),selected:isSelected,
                               contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:3),
-                              leading:Icon(iconFor(wallet),color:colors.primary,size:20),
+                              leading:BrandLogo.wallet(preset:CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset),label:wallet.name,width:42,height:32,fallbackIcon:iconFor(wallet)),
                               title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,
                                 style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13)),
                               subtitle:Text(hidden?'••••••':idr(balances[wallet.name]??0),maxLines:1,overflow:TextOverflow.ellipsis),
@@ -291,35 +295,34 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           )),
         ));
       }
-      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(20,20,20,30),children:[
-        header,const SizedBox(height:12),const Divider(height:1),const SizedBox(height:12),title(),
-        if(widget.wallets.isNotEmpty) ...[
-          // Two visible accounts and the selected account, with full picker access.
-          for(final wallet in [
-            ...widget.wallets.take(2),
-            if(active!=null&&!widget.wallets.take(2).any((w)=>w.id==active.id))active,
-          ])
-            Padding(padding:const EdgeInsets.only(bottom:5),
-              child:AnimatedContainer(duration:motionDuration(context,220),curve:Curves.easeOutCubic,
-                decoration:BoxDecoration(color:wallet.id==active?.id?colors.accent:Colors.transparent,borderRadius:BorderRadius.circular(12)),
-                child:PressMotion(child:Material(type:MaterialType.transparency,child:ListTile(
-                  key:ValueKey('mobile-wallet-${wallet.id}'),
-                  dense:true,visualDensity:VisualDensity.compact,
-                  contentPadding:const EdgeInsets.symmetric(horizontal:9),
-                  leading:Icon(iconFor(wallet),size:20,color:colors.primary),
-                  title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,
-                    style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
-                  subtitle:Text(wallet.type,style:TextStyle(fontSize:11,color:colors.mutedForeground)),
-                  trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:150),
-                    child:Row(mainAxisSize:MainAxisSize.min,children:[
-                      Flexible(child:FittedBox(fit:BoxFit.scaleDown,
-                        child:Text(hidden?'••••••':idr(balances[wallet.name]??0),
-                          style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)))),
-                      const SizedBox(width:5),
-                      Icon(wallet.id==active?.id?Icons.check_rounded:Icons.chevron_right_rounded,
-                        size:17,color:wallet.id==active?.id?colors.primary:colors.mutedForeground),
-                    ])),
-                  onTap:()=>select(wallet)))))),
+      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
+        header,const SizedBox(height:8),
+        if(widget.wallets.isNotEmpty)...[
+          title(),
+          SizedBox(height:86,child:HorizontalDragRegion(child:ListView.separated(
+            scrollDirection:Axis.horizontal,itemCount:widget.wallets.length,
+            separatorBuilder:(_,_)=>const SizedBox(width:8),
+            itemBuilder:(context,i){
+              final wallet=widget.wallets[i];
+              final chosen=wallet.id==active?.id;
+              return Semantics(selected:chosen,button:true,child:Material(
+                color:chosen?colors.accent:colors.card,borderRadius:BorderRadius.circular(10),
+                child:InkWell(key:ValueKey('mobile-wallet-${wallet.id}'),onTap:()=>select(wallet),
+                  borderRadius:BorderRadius.circular(10),child:Container(width:108,padding:const EdgeInsets.all(7),
+                    decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),
+                      border:Border.all(color:chosen?colors.primary:colors.border,width:chosen?1.4:1)),
+                    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+                      BrandLogo.wallet(preset:CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset),
+                        label:wallet.name,width:74,height:30,fallbackIcon:iconFor(wallet)),
+                      const SizedBox(height:7),
+                      Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(
+                        fontSize:12,fontWeight:chosen?FontWeight.w600:FontWeight.w400,color:colors.foreground)),
+                    ]),
+                  ),
+                ),
+              ));
+            },
+          ))),
           const SizedBox(height:10),
         ],
         detail,

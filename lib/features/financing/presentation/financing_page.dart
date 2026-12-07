@@ -91,7 +91,7 @@ class _FinancingPageState extends State<FinancingPage> {
       LayoutBuilder(builder:(context,b){
         final add=ShadButton(expands:true,height:44,enabled:!busy,
           onPressed:()=>openFinancingEditor(context,onSave:widget.onSave),
-          child:FittedBox(fit:BoxFit.scaleDown,child:Text(tr(context,'+ Tambah tagihan','+ Add installment'))));
+          child:FittedBox(fit:BoxFit.scaleDown,child:Text(tr(context,'+ Tambah cicilan','+ Add installment'))));
         final calculate=ShadButton.outline(expands:true,height:44,
           onPressed:()=>openFinancingEditor(context,onSave:widget.onSave,simulationOnly:true),
           child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
