@@ -27,13 +27,20 @@ class CardsSection extends StatefulWidget {
 }
 class _CardsSectionState extends State<CardsSection> {
   late final stream = widget.repository.watchCards();
+  bool editorOpen=false;
   Future<void> edit([EmoneyCard? card, bool startScan = false, String? selectedIssuer]) async {
-    final saved = await showDialog<bool>(context: context, barrierDismissible: false,
-      builder: (_) => _CardEditor(repository: widget.repository, card: card, startScan: startScan, selectedIssuer: selectedIssuer));
-    if (saved == true && mounted) {
-      showActionFeedback(context, startScan
-        ? tr(context,'Saldo kartu diperbarui di MoneyFlow.','Card balance saved in MoneyFlow.')
-        : tr(context,'Catatan kartu disimpan.','Card record saved.'));
+    if(editorOpen || !mounted) return;
+    editorOpen=true;
+    try {
+      final saved = await showDialog<bool>(context: context, barrierDismissible: false,
+        builder: (_) => _CardEditor(repository: widget.repository, card: card, startScan: startScan, selectedIssuer: selectedIssuer));
+      if (saved == true && mounted) {
+        showActionFeedback(context, startScan
+          ? tr(context,'Saldo kartu diperbarui di MoneyFlow.','Card balance saved in MoneyFlow.')
+          : tr(context,'Catatan kartu disimpan.','Card record saved.'));
+      }
+    } finally {
+      editorOpen=false;
     }
   }
   Future<void> remove(EmoneyCard card) async {

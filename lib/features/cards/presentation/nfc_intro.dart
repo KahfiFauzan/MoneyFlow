@@ -28,7 +28,12 @@ class _NfcIntroState extends State<NfcIntro> {
 
   void select(int index) {
     if(index<0 || index>=issuers.length || !controller.hasClients) return;
-    controller.animateToPage(index,duration:motionDuration(context,260),curve:Curves.easeOutCubic);
+    final duration=motionDuration(context,260);
+    if(duration==Duration.zero) {
+      controller.jumpToPage(index);
+    } else {
+      controller.animateToPage(index,duration:duration,curve:Curves.easeOutCubic);
+    }
   }
 
   @override
