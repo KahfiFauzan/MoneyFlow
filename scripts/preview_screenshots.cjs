@@ -20,10 +20,10 @@ async function main() {
       cases.push({width:390,height:844,theme:'light',gallery});
     }
     for (const theme of ['light','dark']) {
-      for (const screen of ['home','assistant','bills','subscriptions','reports','transactions','wallet','wallet-picker','nfc','profile','welcome','explore','login','register','reset','reviews']) cases.push({width:390,height:844,theme,screen});
+      for (const screen of ['home','assistant','bills','subscriptions','reports','transactions','wallet','wallet-picker','nfc','calendar','profile','welcome','explore','login','register','reset','reviews']) cases.push({width:390,height:844,theme,screen});
     }
     for (const theme of ['light','dark']) {
-      for (const screen of ['home','assistant','wallet','bills','subscriptions','reports','nfc']) cases.push({width:1440,height:900,theme,screen,desktop:true});
+      for (const screen of ['home','assistant','wallet','bills','subscriptions','reports','nfc','calendar']) cases.push({width:1440,height:900,theme,screen,desktop:true});
     }
     for (const [width,height] of [[768,1024],[1024,768]]) {
       for (const screen of ['home','wallet','bills','assistant']) cases.push({width,height,theme:'dark',screen,desktop:true});

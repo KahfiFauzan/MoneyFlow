@@ -59,6 +59,7 @@ class _PreviewShellState extends State<PreviewShell> {
     onSave:(photo)async{if(mounted){setState(()=>profilePhoto=photo);}});
   int demoSession = 0;
   bool animateColors = Uri.base.queryParameters['motion'] != 'off';
+  late bool desktopLayout=widget.desktopPreview;
   int? demoBudget = 2500000;
   bool hidden = false;
   late List<Wallet> wallets = sampleWallets();
@@ -282,7 +283,7 @@ class _PreviewShellState extends State<PreviewShell> {
   @override
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
-    final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
+    final wide = desktopLayout && MediaQuery.sizeOf(context).width >= 820;
     final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Subscriptions & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Langganan & cicilan','Kartu NFC'];
     const navPages=[0,1,2,3,7,5,6,8];
     final views=[
@@ -324,17 +325,21 @@ class _PreviewShellState extends State<PreviewShell> {
       const PageBody(children: [NfcIntro(onScan: null, onAdd: null, preview: true)]),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
-      constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
+      constraints:BoxConstraints(maxWidth:desktopLayout ? double.infinity : 393),
       child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
         ColoredBox(color:page==0&&!wide?(widget.dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8)):Theme.of(context).scaffoldBackgroundColor,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,9,8,8),child:Material(type:MaterialType.transparency,child:Row(children:[
-          if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
+          if (page == 0 && !wide) ...[const MoneyFlowMark(size: 30), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text('Mode demo · UI r4',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
+            Text('Mode demo · UI r5',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
+           if(MediaQuery.sizeOf(context).width>=820) IconButton(
+             tooltip:desktopLayout?'Tampilan HP':'Tampilan desktop',
+             onPressed:()=>setState(()=>desktopLayout=!desktopLayout),
+             icon:Icon(desktopLayout?Icons.smartphone_outlined:Icons.desktop_windows_outlined)),
            IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),

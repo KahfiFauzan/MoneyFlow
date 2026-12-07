@@ -1,4 +1,4 @@
-# MoneyFlow interactive preview — UI r4
+# MoneyFlow interactive preview — UI r5
 
 The redesign is maintained on **moneyflow-v3-financing-review**. Do not start an old checkout or an older downloaded APK. Check the active branch and stop any old Flutter run before starting.
 
@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d chrome -t lib/preview_main.dart --web-port=8084
 ```
 
-Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r4** and **Langganan & cicilan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
+The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r5** and **Langganan & cicilan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
 
 ## Actual interactive screens
 - Home: `?page=home`

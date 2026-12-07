@@ -22,8 +22,13 @@ void main(){
       await tester.pumpAndSettle();
       expect(find.text('1/3'),findsOneWidget);
       final carousel=find.byKey(const ValueKey('subscription-carousel'));
-      final gesture=await tester.startGesture(tester.getCenter(carousel),kind:kind);
-      await gesture.moveBy(const Offset(-290,0));
+      final bounds=tester.getRect(carousel);
+      final gesture=await tester.startGesture(Offset(bounds.right-20,bounds.center.dy),kind:kind);
+      // A real pointer swipe crosses touch slop, then travels across the card.
+      for(final distance in [25.0,85.0,85.0,85.0,30.0]){
+        await gesture.moveBy(Offset(-distance,0));
+        await tester.pump(const Duration(milliseconds:55));
+      }
       await gesture.up();
       await tester.pumpAndSettle();
       expect(find.text('2/3'),findsOneWidget);

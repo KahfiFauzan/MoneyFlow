@@ -26,7 +26,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kalender'), backgroundColor: const Color(0xFF17243A), foregroundColor: Colors.white),
+    appBar: AppBar(title: const Text('Kalender')),
     body: SafeArea(top: false, child: StreamBuilder<List<FinanceEntry>>(
       stream: entries, builder: (context, entrySnapshot) {
         if (entrySnapshot.hasError) return const Center(child: Text('Transaksi gagal dimuat.'));

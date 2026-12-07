@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../core/app_theme.dart';
+import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/presentation/transaction_list.dart';
 import '../../subscriptions/domain/subscription.dart';
@@ -7,153 +10,173 @@ import '../../financing/domain/financing_plan.dart';
 import '../../subscriptions/presentation/service_mark.dart';
 
 class FinanceCalendar extends StatefulWidget {
-  const FinanceCalendar({super.key, required this.summary, required this.subscriptions,
-    required this.onRecord, required this.onRecurring, this.financing, this.onBills});
+  const FinanceCalendar({super.key,required this.summary,required this.subscriptions,
+    required this.onRecord,required this.onRecurring,this.financing,this.onBills});
   final FinanceSummary summary;
   final List<Subscription> subscriptions;
   final ValueChanged<DateTime> onRecord;
   final VoidCallback onRecurring;
   final List<FinancingPlan>? financing;
   final VoidCallback? onBills;
-  @override
-  State<FinanceCalendar> createState() => _FinanceCalendarState();
+  @override State<FinanceCalendar> createState()=>_FinanceCalendarState();
 }
 
-class _FinanceCalendarState extends State<FinanceCalendar> {
-  late DateTime month = DateTime(widget.summary.now.year, widget.summary.now.month);
-  late DateTime selected = calendarDay(widget.summary.now);
-
-  void move(int offset) => setState(() {
-    month = DateTime(month.year, month.month + offset);
-    selected = month;
+class _FinanceCalendarState extends State<FinanceCalendar>{
+  late DateTime month=DateTime(widget.summary.now.year,widget.summary.now.month);
+  late DateTime selected=calendarDay(widget.summary.now);
+  void move(int offset)=>setState((){
+    month=DateTime(month.year,month.month+offset);
+    final last=DateTime(month.year,month.month+1,0).day;
+    selected=DateTime(month.year,month.month,selected.day.clamp(1,last).toInt());
+  });
+  void today()=>setState((){
+    selected=calendarDay(widget.summary.now);
+    month=DateTime(selected.year,selected.month);
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final first = month.weekday % 7;
-    final count = DateTime(month.year, month.month + 1, 0).day;
-    final weeks = ((first + count) / 7).ceil();
-    final dayRows = widget.summary.between(selected, DateTime(selected.year, selected.month, selected.day + 1));
-    final bills = widget.subscriptions.where((s) => s.active && calendarDay(s.due) == selected).toList();
-    final dueByDay=<DateTime,List<FinancingDue>>{};
-    for(final item in financingBetween(widget.financing ?? const [],month,DateTime(month.year,month.month+1),includePaid:true)){
-      (dueByDay[item.due] ??= []).add(item);
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    final todayDate=calendarDay(widget.summary.now);
+    final first=month.weekday%7;
+    final count=DateTime(month.year,month.month+1,0).day;
+    final weeks=((first+count)/7).ceil();
+    final txByDay=<DateTime,List<FinanceEntry>>{};
+    for(final entry in widget.summary.between(month,DateTime(month.year,month.month+1))){
+      (txByDay[calendarDay(entry.date)]??=[]).add(entry);
     }
-    final selectedInstallments=dueByDay[selected] ?? const <FinancingDue>[];
-    final colors = Theme.of(context).colorScheme;
-    const navy = Color(0xFF17243A);
-    return ColoredBox(color: navy, child: Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: ListView(padding: EdgeInsets.zero, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 8), child: Row(children: [
-          IconButton(onPressed: () => move(-1), color: Colors.white, tooltip: 'Bulan sebelumnya',
-            icon: const Icon(Icons.chevron_left)),
-          Expanded(child: Text('${monthLabel(month)} ${month.year}', textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600))),
-          TextButton(onPressed: () => setState(() {
-            selected = calendarDay(DateTime.now());
-            month = DateTime(selected.year, selected.month);
-          }), style: TextButton.styleFrom(foregroundColor: const Color(0xFFBBD5FF)), child: const Text('Hari ini')),
-          IconButton(onPressed: () => move(1), color: Colors.white, tooltip: 'Bulan berikutnya',
-            icon: const Icon(Icons.chevron_right)),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), child: Column(children: [
-          Row(children: [
-            for (final label in ['Min','Sen','Sel','Rab','Kam','Jum','Sab'])
-              Expanded(child: Center(child: Text(label, style: const TextStyle(color: Color(0xFFBAC9DE), fontSize: 11)))),
-          ]),
-          const SizedBox(height: 8),
-          for (int week = 0; week < weeks; week++)
-            Row(children: [
-              for (int col = 0; col < 7; col++)
-                Expanded(child: Builder(builder: (context) {
-                  final d = week * 7 + col - first + 1;
-                  if (d < 1 || d > count) return const SizedBox(height: 48);
-                  final date = DateTime(month.year, month.month, d);
-                  final transactions = widget.summary.entries.any((e) => calendarDay(e.date) == date);
-                  final due = widget.subscriptions.where((e) => e.active && calendarDay(e.due) == date);
-                  final chosen = date == selected;
-                  return Semantics(selected: chosen, button: true, label: dateLabel(date), child: InkWell(
-                    onTap: () => setState(() => selected = date), borderRadius: BorderRadius.circular(12),
-                    child: Container(height: 50, margin: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(color: chosen ? const Color(0xFFBBD5FF) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12)),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text('$d', style: TextStyle(color: chosen ? navy : Colors.white,
-                          fontSize: 14, fontWeight: chosen ? FontWeight.w600 : FontWeight.w400)),
-                        const SizedBox(height: 4),
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          if (transactions) Container(width: 5, height: 5,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: chosen ? navy : Colors.white70)),
-                          if (transactions && due.isNotEmpty) const SizedBox(width: 3),
-                          if (due.isNotEmpty) Icon(Icons.repeat, size: 12, color: chosen ? navy : const Color(0xFFBBD5FF)),
-                          if (dueByDay[date]?.isNotEmpty == true) Icon(Icons.receipt_long_outlined,size:11,color:chosen?navy:const Color(0xFFBBD5FF)),
-                          if (!transactions && due.isEmpty && dueByDay[date]?.isNotEmpty != true) const SizedBox(height: 12),
-                        ]),
+    final subsByDay=<DateTime,List<Subscription>>{};
+    for(final sub in widget.subscriptions.where((s)=>s.active)){
+      (subsByDay[calendarDay(sub.due)]??=[]).add(sub);
+    }
+    final dueByDay=<DateTime,List<FinancingDue>>{};
+    for(final item in financingBetween(widget.financing??const [],month,DateTime(month.year,month.month+1),includePaid:true)){
+      (dueByDay[calendarDay(item.due)]??=[]).add(item);
+    }
+    final dayRows=txByDay[selected]??const <FinanceEntry>[];
+    final bills=subsByDay[selected]??const <Subscription>[];
+    final installments=dueByDay[selected]??const <FinancingDue>[];
+    Widget dot(Color color)=>Container(width:5,height:5,decoration:BoxDecoration(color:color,shape:BoxShape.circle));
+    Widget legend(String label,Color color)=>Row(mainAxisSize:MainAxisSize.min,children:[
+      dot(color),const SizedBox(width:5),Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground)),
+    ]);
+    Widget calendar(bool wide)=>Material(
+      key:const ValueKey('calendar-month-grid'),
+      color:c.card,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:c.border)),
+      child:Padding(padding:EdgeInsets.all(wide?18:10),child:Column(children:[
+        Row(children:[
+          IconButton(tooltip:'Bulan sebelumnya',onPressed:()=>move(-1),icon:const Icon(Icons.chevron_left_rounded)),
+          Expanded(child:Text('${monthLabel(month)} ${month.year}',maxLines:1,overflow:TextOverflow.ellipsis,
+            textAlign:TextAlign.center,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600))),
+          IconButton(tooltip:'Bulan berikutnya',onPressed:()=>move(1),icon:const Icon(Icons.chevron_right_rounded)),
+        ]),
+        Align(alignment:Alignment.centerRight,child:TextButton(onPressed:today,child:const Text('Hari ini'))),
+        Row(children:[
+          for(final label in ['Min','Sen','Sel','Rab','Kam','Jum','Sab'])
+            Expanded(child:Center(child:Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground)))),
+        ]),
+        const SizedBox(height:8),
+        for(var week=0;week<weeks;week++)
+          Row(children:[
+            for(var col=0;col<7;col++)
+              Expanded(child:Builder(builder:(context){
+                final day=week*7+col-first+1;
+                final height=wide?72.0:48.0;
+                if(day<1||day>count)return SizedBox(height:height);
+                final date=DateTime(month.year,month.month,day);
+                final chosen=date==selected;
+                final current=date==todayDate;
+                final ink=chosen?c.primaryForeground:c.foreground;
+                return SizedBox(height:height,child:Padding(padding:const EdgeInsets.all(2),child:Semantics(
+                  label:dateLabel(date),selected:chosen,button:true,
+                  child:InkWell(key:ValueKey('calendar-day-${billingDateKey(date)}'),
+                    onTap:()=>setState(()=>selected=date),borderRadius:BorderRadius.circular(8),
+                    child:DecoratedBox(decoration:BoxDecoration(
+                      color:chosen?c.primary:Colors.transparent,borderRadius:BorderRadius.circular(8),
+                      border:Border.all(color:current&&!chosen?c.primary:Colors.transparent)),
+                      child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+                        Text('$day',style:TextStyle(fontSize:14,fontWeight:chosen||current?FontWeight.w600:FontWeight.w400,color:ink)),
+                        const SizedBox(height:5),
+                        SizedBox(height:5,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                          if(txByDay.containsKey(date))dot(chosen?ink:c.primary),
+                          if(subsByDay.containsKey(date))Padding(padding:const EdgeInsets.only(left:2),child:dot(chosen?ink:AppTheme.incomeColor(context))),
+                          if(dueByDay.containsKey(date))Padding(padding:const EdgeInsets.only(left:2),child:dot(chosen?ink:const Color(0xFFBA9053))),
+                        ])),
                       ]),
                     ),
-                  ));
-                })),
-            ]),
-        ])),
-        Material(color: colors.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          child: Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(
-                color: colors.outline.withValues(alpha: .45), borderRadius: BorderRadius.circular(3)))),
-              const SizedBox(height: 18),
-              Text(dateLabel(selected), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: _Amount('Pemasukan', widget.summary.income(dayRows))),
-                const SizedBox(width: 10),
-                Expanded(child: _Amount('Pengeluaran', widget.summary.expense(dayRows))),
-              ]),
-              const SizedBox(height: 20),
-              Text('Transaksi · ${dayRows.length}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (dayRows.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('Belum ada transaksi pada tanggal ini.'))
-              else TransactionList(entries: dayRows),
-              const SizedBox(height: 16),
-              if (bills.isNotEmpty) ...[
-                const Text('Jadwal langganan', style: TextStyle(fontWeight: FontWeight.w600)),
-                for (final bill in bills) ListTile(contentPadding: EdgeInsets.zero,
-                  leading: ServiceMark(service: bill.service), title: Text(bill.name),
-                  subtitle: Text(bill.wallet), trailing: Text(idr(bill.amount)), onTap: widget.onRecurring),
-                const SizedBox(height: 12),
-              ],
-              if(widget.financing == null) const Text('Jadwal cicilan belum tersedia.'),
-              if(selectedInstallments.isNotEmpty) ...[
-                const Text('Jadwal cicilan',style:TextStyle(fontWeight:FontWeight.w600)),
-                for(final item in selectedInstallments) ListTile(contentPadding:EdgeInsets.zero,
-                  leading:const Icon(Icons.receipt_long_outlined),title:Text(item.plan.name),
-                  subtitle:Text(item.paid?'Lunas':'Angsuran ke-${item.installment.number}'),
-                  trailing:Text(idr(item.installment.amount)),onTap:widget.onBills),
-              ],
-              FilledButton.icon(onPressed: () => widget.onRecord(selected), icon: const Icon(Icons.add),
-                label: const Text('Catat di tanggal ini'),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 50), shape: const StadiumBorder())),
-            ]),
-          )),
+                  ),
+                )));
+              })),
+          ]),
+        const SizedBox(height:12),Divider(height:1,color:c.border),const SizedBox(height:10),
+        Wrap(spacing:12,runSpacing:8,children:[
+          legend('Transaksi',c.primary),legend('Langganan',AppTheme.incomeColor(context)),
+          legend('Cicilan',const Color(0xFFBA9053)),
+        ]),
+      ])),
+    );
+    final details=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(dateLabel(selected),key:const ValueKey('calendar-selected-date'),
+        style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600)),
+      const SizedBox(height:14),
+      Row(children:[
+        Expanded(child:_Amount('Pemasukan',widget.summary.income(dayRows))),
+        const SizedBox(width:12),
+        Expanded(child:_Amount('Pengeluaran',widget.summary.expense(dayRows))),
       ]),
-    )));
+      const SizedBox(height:15),
+      FilledButton.icon(key:const ValueKey('calendar-record'),onPressed:()=>widget.onRecord(selected),
+        icon:const Icon(Icons.add_rounded,size:19),label:const Text('Catat di tanggal ini'),
+        style:FilledButton.styleFrom(minimumSize:const Size(0,44),
+          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(8)))),
+      const SizedBox(height:20),Divider(height:1,color:c.border),const SizedBox(height:13),
+      Text('Transaksi · ${dayRows.length}',style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+      if(dayRows.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(
+        'Belum ada transaksi pada tanggal ini.',style:TextStyle(fontSize:13,color:c.mutedForeground)))
+      else TransactionList(entries:dayRows),
+      if(bills.isNotEmpty)...[
+        const SizedBox(height:16),
+        const Text('Jadwal langganan',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+        for(final bill in bills)ListTile(contentPadding:EdgeInsets.zero,leading:ServiceMark(service:bill.service),
+          title:Text(bill.name,maxLines:2),subtitle:Text(bill.wallet),
+          trailing:Text(idr(bill.amount)),onTap:widget.onRecurring),
+      ],
+      if(widget.financing==null)Padding(padding:const EdgeInsets.symmetric(vertical:12),
+        child:Text('Jadwal cicilan belum tersedia.',style:TextStyle(color:c.mutedForeground,fontSize:12))),
+      if(installments.isNotEmpty)...[
+        const SizedBox(height:16),
+        const Text('Jadwal cicilan',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+        for(final item in installments)ListTile(contentPadding:EdgeInsets.zero,
+          leading:const Icon(Icons.receipt_long_outlined),title:Text(item.plan.name,maxLines:2),
+          subtitle:Text(item.paid?'Lunas':'Angsuran ke-${item.installment.number}'),
+          trailing:Text(idr(item.installment.amount)),onTap:widget.onBills),
+      ],
+    ]);
+    return LayoutBuilder(builder:(context,b){
+      final wide=b.maxWidth>=760;
+      return SingleChildScrollView(key:const ValueKey('calendar-scroll'),
+        padding:EdgeInsets.fromLTRB(wide?24:14,16,wide?24:14,30),
+        child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1160),
+          child:wide?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:6,child:calendar(true)),const SizedBox(width:26),Expanded(flex:4,child:details),
+          ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            calendar(false),const SizedBox(height:24),details,
+          ]),
+        )));
+    });
   }
 }
 
-class _Amount extends StatelessWidget {
-  const _Amount(this.label, this.amount);
+class _Amount extends StatelessWidget{
+  const _Amount(this.label,this.amount);
   final String label;
   final double amount;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(decoration: BoxDecoration(
-      color: colors.surfaceContainerHighest.withValues(alpha: .65), borderRadius: BorderRadius.circular(14)),
-      child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
-        const SizedBox(height: 6),
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-          child: Text(idr(amount), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-      ])));
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(label,style:TextStyle(fontSize:12,color:c.mutedForeground)),
+      const SizedBox(height:6),
+      FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+        child:Text(idr(amount),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600))),
+    ]);
   }
 }

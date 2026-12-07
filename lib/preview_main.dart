@@ -20,7 +20,7 @@ class PreviewApp extends StatefulWidget {
 }
 
 class _PreviewAppState extends State<PreviewApp> {
-  bool dark = Uri.base.queryParameters['theme'] != 'light';
+  bool dark = Uri.base.queryParameters['theme'] == 'dark';
   bool english=false;
   bool showIntro=Uri.base.queryParameters['page']=='welcome';
   @override void initState(){super.initState();_loadLanguage();}
@@ -36,8 +36,8 @@ class _PreviewAppState extends State<PreviewApp> {
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     home: showIntro ? FirstRunWelcome(onContinue:()=>setState(()=>showIntro=false)) : PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
       initialPreset: CardCatalog.byId(Uri.base.queryParameters['gallery']),
-      desktopPreview: Uri.base.queryParameters['layout']!='mobile',
-      showGuideOnStart:Uri.base.queryParameters['guide']!='off' && Uri.base.queryParameters['page']==null && Uri.base.queryParameters['gallery']==null,
+      desktopPreview: const ['desktop','tablet'].contains(Uri.base.queryParameters['layout']),
+      showGuideOnStart:Uri.base.queryParameters['guide']=='on' && Uri.base.queryParameters['page']==null && Uri.base.queryParameters['gallery']==null,
       initialPage: switch (Uri.base.queryParameters['page'] ?? (Uri.base.queryParameters['gallery']!=null?'wallets':null)) {
         'wallets' || 'wallet' || 'wallet-picker' => 2, 'assistant' => 6, 'bills' => 7, 'subscriptions'=>4, 'reports'=>3, 'transactions'=>1, 'calendar'=>5, 'nfc'=>8, _ => 0,
       }),

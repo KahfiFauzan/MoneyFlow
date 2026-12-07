@@ -90,11 +90,9 @@ class _TrendPainter extends CustomPainter {
     final rect=Offset.zero & size;
     canvas.drawPath(area,Paint()..shader=LinearGradient(
       begin:Alignment.topCenter,end:Alignment.bottomCenter,
-      colors:[color.withValues(alpha:.28),color.withValues(alpha:0)],
+      colors:[color.withValues(alpha:.10),color.withValues(alpha:0)],
     ).createShader(rect));
-    canvas.drawPath(path,Paint()..shader=LinearGradient(
-      colors:[Color.lerp(color,const Color(0xFF9B8CE0),.35)!,color],
-    ).createShader(rect)..style=PaintingStyle.stroke..strokeWidth=2.5
+    canvas.drawPath(path,Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=2
       ..strokeJoin=StrokeJoin.round..strokeCap=StrokeCap.round);
     final p=point(cursor);
     if(progress>=.99 || p.dx<=size.width*progress){
