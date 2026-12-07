@@ -50,6 +50,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Test APK certificate report parser
+        run: python3 scripts/verify-apk-certificate.py --self-test
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
@@ -94,13 +96,9 @@ jobs:
           echo "Using build-tools: $(basename "$(dirname "$signer")")"
           echo "Verify signed APK and compare public certificate fingerprints"
           "$signer" verify --verbose --print-certs dist/moneyflow.apk | tee dist/apk-signature.txt
-          actual="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2)}' dist/apk-signature.txt | tr -d ':[:space:]')"
           echo "Expected public SHA-256: $expected"
-          echo "APK public SHA-256: $actual"
-          if [[ -z "$actual" || "$actual" != "$expected" ]]; then
-            echo "Signing certificate mismatch; refusing to publish."
-            exit 1
-          fi
+          actual="$(python3 scripts/verify-apk-certificate.py dist/apk-signature.txt "$expected")"
+          echo "Verified APK certificate SHA-256: $actual"
           echo "Inspect merged APK permissions and package metadata"
           "$aapt" dump permissions dist/moneyflow.apk | tee dist/apk-permissions.txt
           "$aapt" dump badging dist/moneyflow.apk > dist/apk-metadata.txt
