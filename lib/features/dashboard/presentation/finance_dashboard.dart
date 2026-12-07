@@ -63,6 +63,18 @@ class FinanceDashboard extends StatelessWidget {
       TransactionList(entries:summary.sorted.take(3).toList(),onEdit:onEdit),
     ]);
     final recent=_DashboardSurface(child:recentBody);
+    final quickFeatures=[
+      _HomeFeature(tr(context,'Transfer','Transfer'),Icons.swap_horiz_rounded,onTransfer,0),
+      _HomeFeature(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,onBills,1),
+      _HomeFeature(tr(context,'Simulasi','Calculate'),Icons.calculate_outlined,onSimulation??onBills,0),
+      _HomeFeature(tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,onCalendar??onBills,0),
+      _HomeFeature(tr(context,'Laporan','Reports'),Icons.bar_chart_outlined,onAnalytics,2),
+      _HomeFeature(tr(context,'Transaksi','Transactions'),Icons.history_rounded,onTransactions,0),
+    ];
+    final mobileRecent=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      _PanelTitle(tr(context,'Aktivitas terbaru','Recent activity'),action:tr(context,'Lihat semua','View all'),onTap:onTransactions),
+      TransactionList(entries:summary.sorted.take(1).toList(),onEdit:onEdit),
+    ]);
     final categories=summary.categories;
     final top=categories.isEmpty?null:categories.entries.first;
     final assist=FrostedSurface(radius:18,tintOpacity:.76,blurSigma:16,
@@ -111,7 +123,8 @@ class FinanceDashboard extends StatelessWidget {
             ]),
             const SizedBox(height:18),
             hero,
-            if(medium)...[const SizedBox(height:12),actions(true)],
+            if(medium)...[const SizedBox(height:12),actions(true)]
+            else ...[const SizedBox(height:22),_HomeFeatureGrid(features:quickFeatures)],
             const SizedBox(height:24),
             if(hidden)...[
               ?planning,
@@ -130,21 +143,19 @@ class FinanceDashboard extends StatelessWidget {
                 Expanded(child:group([_DashboardSurface(child:budget),gap(),if(planning!=null)...[planning,gap()],assist])),
               ]),
             ] else ...[
-              // Narrow workspace: balance, budget and recent activity first.
-              Material(type:MaterialType.transparency,child:budget),
-              const SizedBox(height:24),const Divider(height:1),const SizedBox(height:14),
-              Material(type:MaterialType.transparency,child:recentBody),
-              const SizedBox(height:24),const Divider(height:1),
+              Material(type:MaterialType.transparency,child:mobileRecent),
+              const SizedBox(height:20),const Divider(height:1),
               Material(type:MaterialType.transparency,child:ExpansionTile(
                 key:const ValueKey('dashboard-more'),
                 tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:16),
                 expansionAnimationStyle:AnimationStyle(duration:motionDuration(context,300),
                   reverseDuration:motionDuration(context,220),curve:Curves.easeOutCubic),
-                title:Text(tr(context,'Ringkasan & fitur lainnya','More insights & features'),
+                title:Text(tr(context,'Anggaran & ringkasan','Budget & insights'),
                   style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
-                subtitle:Text(tr(context,'Grafik, dompet, simulasi, dan AI','Charts, wallets, calculator and AI'),
+                subtitle:Text(tr(context,'Anggaran, grafik, dan arus kas','Budget, charts and cash flow'),
                   style:TextStyle(fontSize:12,color:colors.mutedForeground)),
-                children:[actions(false),gap(),accounts,gap(),spending,gap(),trend,
+                children:[budget,gap(),Row(children:[Expanded(child:Text(tr(context,'Arus kas bersih','Net cash flow'))),
+                    Flexible(child:Text(idr(summary.net),textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w600)))]),gap(),accounts,gap(),spending,gap(),trend,
                   if(planning!=null)...[gap(),planning],
                   if(onAssistant!=null)...[gap(),assist],
                 ])),
@@ -153,6 +164,57 @@ class FinanceDashboard extends StatelessWidget {
           ]))),
         ]);
     });
+  }
+}
+
+class _HomeFeature {
+  const _HomeFeature(this.label,this.icon,this.onTap,this.tone);
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final int tone;
+}
+
+/// Compact banking shortcuts: the icon tile is the accent, not another card.
+class _HomeFeatureGrid extends StatelessWidget {
+  const _HomeFeatureGrid({required this.features});
+  final List<_HomeFeature> features;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    final highContrast=MediaQuery.highContrastOf(context);
+    const darkTiles=[Color(0xFF385A78),Color(0xFF665238),Color(0xFF36594F)];
+    const lightTiles=[Color(0xFFDCE9F4),Color(0xFFF1E7D7),Color(0xFFE0EDE6)];
+    const lightInk=[Color(0xFF284C6E),Color(0xFF6B4823),Color(0xFF2B5948)];
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(tr(context,'Fitur utama','Quick actions'),
+        style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600,letterSpacing:-.2)),
+      const SizedBox(height:14),
+      LayoutBuilder(builder:(context,bounds){
+        final columns=bounds.maxWidth<250?2:3;
+        final width=(bounds.maxWidth-8*(columns-1))/columns;
+        return Material(type:MaterialType.transparency,child:Wrap(
+          spacing:8,runSpacing:12,children:[
+            for(final feature in features)
+              SizedBox(width:width,child:Semantics(button:true,enabled:feature.onTap!=null,
+                child:PressMotion(enabled:feature.onTap!=null,child:InkWell(
+                  key:ValueKey('home-feature-${feature.icon.codePoint}'),
+                  onTap:feature.onTap,borderRadius:BorderRadius.circular(13),
+                  child:Opacity(opacity:feature.onTap==null?.42:1,
+                    child:Padding(padding:const EdgeInsets.symmetric(vertical:6,horizontal:2),child:Column(children:[
+                      Container(width:48,height:48,decoration:BoxDecoration(
+                        color:highContrast?c.primary:(dark?darkTiles:lightTiles)[feature.tone],
+                        borderRadius:BorderRadius.circular(15)),
+                        child:Center(child:FlowGlyph.fromMaterial(feature.icon,size:25,
+                          color:highContrast?c.primaryForeground:dark?const Color(0xFFF4F7FA):lightInk[feature.tone]))),
+                      const SizedBox(height:9),
+                      Text(feature.label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,
+                        style:const TextStyle(fontSize:13,fontWeight:FontWeight.w500,height:1.2)),
+                    ]))))))),
+          ],
+        ));
+      }),
+    ]);
   }
 }
 
@@ -194,7 +256,7 @@ class _BalanceHero extends StatelessWidget {
               child:_MetricContent(metric:m,hidden:hidden,darkHero:true)))]),
             const SizedBox(height:9),
           ],
-          Row(children:[
+          if(wide) Row(children:[
             Expanded(child:Text(tr(context,'Arus kas bersih','Net cash flow'),style:const TextStyle(color:muted,fontSize:11))),
             Flexible(child:Text(hidden?'••••••':idr(summary.net),textAlign:TextAlign.end,
               style:const TextStyle(color:ink,fontWeight:FontWeight.w600,fontSize:13))),
@@ -203,6 +265,7 @@ class _BalanceHero extends StatelessWidget {
     if(!wide){
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         balance,
+        if(!hidden&&(metrics.last.value==null||metrics.last.value!>0))...[
         const SizedBox(height:8),
         Material(type:MaterialType.transparency,child:InkWell(
           onTap:metrics.last.onTap,borderRadius:BorderRadius.circular(10),child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:8),child:Row(children:[
@@ -215,6 +278,7 @@ class _BalanceHero extends StatelessWidget {
               textAlign:TextAlign.end,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w700))),
             const SizedBox(width:4),Icon(Icons.chevron_right,color:scheme.mutedForeground,size:18),
           ])))),
+        ],
       ]);
     }
     return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
