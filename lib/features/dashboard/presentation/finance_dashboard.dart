@@ -42,13 +42,13 @@ class FinanceDashboard extends StatelessWidget {
       _Number(tr(context,'Pengeluaran bulan ini','Monthly spending'),summary.monthExpense,Icons.north_east_rounded,const Color(0xFFD9979D)),
       _Number(tr(context,'Tagihan H-7 + lewat tempo','Due in 7 days + overdue'),due?.toDouble(),Icons.event_outlined,const Color(0xFFB4B8F1),onTap:onBills),
     ];
-    Widget gap()=>const SizedBox(height:14);
-    final actions=_DashboardSurface(child:Row(children:[
-      _Shortcut(tr(context,'Catat','Record'),Icons.add_rounded,onAdd,primary:true),
+    Widget gap()=>const SizedBox(height:16);
+    Widget actions(bool desktop)=>Material(type:MaterialType.transparency,child:Row(children:[
+      if(desktop)_Shortcut(tr(context,'Catat','Record'),Icons.add_rounded,onAdd,primary:true),
       _Shortcut(tr(context,'Transfer','Transfer'),Icons.swap_horiz_rounded,onTransfer),
-      _Shortcut(tr(context,'Dompet','Wallets'),Icons.account_balance_wallet_outlined,onWallets),
-      _Shortcut(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,onBills??onSubscriptions),
       _Shortcut(tr(context,'Simulasi','Calculate'),Icons.calculate_outlined,onSimulation??onBills),
+      _Shortcut(tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,onCalendar??onBills),
+      _Shortcut(tr(context,'Laporan','Reports'),Icons.bar_chart_outlined,onAnalytics),
     ]));
     final spending=_DashboardSurface(child:_SpendingBreakdown(summary:summary,onAnalytics:onAnalytics));
     final trend=_DashboardSurface(child:BalanceTrend(summary:summary,onAnalytics:onAnalytics));
@@ -56,7 +56,7 @@ class FinanceDashboard extends StatelessWidget {
     final recent=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _PanelTitle(tr(context,'Aktivitas terbaru','Recent activity'),action:tr(context,'Lihat semua','View all'),onTap:onTransactions),
       const SizedBox(height:4),
-      TransactionList(entries:summary.sorted.take(5).toList(),onEdit:onEdit),
+      TransactionList(entries:summary.sorted.take(4).toList(),onEdit:onEdit),
     ]));
     final assist=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
@@ -96,28 +96,31 @@ class FinanceDashboard extends StatelessWidget {
               Expanded(child:AccountGreeting(displayName:accountName)),
               if(onGuide!=null) IconButton(onPressed:onGuide,tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline_rounded,size:20)),
             ]),
-            const SizedBox(height:14),
-            hero,gap(),actions,gap(),
+            const SizedBox(height:10),
+            hero,const SizedBox(height:12),actions(medium),gap(),
             if(hidden)...[
               ?planning,
               gap(),
               Text(tr(context,'Nominal dan grafik disembunyikan.','Amounts and charts are hidden.'),style:TextStyle(color:colors.mutedForeground)),
             ] else if(wide)...[
               Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Expanded(flex:7,child:group([spending,gap(),accounts,gap(),recent])),
+                Expanded(flex:7,child:group([recent,gap(),accounts,gap(),spending,gap(),trend])),
                 const SizedBox(width:14),
-                Expanded(flex:5,child:group([if(planning!=null)...[planning,gap()],assist,gap(),_DashboardSurface(child:budget),gap(),trend])),
+                Expanded(flex:5,child:group([_DashboardSurface(child:budget),gap(),if(planning!=null)...[planning,gap()],assist])),
               ]),
             ] else if(medium)...[
               Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Expanded(child:group([spending,gap(),accounts,gap(),recent])),
+                Expanded(child:group([recent,gap(),accounts,gap(),spending,gap(),trend])),
                 const SizedBox(width:14),
-                Expanded(child:group([if(planning!=null)...[planning,gap()],_DashboardSurface(child:budget),gap(),trend,gap(),assist])),
+                Expanded(child:group([_DashboardSurface(child:budget),gap(),if(planning!=null)...[planning,gap()],assist])),
               ]),
             ] else ...[
+              _DashboardSurface(child:budget),gap(),
+              recent,gap(),
+              accounts,gap(),
               spending,gap(),
               if(planning!=null)...[planning,gap()],
-              accounts,gap(),_DashboardSurface(child:budget),gap(),recent,gap(),trend,gap(),assist,
+              trend,gap(),assist,
             ],
             const SizedBox(height:18),const CreatorCredit(),
           ]))),
@@ -146,7 +149,7 @@ class _BalanceHero extends StatelessWidget {
     const ink=Color(0xFFF2F6FF),muted=Color(0xFFB8C7E4);
     final scheme=ShadTheme.of(context).colorScheme;
     final amount=hidden?'••••••':idr(summary.balance);
-    final balance=GlassHero(radius: 18, padding:const EdgeInsets.fromLTRB(15,10,15,14),child:Column(
+    final balance=GlassHero(radius: 20, padding:const EdgeInsets.fromLTRB(17,6,17,15),child:Column(
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:Text(tr(context,'Total saldo tercatat','Recorded balance'),style:const TextStyle(color:muted,fontSize:12))),
@@ -154,7 +157,7 @@ class _BalanceHero extends StatelessWidget {
               color:muted,visualDensity:VisualDensity.compact,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,size:19)),
           ]),
           FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-            child:Text(amount,style:TextStyle(color:ink,fontWeight:FontWeight.w700,fontSize:wide?29:32,letterSpacing:-.7))),
+            child:Text(amount,style:TextStyle(color:ink,fontWeight:FontWeight.w700,fontSize:wide?29:34,letterSpacing:-.7))),
           const SizedBox(height:8),
           if(!wide)...[
             const Divider(color:Color(0xFF526485),height:1),
@@ -162,9 +165,7 @@ class _BalanceHero extends StatelessWidget {
             Row(children:[for(final m in metrics.take(2)) Expanded(child:Padding(
               padding:const EdgeInsets.only(right:6),
               child:_MetricContent(metric:m,hidden:hidden,darkHero:true)))]),
-            const SizedBox(height:10),
-            const Divider(color:Color(0xFF526485),height:1),
-            const SizedBox(height:8),
+            const SizedBox(height:9),
           ],
           Row(children:[
             Expanded(child:Text(tr(context,'Arus kas bersih','Net cash flow'),style:const TextStyle(color:muted,fontSize:11))),
@@ -250,10 +251,10 @@ class _Shortcut extends StatelessWidget {
     return Expanded(child:Semantics(button:true,enabled:onTap!=null,child:InkWell(
       onTap:onTap,borderRadius:BorderRadius.circular(10),child:Opacity(opacity: onTap == null ? 0.4 : 1.0,child:Padding(
         padding:const EdgeInsets.symmetric(vertical:3),child:Column(children:[
-          Container(width:39,height:39,decoration:BoxDecoration(
-            color:primary?c.primary:c.accent,borderRadius:BorderRadius.circular(10)),
-            child:FlowGlyph.fromMaterial(icon,size:22,color:primary?c.primaryForeground:c.primary)),
-          const SizedBox(height:6),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600)),
+          Container(width:42,height:42,decoration:BoxDecoration(
+            color:primary?c.primary:c.accent.withValues(alpha:.56),shape:BoxShape.circle),
+            child:Center(child:FlowGlyph.fromMaterial(icon,size:21,color:primary?c.primaryForeground:c.primary))),
+          const SizedBox(height:6),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w500)),
         ]))))));
   }
 }

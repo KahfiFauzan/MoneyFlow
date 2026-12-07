@@ -105,8 +105,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             leading:const Icon(Icons.add_rounded,size:17),
             child:Text(tr(context,'Tambah','Add'))),
         ]),
-        const SizedBox(height:16),
-        _WalletSurface(child:Row(children:[
+        const SizedBox(height:9),
+        Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr(context,'Total saldo tercatat','Total recorded balance'),
               style:TextStyle(color:colors.mutedForeground,fontSize:12)),
@@ -118,7 +118,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           IconButton(tooltip:hidden?'Tampilkan nominal':'Sembunyikan nominal',
             onPressed:()=>setState(()=>hidden=!hidden),
             icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,color:colors.mutedForeground,size:21)),
-        ])),
+        ]))),
       ]);
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -234,19 +234,34 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         ));
       }
       return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,16,16,24),children:[
-        header,const SizedBox(height:18),title(),
+        header,const Divider(height:1),const SizedBox(height:8),title(),
         if(widget.wallets.isNotEmpty) ...[
-          SizedBox(height:50,child:ListView.separated(scrollDirection:Axis.horizontal,
-            itemCount:widget.wallets.length,separatorBuilder:(_,_)=>const SizedBox(width:8),
-            itemBuilder:(context,i){
-              final wallet=widget.wallets[i];
-              final isSelected=wallet.id==active?.id;
-              return Center(child:ChoiceChip(key:ValueKey('mobile-wallet-${wallet.id}'),
-                selected:isSelected,avatar:Icon(iconFor(wallet),size:16,color:colors.primary),
-                label:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis),
-                onSelected:(_)=>select(wallet)));
-            })),
-          const SizedBox(height:12),
+          // Two visible accounts and the selected account, with full picker access.
+          for(final wallet in [
+            ...widget.wallets.take(2),
+            if(active!=null&&!widget.wallets.take(2).any((w)=>w.id==active.id))active,
+          ])
+            Padding(padding:const EdgeInsets.only(bottom:5),
+              child:Material(color:wallet.id==active?.id?colors.accent.withValues(alpha:.65):Colors.transparent,
+                borderRadius:BorderRadius.circular(12),child:ListTile(
+                  key:ValueKey('mobile-wallet-${wallet.id}'),
+                  dense:true,visualDensity:VisualDensity.compact,
+                  contentPadding:const EdgeInsets.symmetric(horizontal:9),
+                  leading:Icon(iconFor(wallet),size:20,color:colors.primary),
+                  title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,
+                    style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+                  subtitle:Text(wallet.type,style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+                  trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:150),
+                    child:Row(mainAxisSize:MainAxisSize.min,children:[
+                      Flexible(child:FittedBox(fit:BoxFit.scaleDown,
+                        child:Text(hidden?'••••••':idr(balances[wallet.name]??0),
+                          style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)))),
+                      const SizedBox(width:5),
+                      Icon(wallet.id==active?.id?Icons.check_rounded:Icons.chevron_right_rounded,
+                        size:17,color:wallet.id==active?.id?colors.primary:colors.mutedForeground),
+                    ])),
+                  onTap:()=>select(wallet)))),
+          const SizedBox(height:10),
         ],
         detail,
       ]);

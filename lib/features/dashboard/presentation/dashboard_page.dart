@@ -53,7 +53,7 @@ class _BudgetState extends State<_Budget> {
     if (snapshot.hasError) return const Text('Anggaran tidak dapat dimuat.');
     if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
     final budget = snapshot.data;
-    return BudgetProgress(spent: widget.summary.monthExpense, budget: budget,
+    return BudgetProgress(spent: widget.summary.monthExpense, budget: budget, now:widget.summary.now,
       onEdit: () => openBudgetEditor(context, current: budget,
         onSave: (amount) => widget.repository.setBudget(widget.summary.now, amount)));
   });

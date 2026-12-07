@@ -45,14 +45,14 @@ class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingOb
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(name.isEmpty ? greetingLabel(now,english:english) : '${greetingLabel(now,english:english)}, $name',
           maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.85,
+          style: TextStyle(fontSize: MediaQuery.sizeOf(context).width < 600 ? 21 : 26, fontWeight: FontWeight.w600, letterSpacing: -.5,
             color: colors.foreground)),
         const SizedBox(height: 4),
         Text(localTimestamp(now,english:english), style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
       ])),
       if (name.isNotEmpty) ...[
-        const SizedBox(width: 12),
-        Semantics(label: 'Akun $name', child: CircleAvatar(radius: 21,
+        const SizedBox(width: 8),
+        Semantics(label: 'Akun $name', child: CircleAvatar(radius: 17,
           backgroundColor: colors.accent, foregroundColor: colors.accentForeground,
           child: Text(String.fromCharCode(name.runes.first).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)))),
       ],

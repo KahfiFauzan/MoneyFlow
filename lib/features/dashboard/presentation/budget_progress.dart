@@ -5,10 +5,11 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 
 class BudgetProgress extends StatelessWidget {
-  const BudgetProgress({super.key, required this.spent, required this.budget, required this.onEdit});
+  const BudgetProgress({super.key, required this.spent, required this.budget, required this.onEdit, this.now});
   final double spent;
   final int? budget;
   final VoidCallback onEdit;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +19,8 @@ class BudgetProgress extends StatelessWidget {
     final fraction = configured ? spent / limit : 0.0;
     final exceeded = configured && spent > limit;
     final ink = exceeded ? AppTheme.expenseColor(context) : colors.primary;
+    final today = now ?? DateTime.now();
+    final daysLeft = daysRemainingInMonth(today);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
@@ -47,12 +50,28 @@ class BudgetProgress extends StatelessWidget {
             child: LinearProgressIndicator(value: value, minHeight: 7,
               backgroundColor: colors.muted, color: ink))),
         const SizedBox(height: 8),
-        Text(exceeded ? 'Melebihi batas ${idr(spent - limit)}' : 'Sisa ${idr(limit - spent)}',
-          style: TextStyle(fontSize: 13, color: exceeded ? ink : colors.mutedForeground,
-            fontFeatures: const [ui.FontFeature.tabularFigures()])),
+        Row(children: [
+          Expanded(child:Text(exceeded ? 'Melebihi batas ${idr(spent - limit)}' : 'Sisa ${idr(limit - spent)}',
+            style: TextStyle(fontSize: 12, color: exceeded ? ink : colors.mutedForeground,
+              fontFeatures: const [ui.FontFeature.tabularFigures()]))),
+          if (!exceeded) Flexible(child:Text('${idr(dailyBudgetRemainder(limit,spent,today))}/hari',
+            textAlign:TextAlign.end,style: TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:ink))),
+        ]),
+        if(!exceeded) Padding(padding:const EdgeInsets.only(top:4),child:Text(
+          'Rata-rata sisa anggaran untuk $daysLeft hari hingga akhir bulan.',
+          style:TextStyle(fontSize:11,color:colors.mutedForeground))),
       ],
     ]);
   }
+}
+
+/// Calendar-month estimate (including today), not a bank balance or advice.
+int daysRemainingInMonth(DateTime now) =>
+  DateTime.utc(now.year,now.month+1,0).day - now.day + 1;
+int dailyBudgetRemainder(int limit,double spent,DateTime now) {
+  if(limit<=0 || !spent.isFinite || spent>=limit) { return 0; }
+  final remaining=limit-(spent<0?0:spent);
+  return (remaining/daysRemainingInMonth(now)).floor();
 }
 
 Future<void> openBudgetEditor(BuildContext context, {required int? current,

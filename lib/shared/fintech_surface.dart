@@ -79,14 +79,14 @@ class GlassWorkspace extends StatelessWidget {
           color: colors.background,
           gradient: RadialGradient(
             center: const Alignment(-.85, -.8), radius: 1.1,
-            colors: [dark ? const Color(0xFF293D63) : const Color(0xFFDCE9FA), colors.background],
+            colors: [dark ? const Color(0xFF1E2E48) : const Color(0xFFE9F0F9), colors.background],
           ),
         ),
       ))),
       Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: const Alignment(.95, .25), radius: .85,
-          colors: [dark ? const Color(0x664F468A) : const Color(0x407A8BC6),
+          colors: [dark ? const Color(0x304F468A) : const Color(0x187A8BC6),
             const Color(0x007A8BC6)],
         )),
       ))),
@@ -248,13 +248,10 @@ class GlassPanel extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
     return DecoratedBox(decoration: BoxDecoration(
-      color: contrast ? c.card : c.card.withValues(alpha: .83),
-      gradient: contrast ? null : LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: dark ? const [Color(0xD6253653), Color(0xEB142137), Color(0xDF202A44)]
-          : const [Color(0xF7FFFFFF), Color(0xD9F4F8FF), Color(0xDDEAEFFD)]),
+      // Quiet surfaces keep the financial information more prominent than decoration.
+      color: contrast ? c.card : dark ? const Color(0xE51A2639) : const Color(0xF7FFFFFF),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: contrast ? c.border : c.primary.withValues(alpha: dark ? .18 : .14)),
+      border: Border.all(color: contrast ? c.border : c.border.withValues(alpha: dark ? .48 : .60)),
     ), child: Material(type: MaterialType.transparency, borderRadius: BorderRadius.circular(radius),
       child: Padding(padding: padding, child: child)));
   }
