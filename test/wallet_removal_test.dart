@@ -7,6 +7,7 @@ import 'package:moneyflow/features/finance/domain/finance_summary.dart';
 import 'package:moneyflow/features/wallets/domain/wallet.dart';
 import 'package:moneyflow/features/wallets/domain/wallet_removal.dart';
 import 'package:moneyflow/features/wallets/presentation/wallet_showcase.dart';
+import 'package:moneyflow/features/wallets/presentation/wallet_removal_dialog.dart';
 
 void main(){
   const a=Wallet(id:'a',name:'BCA',type:'Bank');
@@ -58,6 +59,32 @@ void main(){
     await tester.tap(find.byKey(const ValueKey('wallet-archive-list')));await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('restore-wallet-a')));await tester.pumpAndSettle();
     expect(wallets.first.archived,isFalse);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('permanent deletion is confirmed, protects history, and removes only empty archived wallet',(tester)async{
+    final unused=const Wallet(id:'unused',name:'Unused',archived:true);
+    final archived=[a.withArchived(true),unused];
+    final summary=FinanceSummary(history);
+    Wallet? deleted;
+    await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:Builder(builder:(context)=>TextButton(
+        onPressed:()=>showArchivedWallets(context,archived,summary,onRestore:(_)async{},
+          onDeletePermanently:(w)async{
+            WalletRemovalCheck.fromEntries(w.name,history,0).requirePermanentDeletion();
+            deleted=w;
+          }),child:const Text('Open archive'))))));
+    await tester.tap(find.text('Open archive'));await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('permanent-delete-wallet-a')),findsNothing);
+    final button=find.byKey(const ValueKey('permanent-delete-wallet-unused'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));await tester.pumpAndSettle();
+    expect(deleted,isNull);
+    await tester.tap(button);await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-permanent-wallet-delete')));await tester.pumpAndSettle();
+    expect(deleted?.id,'unused');
+    expect(summary.entries.length,3);
     expect(tester.takeException(),isNull);
   });
 }

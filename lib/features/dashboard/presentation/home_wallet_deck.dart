@@ -79,10 +79,10 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
                   child:SizedBox(
                     key:ValueKey('home-wallet-art-${wallet.id}'),
                     width:width,height:width*202/320,
-                    child:Semantics(button:true,label:tr(context,'Buka dompet ${wallet.name}','Open wallet ${wallet.name}'),
+                    child:Semantics(button:!widget.hidden,label:tr(context,'Buka dompet ${wallet.name}','Open wallet ${wallet.name}'),
                       child:Material(type:MaterialType.transparency,child:InkWell(
                         key:ValueKey('home-wallet-open-${wallet.id}'),
-                        borderRadius:BorderRadius.circular(16),onTap:()=>widget.onOpen(wallet),
+                        borderRadius:BorderRadius.circular(16),onTap:widget.hidden?null:()=>widget.onOpen(wallet),
                         child:BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
                           style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
                           balance:widget.summary.walletBalance(wallet.name),hideBalance:widget.hidden,accountName:widget.accountName,animatedLight:true),
