@@ -1,0 +1,36 @@
+name: MoneyFlow isolated load smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [moneyflow-v3-financing-review]
+    paths:
+      - 'tests/load/**'
+      - '.github/workflows/load-emulator.yml'
+permissions:
+  contents: read
+jobs:
+  emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: grafana/setup-k6-action@v1
+      - name: Run synthetic emulator workload
+        run: |
+          mkdir -p load-results
+          npx --yes firebase-tools@14.17.0 emulators:exec --only auth,firestore --project demo-moneyflow-load --config tests/load/firebase.emulator.json "k6 run --summary-export=load-results/smoke.json tests/load/firestore.k6.js"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: moneyflow-load-smoke
+          path: load-results
+          if-no-files-found: warn
