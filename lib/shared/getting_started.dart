@@ -62,8 +62,8 @@ const _steps=[
     'Aktifkan pengingat H-7 di Tagihan. Izinkan notifikasi Android/iOS agar pengingat dapat muncul saat aplikasi ditutup. Kalender memperlihatkan jadwal pembayaran.',
     'Enable 7-day reminders in Bills and grant Android/iOS notification permission for alerts while the app is closed. See payment dates in Calendar.',GuideDestination.calendar),
   _Step(Icons.chat_bubble_outline,'Gunakan Asisten','Use the assistant',
-    'Tanyakan ringkasan cicilan, anggaran atau pengeluaran. Asisten menggunakan data catatan; periksa hasilnya dan konfirmasikan sendiri setiap pembayaran.',
-    'Ask about installments, budget or spending. The assistant uses your records; verify results and confirm payments yourself.',GuideDestination.assistant),
+    'Tekan AI di header HP atau pilih Asisten di sidebar desktop. Tanyakan cicilan, anggaran atau pengeluaran lewat teks atau dikte suara. Periksa hasil sebelum bertindak.',
+    'Tap AI in the mobile header or Assistant in the desktop sidebar. Ask about bills, budget or spending by text or dictation. Review answers before acting.',GuideDestination.assistant),
 ];
 
 class _GuideDialog extends StatefulWidget {

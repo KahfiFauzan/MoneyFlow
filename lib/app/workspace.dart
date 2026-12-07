@@ -59,6 +59,9 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
+  int beforeAssistant = 0;
+  void openAssistant(){if(selected!=4){setState((){beforeAssistant=selected;selected=4;});}}
+  void closeAssistant()=>setState(()=>selected=beforeAssistant);
   ProfilePhoto? profilePhoto;
   late final photoStore=ProfilePhotoStore(widget.user.uid);
   late final Future<void> profileLoaded;
@@ -99,7 +102,7 @@ class _WorkspaceState extends State<Workspace> {
       case GuideDestination.bills: setState(()=>selected=5);
       case GuideDestination.simulation: openFinancingEditor(context,onSave:financing.save,simulationOnly:true);
       case GuideDestination.calendar: openCalendar(guideWallets);
-      case GuideDestination.assistant: setState(()=>selected=4);
+      case GuideDestination.assistant: openAssistant();
     }
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
@@ -169,7 +172,7 @@ class _WorkspaceState extends State<Workspace> {
           onSubscriptions: () => openSubscriptions(values),
           onBills: () => setState(() => selected = 5), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
-          onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:()=>setState(()=>selected=4),
+          onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
@@ -188,31 +191,27 @@ class _WorkspaceState extends State<Workspace> {
         else if (bills == null) const Center(child: CircularProgressIndicator())
         else FinancingPage(plans: bills, onSave: financing.save, onPaid: financing.confirmPaid,
           onRemove: financing.remove, onRecurring: () => openSubscriptions(values),
-          onAssistant: () => setState(() => selected = 4),
+          onAssistant: openAssistant,
           reminderSettings: ReminderSettings(service:reminders)),
       ]);
       if (MediaQuery.sizeOf(context).width >= 820) return FinancingNotificationSync(service:reminders,plans:bills,child:stack);
       return FinancingNotificationSync(service:reminders,plans:bills,child:Column(children: [
         Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,billsIndex:5, onSelect: (value) => setState(() => selected = value),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,billsIndex:5,assistantIndex:4, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
           onExplore: () => openExploreSheet(context, [
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
-            ExploreAction('Tagihan & cicilan', Icons.receipt_long_outlined, () => setState(() => selected = 5)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
-            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide),
-            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context)),
+            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
+            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
-            ExploreAction('Asisten', Icons.chat_bubble_outline, () => setState(() => selected = 4)),
-            ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
             ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
-            ExploreAction('Ubah nama', Icons.person_outline, editName),
-            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto),
-            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
-            ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              () => widget.onThemeChanged(!widget.dark)),
+            ExploreAction('Ubah nama', Icons.person_outline, editName,group:ExploreGroup.settings),
+            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+             ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
           ])),
       ]));
       });
@@ -226,18 +225,18 @@ class _WorkspaceState extends State<Workspace> {
     return Scaffold(
       appBar: AppBar(
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
-          : selected == 4 ? const Text('MoneyFlow Assistant', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
+          : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
-        if (selected != 4)
-          ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 10),
-            onPressed: () => setState(() => selected = 4),
-            leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: MediaQuery.sizeOf(context).width < 480 ? const SizedBox.shrink() : Text(tr(context,'Asisten','Assistant'))),
-        if (selected == 4)
-          IconButton(tooltip: 'Kembali ke dompet', onPressed: () => setState(() => selected = 2),
-            icon: const Icon(Icons.account_balance_wallet_outlined)),
-        IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
+        if (!wide && selected != 4)
+           Tooltip(message:tr(context,'Buka MoneyFlow AI','Open MoneyFlow AI'),child:ShadButton.ghost(
+             height:42,padding:const EdgeInsets.symmetric(horizontal:8),onPressed:openAssistant,
+             leading:const Icon(Icons.chat_bubble_outline_rounded,size:19),
+             child:MediaQuery.sizeOf(context).width<390?const SizedBox.shrink():const Text('AI'))),
+         if (!wide && selected == 4)
+           IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
+             onPressed:closeAssistant,icon:const Icon(Icons.arrow_back_rounded)),
+         IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
         if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
@@ -271,7 +270,7 @@ class _WorkspaceState extends State<Workspace> {
         Expanded(child: Row(children: [
           if (wide) ...[
             DesktopNavigation(labels: labels, icons: icons, selected: selected, compact: MediaQuery.sizeOf(context).width < 1100,
-              onSelect: (i) => setState(() => selected = i)),
+              onSelect: (i) {if(i==4){openAssistant();}else{setState(()=>selected=i);}}),
             const VerticalDivider(width: 1),
           ],
           Expanded(child: pages()),

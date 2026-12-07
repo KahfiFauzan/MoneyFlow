@@ -18,7 +18,7 @@ void main() {
         child: ShadButton(onPressed: () => openExploreSheet(context, [
           ExploreAction('Dompet dan kartu e-money', Icons.account_balance_wallet_outlined,
             () => opened = true),
-          ExploreAction('Asisten', Icons.chat_bubble_outline, () => opened = true),
+          ExploreAction('Panduan pengguna', Icons.help_outline, () => opened = true,group:ExploreGroup.settings),
         ]), child: const Text('Buka menu')),
       ))),
     ));
@@ -26,7 +26,9 @@ void main() {
     await tester.tap(find.text('Buka menu'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final target = find.text('Asisten');
+    expect(find.text('Keuangan'),findsOneWidget);
+    expect(find.text('Akun & pengaturan'),findsOneWidget);
+    final target = find.text('Panduan pengguna');
     expect(target, findsOneWidget);
     final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(10, 10));

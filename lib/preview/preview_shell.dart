@@ -65,6 +65,7 @@ class _PreviewShellState extends State<PreviewShell> {
   void initState() {
     super.initState();
     final preset = widget.initialPreset;
+    if(Uri.base.queryParameters['page']=='explore'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openExplore();}});}
     if(Uri.base.queryParameters['page']=='profile'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){editProfilePhoto();}});}
     if(widget.showGuideOnStart && preset==null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,'preview',navigateGuide);});}
     if (preset != null) {
@@ -89,6 +90,19 @@ class _PreviewShellState extends State<PreviewShell> {
     }
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
+  void openExplore()=>openExploreSheet(context,[
+            ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
+            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
+            ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
+            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
+            ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
+            ExploreAction('NFC & kartu e-money',Icons.nfc,()=>select(8)),
+            ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
+            ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors),group:ExploreGroup.settings),
+            ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context),group:ExploreGroup.settings),
+            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+          ]);
 
   List<Wallet> sampleWallets() => [
     const Wallet(id:'bca',name:'BCA',type:'Bank',cardPreset:'bca-xpresi',cardStyle:'Indigo'),
@@ -167,7 +181,8 @@ class _PreviewShellState extends State<PreviewShell> {
   }
   Future<void> removeFinancing(FinancingPlan row) async => setState(()=>financing.removeWhere((p)=>p.id==row.id));
 
-  void select(int value) => setState(() => page = value);
+  int beforeAssistant=0;
+  void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}page=value;});
 
   Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
     openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
@@ -253,7 +268,7 @@ class _PreviewShellState extends State<PreviewShell> {
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
-    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan','Kartu NFC'];
+    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Bills & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Tagihan & cicilan','Kartu NFC'];
     final views=[
       FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
@@ -291,10 +306,13 @@ class _PreviewShellState extends State<PreviewShell> {
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
             Text('Demo · Ledger v2',style:Theme.of(context).textTheme.bodySmall),
           ])),
-          if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
-            onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
-            child: MediaQuery.sizeOf(context).width < 480 ? const SizedBox.shrink() : Text(tr(context,'Asisten','Assistant'))),
-          IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
+          if (!wide && page != 6) Tooltip(message:tr(context,'Buka MoneyFlow AI','Open MoneyFlow AI'),child:ShadButton.ghost(
+             height:42,padding:const EdgeInsets.symmetric(horizontal:8),onPressed:()=>select(6),
+             leading:const Icon(Icons.chat_bubble_outline_rounded,size:19),
+             child:MediaQuery.sizeOf(context).width<390?const SizedBox.shrink():const Text('AI'))),
+           if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
+             onPressed:()=>select(beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
+           IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
           if(wide) IconButton(tooltip:animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'), icon: Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined),onPressed:()=>setState(()=>animateColors=!animateColors)),
@@ -312,24 +330,8 @@ class _PreviewShellState extends State<PreviewShell> {
           ],
           Expanded(child:MotionPageStack(index:page,children:views)),
         ])),
-        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,billsIndex:7,onSelect:select,onAdd:()=>record(),
-          onExplore:()=>openExploreSheet(context,[
-            ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
-            ExploreAction('Tagihan & cicilan',Icons.receipt_long_outlined,()=>select(7)),
-            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
-            ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
-            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide),
-            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context)),
-            ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
-            ExploreAction('NFC & kartu e-money',Icons.nfc,()=>select(8)),
-            ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
-            ExploreAction('Asisten',Icons.chat_bubble_outline_rounded,()=>select(6)),
-            ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
-            ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors)),
-            ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
-            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto),
-            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
-          ])),
+        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,billsIndex:7,assistantIndex:6,onSelect:select,onAdd:()=>record(),
+          onExplore:openExplore),
       ])),
     ))));
   }

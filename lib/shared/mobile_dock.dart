@@ -8,17 +8,17 @@ import 'flow_glyph.dart';
 /// One moving selection capsule, four destinations, separate record action.
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,
-    required this.onAdd, required this.onExplore, this.billsIndex});
+    required this.onAdd, required this.onExplore, this.billsIndex,this.assistantIndex});
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd, onExplore;
-  final int? billsIndex;
+  final int? billsIndex,assistantIndex;
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
-    final active = selected == 0 ? 0 : selected == 2 ? 1 : selected == (billsIndex ?? 3) ? 2 : 3;
+    final active = selected == assistantIndex ? -1 : selected == 0 ? 0 : selected == 2 ? 1 : selected == (billsIndex ?? 3) ? 2 : 3;
     final items = [
       (tr(context,'Beranda','Home'), FlowGlyphKind.home, () => onSelect(0)),
       (tr(context,'Dompet','Wallets'), FlowGlyphKind.wallet, () => onSelect(2)),
@@ -37,8 +37,9 @@ class MobileDock extends StatelessWidget {
                 return Stack(children: [
                   AnimatedPositioned(key: const ValueKey('dock-sliding-selection'),
                     duration: motionDuration(context, 280), curve: Curves.easeOutCubic,
-                    left: active * slot + 2, width: slot - 4, top: 2, bottom: 2,
-                    child: DecoratedBox(decoration: BoxDecoration(
+                    left: (active<0?0:active) * slot + 2, width: slot - 4, top: 2, bottom: 2,
+                    child: AnimatedOpacity(key:const ValueKey('dock-selection-opacity'),opacity:active<0?0:1,
+                      duration:motionDuration(context,180),child:DecoratedBox(decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(27),
                       color: contrast ? c.accent : null,
                       gradient: contrast ? null : LinearGradient(
@@ -46,7 +47,7 @@ class MobileDock extends StatelessWidget {
                         colors: dark ? const [Color(0xB44E709E),Color(0x80463F7A)]
                           : const [Color(0xFFE0ECFF),Color(0xFFE8E5F5)]),
                       border: Border.all(color: c.primary.withValues(alpha: .32)),
-                    ))),
+                    )))),
                   Positioned.fill(child: Material(type: MaterialType.transparency, child: Row(
                     children: [
                       for (var i = 0; i < items.length; i++)

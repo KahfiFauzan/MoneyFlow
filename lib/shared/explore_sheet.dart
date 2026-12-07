@@ -5,8 +5,11 @@ import 'flow_glyph.dart';
 import 'fintech_surface.dart';
 import 'moneyflow_language.dart';
 
+enum ExploreGroup { finance, settings }
+
 class ExploreAction {
-  const ExploreAction(this.label, this.icon, this.onTap);
+  const ExploreAction(this.label, this.icon, this.onTap,{this.group=ExploreGroup.finance});
+  final ExploreGroup group;
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -27,11 +30,16 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
           const SizedBox(height: 6),
           Text(tr(sheet,'Fitur dan pengaturan MoneyFlow','MoneyFlow features and settings'), style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
           const SizedBox(height: 16),
+          for(final group in ExploreGroup.values)
+            if(actions.any((a)=>a.group==group)) ...[
+              Padding(padding:const EdgeInsets.only(bottom:9,top:5),child:Text(
+                group==ExploreGroup.finance?tr(sheet,'Keuangan','Finance'):tr(sheet,'Akun & pengaturan','Account & settings'),
+                style:TextStyle(fontSize:14,fontWeight:FontWeight.w600,color:colors.foreground))),
           LayoutBuilder(builder: (context,bounds) {
             final columns = bounds.maxWidth >= 430 ? 3 : 2;
             final width = (bounds.maxWidth - 8 * (columns - 1)) / columns;
             return Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final action in actions) SizedBox(width: width, child: GlassPanel(
+              for (final action in actions.where((a)=>a.group==group)) SizedBox(width: width, child: GlassPanel(
                 radius: 14, padding: EdgeInsets.zero, child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () { Navigator.pop(sheet); action.onTap(); },
@@ -47,7 +55,9 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
               )),
             ]);
           }),
-          const SizedBox(height: 18),
+          const SizedBox(height:16),
+          ],
+          const SizedBox(height:2),
           const CreatorCredit(),
         ]),
       )));
