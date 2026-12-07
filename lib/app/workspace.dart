@@ -208,8 +208,8 @@ class _WorkspaceState extends State<Workspace> {
       if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
       return sync(Column(children: [
         Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
-          onAdd: () => addEntry(values)),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:selected,assistantIndex:4,onSelect:(value){if(value==4){openAssistant();}else{setState(()=>selected=value);}},
+          onAdd:()=>addEntry(values),onExplore:openExplore),
 
       ]));
       });
@@ -227,11 +227,6 @@ class _WorkspaceState extends State<Workspace> {
           : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
         actions: [
-        if (!wide && selected != 4)
-           Tooltip(message:tr(context,'Buka MoneyFlow AI','Open MoneyFlow AI'),child:ShadButton.ghost(
-             height:42,padding:const EdgeInsets.symmetric(horizontal:8),onPressed:openAssistant,
-             leading:const Icon(Icons.chat_bubble_outline_rounded,size:19),
-             child:MediaQuery.sizeOf(context).width<390?const SizedBox.shrink():const Text('AI'))),
          if (!wide && selected == 4)
            IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:closeAssistant,icon:const Icon(Icons.arrow_back_rounded)),

@@ -310,17 +310,13 @@ class _PreviewShellState extends State<PreviewShell> {
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
       child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
-        FrostedSurface(radius:0,tintOpacity:.74,
+        FrostedSurface(radius:0,tintOpacity:.62,liquid:true,
           padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
             Text('Demo · MoneyFlow',style:Theme.of(context).textTheme.bodySmall),
           ])),
-          if (!wide && page != 6) Tooltip(message:tr(context,'Buka MoneyFlow AI','Open MoneyFlow AI'),child:ShadButton.ghost(
-             height:42,padding:const EdgeInsets.symmetric(horizontal:8),onPressed:()=>select(6),
-             leading:const Icon(Icons.chat_bubble_outline_rounded,size:19),
-             child:MediaQuery.sizeOf(context).width<390?const SizedBox.shrink():const Text('AI'))),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>select(beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
            IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
@@ -343,7 +339,7 @@ class _PreviewShellState extends State<PreviewShell> {
           ],
           Expanded(child:MotionPageStack(index:page,children:views)),
         ])),
-        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,onSelect:select,onAdd:()=>record()),
+        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),onExplore:openExplore),
       ])),
     ))));
   }

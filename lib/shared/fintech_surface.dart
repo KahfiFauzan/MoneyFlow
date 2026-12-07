@@ -35,26 +35,28 @@ class NavyAtmosphere extends StatelessWidget {
 /// controls; accessibility/high-contrast mode gets a solid surface.
 class FrostedSurface extends StatelessWidget {
   const FrostedSurface({super.key, required this.child, this.radius = 22,
-    this.navy = false, this.padding = EdgeInsets.zero, this.tintOpacity, this.blurSigma = 12});
+    this.navy = false, this.padding = EdgeInsets.zero, this.tintOpacity, this.blurSigma = 12,this.liquid=false});
   final Widget child;
   final double radius;
   final bool navy;
   final EdgeInsetsGeometry padding;
   final double? tintOpacity;
   final double blurSigma;
+  final bool liquid;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final highContrast = MediaQuery.of(context).highContrast;
+    final dark=Theme.of(context).brightness==Brightness.dark;
     final tint = navy ? const Color(0xFF233C54) : colors.card;
     final border = navy ? const Color(0xFF516D85) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
       color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: highContrast ? border : border.withValues(alpha:.65)),
+      border: Border.all(color: highContrast ? border : liquid ? (dark ? const Color(0xFF9DBBD4) : const Color(0xFFA3BCD3)).withValues(alpha:dark ? .45 : .65) : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors:[Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
+        colors: liquid ? [Colors.white.withValues(alpha:dark ? .15 : .55),Colors.white.withValues(alpha:dark ? .035 : .15),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
@@ -105,7 +107,7 @@ class GlassHero extends StatelessWidget {
         if (!contrast) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(
           child: _GlassColorLayer(),
         ))),
-        FrostedSurface(navy: true, radius: radius, tintOpacity: .52, blurSigma: 18, padding: padding,
+        FrostedSurface(navy: true, radius: radius, tintOpacity: .40, blurSigma: 18, padding: padding,liquid:true,
           child: Material(type: MaterialType.transparency, child: child)),
       ],
     ));

@@ -25,7 +25,7 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
     builder:(sheet){
       closed=ModalRoute.of<ExploreAction>(sheet)?.completed;
       final colors=ShadTheme.of(sheet).colorScheme;
-      return FrostedSurface(radius:26,tintOpacity:.90,blurSigma:22,
+      return FrostedSurface(radius:26,tintOpacity:.78,blurSigma:26,liquid:true,
         child:SafeArea(top:false,child:SingleChildScrollView(
           padding:const EdgeInsets.fromLTRB(18,12,18,18),
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
