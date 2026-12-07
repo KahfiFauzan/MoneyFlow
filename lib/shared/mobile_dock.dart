@@ -65,10 +65,10 @@ class _DockItem extends StatelessWidget {
       child: PressMotion(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           AnimatedScale(scale: selected ? 1.11 : 1.0, duration: motionDuration(context, 190),
-            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 22, color: ink, selected: selected)),
+            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 24, color: ink, selected: selected)),
           const SizedBox(height: 3),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown,
-            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, height: 1.05, color: ink,
+            child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11.5, height: 1.05, color: ink,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500)))),
         ]),
       )),

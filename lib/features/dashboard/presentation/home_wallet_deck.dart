@@ -38,7 +38,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
     final c=ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600))),
+        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600))),
         TextButton(onPressed:widget.onOpenAll,child:Text(tr(context,'Lihat semua','View all'))),
       ]),
       if(widget.wallets.isEmpty)
@@ -46,7 +46,8 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
           tr(context,'Belum ada dompet.','No wallets yet.'),style:TextStyle(color:c.mutedForeground)))
       else ...[
         LayoutBuilder(builder:(context,bounds){
-          final width=(bounds.maxWidth-8).clamp(0.0,widget.compact?258.0:300.0).toDouble();
+          // Keep the real card aspect ratio; use the available phone width.
+          final width=(bounds.maxWidth-4).clamp(0.0,340.0).toDouble();
           final wallet=widget.wallets[index];
           final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
           return GestureDetector(
@@ -90,7 +91,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
             onPressed:index>0?()=>move(-1):null,icon:const Icon(CupertinoIcons.chevron_left)),
           Expanded(child:Column(children:[
             Text(widget.wallets[index].name,maxLines:1,overflow:TextOverflow.ellipsis,
-              style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+              style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600)),
             Text('${index+1} / ${widget.wallets.length}',key:const ValueKey('home-wallet-position'),
               style:TextStyle(color:c.mutedForeground,fontSize:11)),
           ])),

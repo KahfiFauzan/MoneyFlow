@@ -59,3 +59,6 @@ Transactions use a compact cash-flow summary, single search field, segmented con
 
 ## UI r13
 A unified steel-navy dark palette (background #142638, balance and cards #20364B, muted #294258) replaces charcoal panels on a blue canvas. Material and Shad surfaces agree in dark mode; header and dock use the same palette. Ambient background lighting is still animated but lower-contrast. The existing bank artwork remains unchanged. Cupertino Icons now also cover the dashboard balance, header, card navigation, transaction rows, and key assistant/entry controls. Some secondary controls may still use Material; the app does not bundle Apple's proprietary SF Symbols.
+
+## UI r14
+Dark mode uses muted midnight slate (#141B25 canvas, #222D3A card, #2B3746 secondary), with subtle animated steel-blue light. The main balance is 39 logical pixels, supporting amounts 19, and the existing swipeable home card expands to up to 340 pixels rather than 258. The mobile browser preview allows up to 430 logical pixels; smaller screens still use their actual available width. No bank artwork, storage, transaction logic, theme setting, or navigation changes. On short screens, the lower shortcuts may require a short scroll.

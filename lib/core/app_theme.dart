@@ -39,16 +39,16 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     textTheme: ShadTextTheme(family: interfaceFont),
     colorScheme: const ShadBlueColorScheme.dark(
-      // A single steel-navy palette: surfaces are lighter than the canvas,
-      // rather than black/gray panels dropped over a blue background.
-      background: Color(0xFF142638), foreground: Color(0xFFEFF5FC),
-      card: Color(0xFF20364B), popover: Color(0xFF263D53),
-      primary: Color(0xFFB7D9FA), primaryForeground: Color(0xFF152D45),
-      secondary: Color(0xFF294258), secondaryForeground: Color(0xFFEFF5FC),
-      muted: Color(0xFF294258), mutedForeground: Color(0xFFB8CDDF),
-      accent: Color(0xFF34526D), accentForeground: Color(0xFFE2F0FF),
-      border: Color(0xFF3B536B), input: Color(0xFF3B536B),
-      ring: Color(0xFFB7D9FA),
+      // Low-chroma midnight slate. Reserve stronger blue for interaction
+      // and bank artwork, not the entire canvas.
+      background: Color(0xFF141B25), foreground: Color(0xFFF1F4F9),
+      card: Color(0xFF222D3A), popover: Color(0xFF283442),
+      primary: Color(0xFFB2CEEE), primaryForeground: Color(0xFF172839),
+      secondary: Color(0xFF2B3746), secondaryForeground: Color(0xFFF1F4F9),
+      muted: Color(0xFF2B3746), mutedForeground: Color(0xFFB8C4D2),
+      accent: Color(0xFF34465A), accentForeground: Color(0xFFE7EFF9),
+      border: Color(0xFF3B4858), input: Color(0xFF3B4858),
+      ring: Color(0xFFB2CEEE),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );

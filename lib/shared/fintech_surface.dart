@@ -56,7 +56,7 @@ class FrostedSurface extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: highContrast ? border : liquid ? (dark ? colors.border : const Color(0xFFA3BCD3)).withValues(alpha:dark ? .95 : .65) : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors: liquid ? [Colors.white.withValues(alpha:dark ? .075 : .32),Colors.white.withValues(alpha:dark ? .025 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
+        colors: liquid ? [Colors.white.withValues(alpha:dark ? .055 : .32),Colors.white.withValues(alpha:dark ? .015 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
@@ -305,8 +305,8 @@ class _WorkspaceLightPainter extends CustomPainter{
     final angle=phase.value*2*math.pi;
     final a=Alignment(.86*math.sin(angle),-.82+.19*math.cos(angle));
     final b=Alignment(-.95+.22*math.cos(angle),.70+.20*math.sin(angle));
-    final blue=dark?const Color(0x28487BA8):const Color(0x305D9ED9);
-    final steel=dark?const Color(0x20375B84):const Color(0x1C84BFDA);
+    final blue=dark?const Color(0x28465E7E):const Color(0x305D9ED9);
+    final steel=dark?const Color(0x1A576F94):const Color(0x1C84BFDA);
     for(final (center,ink,radius) in [(a,blue,1.25),(b,steel,1.05)]){
       canvas.drawRect(rect,Paint()..shader=RadialGradient(center:center,radius:radius,
         colors:[ink,ink.withValues(alpha:0)]).createShader(rect));

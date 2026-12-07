@@ -13,8 +13,8 @@ double contrast(Color a,Color b){
 void main(){
   test('dark palette has coherent blue surfaces and readable text',(){
     final s=AppTheme.dark.colorScheme;
-    expect(s.background,const Color(0xFF142638));
-    expect(s.card,const Color(0xFF20364B));
+    expect(s.background,const Color(0xFF141B25));
+    expect(s.card,const Color(0xFF222D3A));
     expect(s.card.computeLuminance(),greaterThan(s.background.computeLuminance()));
     expect(contrast(s.foreground,s.card),greaterThan(4.5));
     expect(contrast(s.mutedForeground,s.card),greaterThan(4.5));
@@ -33,6 +33,8 @@ void main(){
     await tester.pumpAndSettle();
     final panel=tester.widget<Container>(find.byKey(const ValueKey('home-overview-stage')));
     expect((panel.decoration as BoxDecoration).color,AppTheme.dark.colorScheme.card);
+    final amount=find.text('Rp 0').first;
+    expect(tester.widget<Text>(amount).style?.fontSize,39);
     final button=tester.widget<IconButton>(find.byKey(const ValueKey('dashboard-balance-privacy')));
     expect((button.icon as Icon).icon,CupertinoIcons.eye);
     expect(tester.takeException(),isNull);

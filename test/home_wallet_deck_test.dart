@@ -23,9 +23,10 @@ void main(){
             Wallet(id:'mandiri',name:'Mandiri',type:'Bank',cardPreset:'mandiri-gold'),
             Wallet(id:'blu',name:'blu',type:'Bank',cardPreset:'blu'),
           ],
-          summary:FinanceSummary(const []),accountName:'Kahfi',onOpenAll:(){},onOpen:(wallet)=>opened=wallet)))));
+          summary:FinanceSummary(const []),accountName:'Kahfi',compact:true,onOpenAll:(){},onOpen:(wallet)=>opened=wallet)))));
       await tester.pumpAndSettle();
       expect(find.byType(BankCardPreview),findsOneWidget);
+      expect(tester.getSize(find.byType(BankCardPreview)).width,greaterThanOrEqualTo(330));
       expect(tester.widget<BankCardPreview>(find.byType(BankCardPreview)).preset?.id,'bca-xpresi');
       final bounds=tester.getRect(find.byKey(const ValueKey('home-wallet-swipe')));
       final gesture=await tester.startGesture(Offset(bounds.center.dx+80,bounds.center.dy),kind:kind);

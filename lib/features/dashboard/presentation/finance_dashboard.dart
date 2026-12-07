@@ -250,8 +250,8 @@ class _Action extends StatelessWidget{
             SizedBox(width:48,height:48,child:FrostedSurface(radius:14,liquid:true,tintOpacity:.70,blurSigma:9,
               child:Center(child:FlowGlyph.fromMaterial(icon,size:25,color:onTap==null?fg:c.primary)))),
             const SizedBox(height:5),
-            SizedBox(height:27,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
-              style:TextStyle(fontSize:11,height:1.2,color:fg,fontWeight:FontWeight.w500)))),
+            SizedBox(height:30,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
+              style:TextStyle(fontSize:12,height:1.2,color:fg,fontWeight:FontWeight.w500)))),
           ]),
         ))));
     }
@@ -334,36 +334,43 @@ class _CompactBalance extends StatelessWidget{
   final VoidCallback onToggle,onAnalytics;
   @override Widget build(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    final highContrast=MediaQuery.highContrastOf(context);
     String value(double n)=>hidden?'••••••':idr(n);
     Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[FlowGlyph.fromMaterial(icon,size:14,color:ink),const SizedBox(width:4),
-          Expanded(child:Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground),maxLines:1,overflow:TextOverflow.ellipsis))]),
+        Row(children:[FlowGlyph.fromMaterial(icon,size:16,color:ink),const SizedBox(width:4),
+          Expanded(child:Text(label,style:TextStyle(fontSize:13,color:c.mutedForeground),maxLines:1,overflow:TextOverflow.ellipsis))]),
         const SizedBox(height:4),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(n),
-          style:TextStyle(fontSize:16,fontFeatures:_figures,fontWeight:FontWeight.w600,color:c.foreground))),
+          style:TextStyle(fontSize:19,fontFeatures:_figures,fontWeight:FontWeight.w600,color:c.foreground))),
       ]));
     return Container(key:const ValueKey('home-overview-stage'),
-      padding:const EdgeInsets.fromLTRB(14,5,14,12),
-      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border),borderRadius:BorderRadius.circular(14)),
+      padding:const EdgeInsets.fromLTRB(17,7,17,14),
+      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border.withValues(alpha:highContrast?1:.78)),
+        borderRadius:BorderRadius.circular(20),
+        gradient:dark&&!highContrast?LinearGradient(
+          begin:Alignment.topLeft,end:Alignment.bottomRight,
+          colors:[Color.lerp(c.card,c.accent,.32)!,c.card],
+        ):null),
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
-          Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
+          Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:13,color:c.mutedForeground))),
           IconButton(key:const ValueKey('dashboard-balance-privacy'),tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
-            onPressed:onToggle,icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:c.mutedForeground,size:19),
+            onPressed:onToggle,icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:c.mutedForeground,size:21),
             constraints:const BoxConstraints(minWidth:36,minHeight:36),padding:EdgeInsets.zero),
         ]),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(summary.balance),
-          style:TextStyle(fontSize:32,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
-        const SizedBox(height:8),
+          style:TextStyle(fontSize:39,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
+        const SizedBox(height:10),
         Row(children:[
           metric(tr(context,'Pemasukan','Income'),summary.monthIncome,Icons.south_west_rounded,AppTheme.incomeColor(context)),
           metric(tr(context,'Pengeluaran','Expenses'),summary.monthExpense,Icons.north_east_rounded,AppTheme.expenseColor(context)),
         ]),
         const SizedBox(height:8),Divider(height:1,color:c.border),
         InkWell(onTap:onAnalytics,child:Padding(padding:const EdgeInsets.only(top:8,bottom:2),child:Row(children:[
-          Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:11,color:c.mutedForeground))),
-          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13,fontFeatures:_figures)))),
+          Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
+          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:15,fontFeatures:_figures)))),
           const SizedBox(width:6),Icon(CupertinoIcons.chevron_right,size:17,color:c.primary),
         ]))),
       ]),

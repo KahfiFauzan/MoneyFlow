@@ -86,7 +86,7 @@ class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingOb
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(name.isEmpty ? greetingLabel(now,english:english) : '${greetingLabel(now,english:english)}, $name',
           maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: MediaQuery.sizeOf(context).width < 600 ? 21 : 26, fontWeight: FontWeight.w600, letterSpacing: -.5,
+          style: TextStyle(fontSize: widget.showTimestamp ? 26 : 24, fontWeight: FontWeight.w600, letterSpacing: -.5,
             color: colors.foreground)),
         const SizedBox(height: 4),
         if(widget.showDailyMessage)Text(dailyGreeting(now,english:english),maxLines:2,overflow:TextOverflow.ellipsis,
