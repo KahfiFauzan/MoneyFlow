@@ -52,7 +52,10 @@ class FrostedSurface extends StatelessWidget {
     final surface = DecoratedBox(decoration: BoxDecoration(
       color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: border),
+      border: Border.all(color: highContrast ? border : border.withValues(alpha:.65)),
+      gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Colors.white.withValues(alpha:.075),Colors.transparent,Colors.white.withValues(alpha:.025)],
+        stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
       child: highContrast ? surface : BackdropFilter(

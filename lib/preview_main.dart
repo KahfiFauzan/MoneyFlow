@@ -4,6 +4,7 @@ import 'core/app_theme.dart';
 import 'features/wallets/domain/card_catalog.dart';
 import 'preview/preview_shell.dart';
 import 'shared/moneyflow_language.dart';
+import 'shared/first_run_welcome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // This entry point never initializes Firebase or touches account data.
@@ -21,6 +22,7 @@ class PreviewApp extends StatefulWidget {
 class _PreviewAppState extends State<PreviewApp> {
   bool dark = Uri.base.queryParameters['theme'] != 'light';
   bool english=false;
+  bool showIntro=Uri.base.queryParameters['page']=='welcome';
   @override void initState(){super.initState();_loadLanguage();}
   Future<void> _loadLanguage() async {try{final prefs=await SharedPreferences.getInstance();if(mounted)setState(()=>english=prefs.getBool('moneyflow_preview_english')??false);}catch(_){}}
   Future<void> _setLanguage(bool value) async {setState(()=>english=value);try{final prefs=await SharedPreferences.getInstance();await prefs.setBool('moneyflow_preview_english',value);}catch(_){}}
@@ -32,7 +34,7 @@ class _PreviewAppState extends State<PreviewApp> {
     darkTheme: AppTheme.dark,
     materialThemeBuilder: AppTheme.material,
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-    home: PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
+    home: showIntro ? FirstRunWelcome(onContinue:()=>setState(()=>showIntro=false)) : PreviewShell(dark: dark, onTheme: () => setState(() => dark = !dark),
       initialPreset: CardCatalog.byId(Uri.base.queryParameters['gallery']),
       desktopPreview: Uri.base.queryParameters['layout']!='mobile',
       showGuideOnStart:Uri.base.queryParameters['guide']!='off' && Uri.base.queryParameters['page']==null && Uri.base.queryParameters['gallery']==null,

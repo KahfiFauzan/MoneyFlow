@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppTheme {
+  // Use the actual Apple platform system font; never redistribute SF files.
+  static bool get appleNative => !kIsWeb && (defaultTargetPlatform==TargetPlatform.iOS || defaultTargetPlatform==TargetPlatform.macOS);
+  static const appleFont = '.SF UI Text';
   static const brand = Color(0xFF14264A);
   static const income = Color(0xFF2459B8);
   static const expense = Color(0xFFB43A3A);
@@ -15,6 +19,7 @@ abstract final class AppTheme {
 
   static final light = ShadThemeData(
     brightness: Brightness.light,
+    textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.light(
       background: Color(0xFFF4F7FB), foreground: Color(0xFF172437),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
@@ -30,6 +35,7 @@ abstract final class AppTheme {
 
   static final dark = ShadThemeData(
     brightness: Brightness.dark,
+    textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.dark(
       background: Color(0xFF101B30), foreground: Color(0xFFF0F5FC),
       card: Color(0xFF192741), popover: Color(0xFF192741),
@@ -50,6 +56,7 @@ abstract final class AppTheme {
       borderSide: BorderSide(color: s.border),
     );
     return base.copyWith(
+      textTheme: appleNative ? base.textTheme.apply(fontFamily: appleFont) : base.textTheme,
       colorScheme: base.colorScheme.copyWith(
         primary: s.primary, onPrimary: s.primaryForeground,
         surface: s.card, onSurface: s.foreground,

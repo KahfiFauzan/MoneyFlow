@@ -7,6 +7,7 @@ import '../features/auth/data/auth_repository.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import 'workspace.dart';
 import '../shared/moneyflow_language.dart';
+import '../shared/first_run_welcome.dart';
 
 class MoneyFlowApp extends StatefulWidget {
   const MoneyFlowApp({super.key, required this.preferences});
@@ -17,6 +18,11 @@ class MoneyFlowApp extends StatefulWidget {
 class _MoneyFlowAppState extends State<MoneyFlowApp> {
   late bool dark = widget.preferences.getBool('moneyflow_dark') ?? false;
   late bool english = widget.preferences.getBool('moneyflow_english') ?? false;
+  late bool introSeen = widget.preferences.getBool('moneyflow_intro_seen_v1') ?? false;
+  Future<void> finishIntro() async {
+    try { await widget.preferences.setBool('moneyflow_intro_seen_v1', true); } catch (_) {}
+    if(mounted) { setState(()=>introSeen=true); }
+  }
   final auth = AuthRepository();
   late final changes = auth.changes;
   @override
@@ -25,7 +31,7 @@ class _MoneyFlowAppState extends State<MoneyFlowApp> {
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     debugShowCheckedModeBanner: false, title: 'MoneyFlow',
     materialThemeBuilder: AppTheme.material,
-    home: StreamBuilder<User?>(stream: changes, builder: (context, snapshot) {
+    home: !introSeen ? FirstRunWelcome(onContinue:finishIntro) : StreamBuilder<User?>(stream: changes, builder: (context, snapshot) {
         if (snapshot.hasError) return const Scaffold(body: Center(child: Text('Sesi gagal dimuat. Buka ulang aplikasi.')));
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));

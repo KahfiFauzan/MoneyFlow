@@ -6,6 +6,20 @@ import 'package:moneyflow/features/finance/domain/finance_summary.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
+  testWidgets('voice draft can be edited before sending and never sends automatically',(tester)async{
+    tester.view.physicalSize=const Size(390,844);tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:AssistantPage(summary:FinanceSummary([]),budget:null,previewMode:true,
+        voiceInput:(_)async=>'Bagaimana arus kas saya?'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Dikte suara'));await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text,'Bagaimana arus kas saya?');
+    expect(find.textContaining('arus kas bersih Rp 0'),findsNothing);
+    await tester.tap(find.byTooltip('Kirim pesan'));await tester.pumpAndSettle();
+    expect(find.textContaining('arus kas bersih Rp 0'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('local chatbot responds to a prompt without Firebase', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

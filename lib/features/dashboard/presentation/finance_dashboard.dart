@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
+import '../../../shared/brand_lockup.dart';
 import '../../profile/data/profile_photo_store.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
@@ -62,30 +63,38 @@ class FinanceDashboard extends StatelessWidget {
       TransactionList(entries:summary.sorted.take(4).toList(),onEdit:onEdit),
     ]);
     final recent=_DashboardSurface(child:recentBody);
-    final assist=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Row(children:[
-        Container(width:36,height:36,decoration:BoxDecoration(color:colors.accent,borderRadius:BorderRadius.circular(10)),
-          child:Icon(Icons.chat_bubble_outline_rounded,color:colors.primary,size:19)),
-        const SizedBox(width:10),
-        Expanded(child:Text('MoneyFlow Assistant',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700))),
-      ]),
-      const SizedBox(height:12),
-      Text(tr(context,'Pahami catatan keuanganmu','Understand your financial records'),
-        style:TextStyle(color:colors.mutedForeground,fontSize:12,height:1.4)),
-      const SizedBox(height:10),
-      for(final item in [
-        (Icons.pie_chart_outline,tr(context,'Analisis pengeluaran','Spending analysis')),
-        (Icons.event_available_outlined,tr(context,'Ringkasan tagihan','Installment summary')),
-        (Icons.savings_outlined,tr(context,'Rencana anggaran','Budget planning')),
-      ])
-        Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
-          Icon(item.$1,size:17,color:colors.primary),const SizedBox(width:8),
-          Expanded(child:Text(item.$2,style:const TextStyle(fontSize:12))),
-        ])),
-      const SizedBox(height:10),
-      if(onAssistant!=null) ShadButton.outline(expands:true,height:38,onPressed:onAssistant,
-        child:Text(tr(context,'Buka Asisten','Open assistant'))),
-    ]));
+    final categories=summary.categories;
+    final top=categories.isEmpty?null:categories.entries.first;
+    final assist=FrostedSurface(radius:18,tintOpacity:.76,blurSigma:16,
+      padding:const EdgeInsets.fromLTRB(14,12,14,12),child:Material(type:MaterialType.transparency,
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            const MoneyFlowMark(size:34),const SizedBox(width:10),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('MoneyFlow AI',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
+              Text(tr(context,'Ringkasan dari catatanmu','Summary from your records'),
+                style:TextStyle(fontSize:12,color:colors.mutedForeground)),
+            ])),
+            if(onAssistant!=null) IconButton(onPressed:onAssistant,
+              tooltip:tr(context,'Buka Asisten','Open assistant'),icon:const Icon(Icons.arrow_forward_rounded,size:21)),
+          ]),
+          const SizedBox(height:10),
+          if(top!=null) Text(tr(context,
+            'Pengeluaran terbesar bulan ini: ${top.key} · ${idr(top.value)}.',
+            'Top spending category this month: ${top.key} · ${idr(top.value)}.'),
+            style:const TextStyle(fontSize:13,height:1.4))
+          else Text(tr(context,'Catat transaksi untuk mendapatkan ringkasan pengeluaran.',
+            'Record transactions to get a spending summary.'),style:const TextStyle(fontSize:13,height:1.4)),
+          if(due!=null&&due>0) Padding(padding:const EdgeInsets.only(top:6),child:Text(
+            tr(context,'Tagihan 7 hari ke depan + lewat tempo: ${idr(due)}.',
+              'Due in 7 days + overdue: ${idr(due)}.'),style:const TextStyle(fontSize:13,height:1.4))),
+          if(onAssistant!=null)...[
+            const SizedBox(height:10),
+            ShadButton.outline(expands:true,height:39,onPressed:onAssistant,
+              leading:const Icon(Icons.chat_bubble_outline,size:17),
+              child:Text(tr(context,'Tanya MoneyFlow AI','Ask MoneyFlow AI'))),
+          ],
+        ])));
     final planning=onBills==null?null:PlanningPanel(plans:plans,hidden:hidden,onBills:onBills!,
       onSimulation:onSimulation??onBills!,onCalendar:onCalendar,onGuide:onGuide);
     return LayoutBuilder(builder:(context,bounds){
@@ -121,13 +130,14 @@ class FinanceDashboard extends StatelessWidget {
             ] else ...[
               // Mobile ledger: simple sections, one hierarchy, no card within a card.
               Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:budget)),
+              if(onAssistant!=null)...[gap(),assist],
               const SizedBox(height:12),const Divider(height:1),const SizedBox(height:9),
               Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:recentBody)),
               gap(),
               accounts,gap(),
               spending,gap(),
               if(planning!=null)...[planning,gap()],
-              trend,gap(),assist,
+              trend,
             ],
             const SizedBox(height:18),const CreatorCredit(),
           ]))),
@@ -194,7 +204,7 @@ class _BalanceHero extends StatelessWidget {
             Flexible(child:Text(hidden?'••••••':metrics.last.value==null?'—':idr(metrics.last.value!),
               textAlign:TextAlign.end,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w700))),
             const SizedBox(width:4),Icon(Icons.chevron_right,color:scheme.mutedForeground,size:18),
-          ]))),
+          ])))),
       ]);
     }
     return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[

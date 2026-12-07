@@ -28,6 +28,10 @@
 	<array><string>0000000000000001</string></array>
 	<key>NFCReaderUsageDescription</key>
 	<string>MoneyFlow reads compatible e-money card identifiers and balances. / MoneyFlow membaca identitas dan saldo kartu uang elektronik yang kompatibel.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate a question when you activate the microphone. / Ucapkan pertanyaan saat mikrofon diaktifkan.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Convert your speech into editable chat text. / Ubah suara menjadi teks chat yang bisa diperiksa.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo to store on this device. / Pilih foto profil yang disimpan pada perangkat ini.</string>
 	<key>LSRequiresIPhoneOS</key>

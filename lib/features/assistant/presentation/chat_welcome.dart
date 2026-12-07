@@ -36,23 +36,23 @@ class ChatWelcome extends StatelessWidget {
       ...suggestions,
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      GlassHero(radius: 20, padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            MoneyFlowMark(size: 32), SizedBox(width: 8),
-            Expanded(child: Text('MONEYFLOW / ASISTEN', style: TextStyle(
-              color: Color(0xFFB7C8E1), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w600))),
+      FrostedSurface(radius: 24,tintOpacity:.68,blurSigma:20,padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const MoneyFlowMark(size:42),const SizedBox(width:10),
+            Expanded(child:Text('Asisten keuangan pribadi',style:TextStyle(
+              color:colors.foreground,fontSize:14,fontWeight:FontWeight.w600))),
           ]),
           const SizedBox(height: 12),
           Text(name.isEmpty ? 'Mau cek apa hari ini?' : 'Halo, $name.',
-            style: const TextStyle(color: Color(0xFFF4F7FB), fontSize: 26,
+            style: TextStyle(color: colors.foreground, fontSize: 26,
               fontWeight: FontWeight.w600, letterSpacing: -.7)),
           const SizedBox(height: 5),
           Text(previewMode ? 'Tanya berdasarkan transaksi contoh MoneyFlow.' :
             'Pahami saldo, pengeluaran, dan rencana keuangan dari catatanmu.',
-            style: const TextStyle(color: Color(0xFFCFDBEB), fontSize: 12, height: 1.4)),
+            style: TextStyle(color: colors.mutedForeground, fontSize: 13, height: 1.45)),
         ])),
       const SizedBox(height: 20),
-      Text('Mulai percakapan', style: TextStyle(fontSize: 13,
+      Text('Coba tanyakan ini', style: TextStyle(fontSize: 13,
         color: colors.mutedForeground, fontWeight: FontWeight.w600)),
       const SizedBox(height: 10),
       LayoutBuilder(builder: (context, constraints) {
@@ -60,19 +60,22 @@ class ChatWelcome extends StatelessWidget {
         final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
         return Wrap(spacing: 10, runSpacing: 8, children: [
           for (final (label, question, icon) in prompts)
-            SizedBox(width: width, child: GlassPanel(radius: 14, padding: EdgeInsets.zero, child: InkWell(
+            SizedBox(width: width, child: Material(type:MaterialType.transparency,child:InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => onPrompt(question),
                 child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   constraints: const BoxConstraints(minHeight: 48),
-                  decoration: BoxDecoration(border: Border.all(color: colors.border),
+                  decoration: BoxDecoration(color:colors.card.withValues(alpha:.55),
                     borderRadius: BorderRadius.circular(12)),
                   child: Row(children: [
                     Container(width: 30, height: 30, decoration: BoxDecoration(
                       color: colors.accent, borderRadius: BorderRadius.circular(8)),
                       child: FlowGlyph.fromMaterial(icon, size: 19, color: colors.primary)),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text(label,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600)),
+                      const SizedBox(height:3),Text(question,style:TextStyle(fontSize:11,color:colors.mutedForeground),maxLines:2,overflow:TextOverflow.ellipsis),
+                    ])),
                     const SizedBox(width: 5),
                     Icon(Icons.arrow_forward_rounded, size: 16, color: colors.mutedForeground),
                   ])),

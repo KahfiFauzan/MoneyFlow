@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/moneyflow_language.dart';
+import 'voice_draft.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../financing/domain/financing_plan.dart';
 import '../../financing/domain/financing_insights.dart';
@@ -16,7 +18,7 @@ import 'chat_welcome.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.summary, required this.budget,
-    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client, this.accountName, this.financing});
+    this.wallets = const [], this.subscriptions, this.previewMode = false, this.client, this.accountName, this.financing,this.voiceInput});
   final FinanceSummary summary;
   final int? budget;
   final List<Wallet> wallets;
@@ -24,6 +26,7 @@ class AssistantPage extends StatefulWidget {
   final bool previewMode;
   final AssistantClient? client;
   final String? accountName;
+  final Future<String?> Function(BuildContext)? voiceInput;
   final List<FinancingPlan>? financing;
 
   @override
@@ -39,6 +42,23 @@ class _AssistantPageState extends State<AssistantPage> {
   bool online = false, busy = false;
   String? pending, inputError, connectionError;
   bool checking = false;
+  bool voiceOpen=false;
+  Future<void> dictate() async {
+    if(busy||checking||voiceOpen) { return; }
+    setState(()=>voiceOpen=true);
+    try {
+      final words=await (widget.voiceInput?.call(context) ?? openVoiceDraft(context,preview:widget.previewMode));
+      if(!mounted||words==null||words.trim().isEmpty) { return; }
+      final draft=[input.text.trim(),words.trim()].where((s)=>s.isNotEmpty).join(' ');
+      if(draft.length>1000){setState(()=>inputError='Pertanyaan maksimal 1.000 karakter.');return;}
+      input.value=TextEditingValue(text:draft,selection:TextSelection.collapsed(offset:draft.length));
+      setState(()=>inputError=null);
+    } catch (_) {
+      if(mounted){setState(()=>inputError=tr(context,'Dikte suara tidak tersedia. Ketik pesan sebagai gantinya.','Voice dictation is unavailable. Type your message instead.'));}
+    } finally {
+      if(mounted){setState(()=>voiceOpen=false);}
+    }
+  }
 
   @override
   void dispose() {
@@ -99,7 +119,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   Future<void> send([String? prompt]) async {
     final question = (prompt ?? input.text).trim();
-    if (busy || checking || question.isEmpty) return;
+    if (busy || checking || voiceOpen || question.isEmpty) return;
     if (question.length > 1000) {
       setState(() => inputError = 'Pertanyaan maksimal 1.000 karakter.');
       return;
@@ -167,8 +187,8 @@ class _AssistantPageState extends State<AssistantPage> {
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('Mode asisten', style: TextStyle(
-              color: colors.foreground, fontSize: 13, fontWeight: FontWeight.w600))),
+            Expanded(child: Text('MoneyFlow AI', style: TextStyle(
+              color: colors.foreground, fontSize: 17, fontWeight: FontWeight.w600,letterSpacing:-.3))),
             Flexible(child: Text(widget.previewMode ? 'Demo lokal' : checking
               ? 'Memeriksa Worker…' : online ? 'Cloud terpilih' : 'Di perangkat',
               maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -243,14 +263,18 @@ class _AssistantPageState extends State<AssistantPage> {
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
             FrostedSurface(radius: 24, tintOpacity: .65, blurSigma: 20, padding: const EdgeInsets.all(7),
               child: Row(children: [
-                Expanded(child: ShadInput(controller: input, enabled: !busy && !checking,
+                Expanded(child: ShadInput(controller: input, enabled: !busy && !checking && !voiceOpen,
                   placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
                   onChanged: (_) { if (inputError != null) setState(() => inputError = null); },
                   onSubmitted: (_) => send())),
-                const SizedBox(width: 7),
+                const SizedBox(width: 4),
+                Tooltip(message:tr(context,'Dikte suara','Voice dictation'),child:ShadButton.ghost(
+                  width:40,height:44,padding:EdgeInsets.zero,enabled:!busy&&!checking&&!voiceOpen,
+                  onPressed:dictate,child:Icon(Icons.mic_none_rounded,size:23,color:colors.primary))),
+                const SizedBox(width: 4),
                 ValueListenableBuilder<TextEditingValue>(valueListenable: input, builder: (context, value, _) =>
                   Tooltip(message: 'Kirim pesan', child: ShadButton(width: 44, height: 44, padding: EdgeInsets.zero,
-                    enabled: !busy && !checking && value.text.trim().isNotEmpty, onPressed: send,
+                    enabled: !busy && !checking && !voiceOpen && value.text.trim().isNotEmpty, onPressed: send,
                     child: const Icon(Icons.arrow_upward_rounded, size: 22)))),
               ])),
             const SizedBox(height: 7),

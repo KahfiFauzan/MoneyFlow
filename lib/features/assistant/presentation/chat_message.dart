@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/brand_lockup.dart';
 import '../../../shared/moneyflow_language.dart';
-import '../../../shared/fintech_surface.dart';
 import '../../../shared/workspace_motion.dart';
 
 class ChatTurn {
@@ -74,9 +73,9 @@ class _ChatAnswerState extends State<ChatAnswer> {
           Text('${turn.source} · $time', style: TextStyle(color: colors.mutedForeground, fontSize: 11)),
         ]),
         const SizedBox(height: 9),
-        EntranceMotion(child: GlassPanel(radius: 16, padding: const EdgeInsets.all(13),
+        EntranceMotion(child: Padding(padding: const EdgeInsets.symmetric(vertical:4,horizontal:2),
           child: SelectableText(turn.answer,
-            style: TextStyle(color: colors.foreground, fontSize: 14, height: 1.62)))),
+            style: TextStyle(color: colors.foreground, fontSize: 15, height: 1.62)))),
         if (turn.facts != null) ...[
           const SizedBox(height: 10),
           TextButton(onPressed: () => setState(() => expanded = !expanded),

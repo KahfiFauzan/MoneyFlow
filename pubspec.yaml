@@ -16,6 +16,7 @@ dependencies:
   http: ^1.4.0
   shared_preferences: ^2.5.3
   image_picker: 1.2.4
+  speech_to_text: 7.5.0
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   google_sign_in: 7.2.0
