@@ -160,10 +160,12 @@ class _AssistantPageState extends State<AssistantPage> {
           history: recent.map((m) => {'question': m.question, 'answer': m.answer}).toList());
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
-        if (mounted) setState(() {
-          connectionError = null;
-          if (source == 'AI online') { cloudAnswered = true; }
-        });
+        if (mounted) {
+          setState(() {
+            connectionError = null;
+            if (source == 'AI online') { cloudAnswered = true; }
+          });
+        }
         if (source == 'AI online') {
           model = reply.model;
           final budgetNote = budget == null ? '' : ' · Sisa anggaran ${idr(budget - summary.monthExpense)}';

@@ -102,18 +102,18 @@ jobs:
             --prerelease --notes-file notes.md
 
 
-  ios-release-r24:
+  ios-release-r25:
     # Only the explicitly requested release push triggers a device IPA here.
-    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r24]')
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r25]')
     uses: ./.github/workflows/ios-device-ipa.yml
     with:
       release_build: true
     permissions:
       contents: read
 
-  publish-preview-r24:
-    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r24]')
-    needs: [android-apk, ios-release-r24]
+  publish-preview-r25:
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r25]')
+    needs: [android-apk, ios-release-r25]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -139,24 +139,24 @@ jobs:
           sha256sum -c moneyflow.apk.sha256
           unzip -tq moneyflow-unsigned.ipa
           sha256sum moneyflow-unsigned.ipa > moneyflow-unsigned.ipa.sha256
-          tag=v0.3.0-preview.24
+          tag=v0.3.0-preview.25
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite published files."
             exit 1
           fi
           cat > notes.md <<'EOF'
-          MoneyFlow 0.3.0 (r24) — test/portfolio prerelease.
+          MoneyFlow 0.3.0 (r25) — test/portfolio prerelease.
           
           Android: download moneyflow.apk and sideload it. This is the full app, not the web preview.
           
           iPhone: download moneyflow-unsigned.ipa and sign/install it using Sideloadly or your own valid Apple provisioning. The IPA is unsigned and cannot be installed directly. Use the same signing account and bundle ID as your previous installation to retain compatibility.
           
-          Changes since r23: recorded wallet balances and transaction projections, transaction confirmation with local sound notifications, subscription payment receipts and last-paid date, clearer NFC and AI connection diagnostics. Live NFC, Worker and sound behavior require device verification.
+          Changes since r23: wallet balance projections, payment confirmation and local sound notifications, improved AI routing and diagnostics, NFC session controls, read-only balance preview and optional saved-card refresh. Live NFC, Worker and sound behavior require device verification. The iPhone IPA is unsigned and NFC requires an authorized provisioning profile.
           
           Android uses the existing CI debug signing configuration, not a production key. Different signing keys may prevent an in-place update. Back up your data before replacing an existing installation; do not uninstall to bypass signing without a backup. iOS signing, physical device behavior, and live Firebase/Cloud AI connectivity require separate device verification. Brand marks are for non-commercial demo/portfolio use; see docs/BRAND-ASSETS.md.
           
           SHA-256 checksums are provided for both files.
           EOF
           gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 moneyflow-unsigned.ipa moneyflow-unsigned.ipa.sha256 \
-            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r24 preview)" \
+            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r25 preview)" \
             --prerelease --notes-file notes.md
