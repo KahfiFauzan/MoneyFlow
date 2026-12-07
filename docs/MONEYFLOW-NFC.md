@@ -1,6 +1,6 @@
 # MoneyFlow NFC
 
-The reader supports foreground read-only tag identification on Android and iOS. Compatible Mandiri e-money cards also have an **experimental** balance reader; see [the protocol scope and limitations](MONEYFLOW-EXPERIMENTAL-NFC-BALANCE.md). Flazz, TapCash, BRIZZI, JakCard and other cards currently support manual recording and, when their tag technology is supported, tag identification only. A UID or successful tag scan does not prove an issuer or balance. A SHA-256 tag identifier is not a payment credential or authentication mechanism. No card writes, top-up, payments, or cloning.
+The reader supports foreground read-only tag identification on Android and iOS. Android has **experimental** read-only balance adapters for compatible Mandiri e-money (including alternate applet layouts), BCA Flazz, BRI Brizzi and BNI TapCash. iOS retains the existing experimental Mandiri reader and requires Apple NFC signing. JakCard and other cards remain manual/tag-only; protected or unrecognized generations remain unreadable. See [protocol scope and limitations](MONEYFLOW-EXPERIMENTAL-NFC-BALANCE.md). A UID or successful tag scan does not prove an issuer or balance. A SHA-256 tag identifier is not a payment credential or authentication mechanism. No card writes, top-up, payments, or cloning.
 
 ## Device workflow
 1. Open NFC & kartu e-money, choose the card issuer, and explicitly start the appropriate scan. Android users can open NFC settings if NFC is disabled.
@@ -13,3 +13,5 @@ The reader supports foreground read-only tag identification on Android and iOS. 
 iOS requires a physical device and a valid signing profile with TAG entitlement and the necessary NFC capability. An unsigned or re-signed IPA may lack that permission. Android and iOS require physical Samsung S23/iPhone 15 and individual card generation tests; mocked bridge tests and native compilation do not prove physical compatibility. Chrome preview never simulates a successful scan.
 
 References: Android NFC adapter and settings documentation (https://developer.android.com/reference/android/nfc/NfcAdapter, https://developer.android.com/reference/android/provider/Settings#ACTION_NFC_SETTINGS); Apple Core NFC error codes (https://developer.apple.com/documentation/corenfc/nfcreadererror-swift.struct/code).
+
+Android diagnostic failures show a non-sensitive stage/status code (e.g. issuer selection or balance response rejection), without the UID, card number or raw APDU payload. If the official reader works and MoneyFlow does not, report only that stage/status and issuer. No account or balance data is uploaded by scanning; only explicitly saved records are stored in Firestore.

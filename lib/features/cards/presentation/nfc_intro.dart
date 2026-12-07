@@ -4,6 +4,7 @@ import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
+import '../data/nfc_service.dart';
 
 /// Shared by real card management and the isolated preview. No simulated
 /// NFC readings or fake balances.
@@ -38,13 +39,8 @@ class NfcIntro extends StatelessWidget {
         padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr(context,'Kompatibilitas kartu','Card compatibility'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
         const SizedBox(height:9),
-        for(final (name,supported) in [('Mandiri e-money',true),('BCA Flazz',false),('BRI BRIZZI',false),('BNI TapCash',false)])
-          Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
-            Icon(supported?Icons.check_circle_outline:Icons.info_outline,size:18,color:supported?colors.primary:colors.mutedForeground),
-            const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontSize:13))),
-            Text(supported?tr(context,'Eksperimental','Experimental'):tr(context,'Catat manual','Manual record'),
-              style:TextStyle(fontSize:11,color:colors.mutedForeground)),
-          ])),
+        for(final name in NfcService.balanceIssuers)
+          _compatibilityRow(context,name,const NfcService().supportsBalance(name)),
         const SizedBox(height:12),const Divider(),const SizedBox(height:10),
         Text(tr(context,'Cara menggunakan NFC','How to use NFC'),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -75,10 +71,20 @@ class NfcIntro extends StatelessWidget {
           child: Text(tr(context,'Tambah kartu manual','Add card manually'))),
       ])),
       const SizedBox(height: 12),
-      Text(tr(context,'Pembacaan saldo eksperimental: Mandiri e-money yang kompatibel. Belum semua generasi kartu didukung. NFC hanya membaca, tidak mengisi ulang atau mengubah saldo kartu.','Experimental balance reading: compatible Mandiri e-money cards. Not all generations are supported. Read-only, no top-ups or card changes.'),
+      Text(tr(context,'Pembacaan saldo eksperimental: Android mendukung percobaan baca Mandiri, Flazz, BRIZZI, dan TapCash. iOS masih Mandiri dengan izin NFC. Kartu terenkripsi atau generasi lain mungkin belum terbaca. Tidak ada top-up atau perubahan saldo fisik.','Experimental balance reading: Android attempts Mandiri, Flazz, BRIZZI and TapCash. iOS remains Mandiri with NFC permission. Encrypted or other generations may not be readable. No top-ups or physical balance changes.'),
         style: TextStyle(color: colors.mutedForeground, fontSize: 12, height: 1.45)),
       const SizedBox(height: 16),
     ]);
+  }
+
+  Widget _compatibilityRow(BuildContext context,String name,bool supported) {
+    final colors=ShadTheme.of(context).colorScheme;
+    return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+      Icon(supported?Icons.check_circle_outline:Icons.info_outline,size:18,color:supported?colors.primary:colors.mutedForeground),
+      const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontSize:13))),
+      Text(supported?tr(context,'Eksperimental','Experimental'):tr(context,'Catat manual','Manual record'),
+        style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+    ]));
   }
 }
 

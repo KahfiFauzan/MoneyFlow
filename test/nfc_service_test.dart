@@ -58,7 +58,31 @@ void main() {
         .setMockMethodCallHandler(NfcService.channel,null);
     });
     expect((await nfc.readBalance(issuer:'Mandiri e-money')).balance,125000);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await expectLater(nfc.readBalance(issuer:'BCA Flazz'),throwsUnsupportedError);
+  });
+
+  test('Android routes four issuer adapters and never accepts the wrong issuer', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final token = List.filled(64,'b').join();
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(NfcService.channel,null);
+    });
+    for (final issuer in NfcService.balanceIssuers) {
+      expect(nfc.supportsBalance(issuer),isTrue);
+      messenger.setMockMethodCallHandler(NfcService.channel,(call) async {
+        expect(call.method,'readBalance');
+        expect(call.arguments['issuer'],issuer);
+        return {'issuer':issuer,'fingerprint':token,'balance':123456};
+      });
+      expect((await nfc.readBalance(issuer:issuer)).balance,123456);
+    }
+    expect(nfc.supportsBalance('JakCard'),isFalse);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(nfc.supportsBalance('Mandiri e-money'),isTrue);
+    expect(nfc.supportsBalance('BCA Flazz'),isFalse);
   });
 
   test('Android NFC settings are explicit and unavailable on iOS', () async {

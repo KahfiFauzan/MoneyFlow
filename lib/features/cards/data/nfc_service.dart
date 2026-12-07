@@ -37,9 +37,11 @@ class NfcService {
     return value;
   }
 
-  static const balanceIssuers = {'Mandiri e-money'};
+  static const balanceIssuers = {'Mandiri e-money', 'BCA Flazz', 'BRI Brizzi', 'BNI TapCash'};
+  bool supportsBalance(String issuer) => supportedPlatform &&
+    (defaultTargetPlatform == TargetPlatform.android ? balanceIssuers.contains(issuer) : issuer == 'Mandiri e-money');
   Future<NfcBalanceReading> readBalance({required String issuer, bool english = false}) async {
-    if (!supportedPlatform || !balanceIssuers.contains(issuer)) {
+    if (!supportsBalance(issuer)) {
       throw UnsupportedError('This card balance reader is not supported.');
     }
     final data = await channel.invokeMapMethod<String, dynamic>('readBalance',

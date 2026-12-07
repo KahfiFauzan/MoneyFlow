@@ -42,11 +42,12 @@ class MainActivity : FlutterActivity() {
                             result.error("SETTINGS_UNAVAILABLE", null, null)
                         }
                     }
-                    "scan" -> scan(result, false)
+                    "scan" -> scan(result, null)
                     "readBalance" -> {
-                        if (call.argument<String>("issuer") != "Mandiri e-money") {
+                        val issuer = call.argument<String>("issuer")
+                        if (issuer == null || issuer !in PrepaidBalanceReader.issuers) {
                             result.error("BALANCE_UNSUPPORTED", null, null)
-                        } else scan(result, true)
+                        } else scan(result, issuer)
                     }
                     "cancel" -> {
                         finishScan("CANCELLED", "Pemindaian dibatalkan.")
@@ -57,7 +58,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun scan(result: MethodChannel.Result, readBalance: Boolean) {
+    private fun scan(result: MethodChannel.Result, issuer: String?) {
         val adapter = NfcAdapter.getDefaultAdapter(this)
         if (adapter == null) {
             result.error("UNAVAILABLE", "Perangkat tidak mendukung NFC.", null)
@@ -82,8 +83,8 @@ class MainActivity : FlutterActivity() {
                         .digest(id).joinToString("") { "%02x".format(it.toInt() and 0xff) } else null
                     // Reader callback runs off the UI thread.
                     var readError: String? = null
-                    val balance = try {
-                        if (readBalance && fingerprint != null) readMandiriBalance(tag) else null
+                    val reading = try {
+                        if (issuer != null && fingerprint != null) readCardBalance(tag, issuer) else null
                     } catch (_: TagLostException) {
                         readError = "TAG_LOST"; null
                     } catch (_: IOException) {
@@ -97,14 +98,16 @@ class MainActivity : FlutterActivity() {
                         if (token != generation || pending == null) return@post
                         if (fingerprint == null) {
                             finishScan("UNKNOWN_TAG", "Tag tidak memiliki identitas yang dapat dibaca.")
-                        } else if (!readBalance) {
+                        } else if (issuer == null) {
                             finishScan(value = fingerprint)
                         } else if (readError != null) {
                             finishScan(readError)
-                        } else if (balance != null) {
-                            finishScan(value = mapOf("fingerprint" to fingerprint, "issuer" to "Mandiri e-money", "balance" to balance))
+                        } else if (reading?.amount != null) {
+                            finishScan(value = mapOf("fingerprint" to fingerprint, "issuer" to issuer, "balance" to reading.amount))
                         } else {
-                            finishScan("BALANCE_UNSUPPORTED", "Saldo kartu tidak dapat dibaca.")
+                            finishScan("BALANCE_UNSUPPORTED", "Saldo kartu tidak dapat dibaca.",
+                                details = mapOf("stage" to (reading?.stage ?: "UNKNOWN"),
+                                    "status" to reading?.status))
                         }
                     }
                 }
@@ -119,35 +122,26 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // Experimental older Mandiri purse layout. Read-only SELECT and balance
-    // inquiry from public examples; never authenticate, write, or retry rejection.
-    private fun readMandiriBalance(tag: Tag): Int? {
-        val card = IsoDep.get(tag) ?: return null
-        fun success(bytes: ByteArray): Boolean = bytes.size >= 2 &&
-            (bytes[bytes.size - 2].toInt() and 255) == 0x90 &&
-            (bytes.last().toInt() and 255) == 0
+    // A failed or unsupported balance reading is never zero. No raw card
+    // identifiers or response data are logged or returned to Dart.
+    private fun readCardBalance(tag: Tag, issuer: String): BalanceRead {
+        val card = IsoDep.get(tag) ?: return BalanceRead(null, "ISO_DEP_UNAVAILABLE")
         return try {
             card.connect()
-            card.timeout = 1500
-            val selected = card.transceive(byteArrayOf(0, 0xA4.toByte(), 4, 0, 8, 0, 0, 0, 0, 0, 0, 0, 1))
-            if (!success(selected)) return null
-            val reply = card.transceive(byteArrayOf(0, 0xB5.toByte(), 0, 0, 10))
-            if (!success(reply) || reply.size != 12) return null
-            var amount = 0L
-            for (i in 0..3) amount += (reply[i].toLong() and 255L) shl (8 * i)
-            if (amount in 0L..2000000L) amount.toInt() else null
+            card.timeout = 3000
+            PrepaidBalanceReader.read(issuer, BalanceChannel { card.transceive(it) })
         } finally {
             try { card.close() } catch (_: Exception) {}
         }
     }
 
-    private fun finishScan(code: String? = null, message: String? = null, value: Any? = null) {
+    private fun finishScan(code: String? = null, message: String? = null, value: Any? = null, details: Any? = null) {
         val result = pending ?: return
         pending = null
         generation++
         handler.removeCallbacks(timeout)
         try { NfcAdapter.getDefaultAdapter(this)?.disableReaderMode(this) } catch (_: Exception) {}
-        if (code != null) result.error(code, message, null) else result.success(value)
+        if (code != null) result.error(code, message, details) else result.success(value)
     }
 
     override fun onPause() {

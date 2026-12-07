@@ -91,7 +91,7 @@ class AssistantContext {
       }
     }
     if (q.contains('nfc') || q.contains('e-money') || q.contains('emoney')) {
-      return 'Buka menu NFC & kartu e-money. Android dan iPhone yang memiliki izin NFC dapat mengenali tag yang kompatibel. Cek saldo eksperimental tersedia untuk Mandiri e-money tertentu; Flazz, BRIZZI dan TapCash masih dicatat manual. Periksa saldo dengan aplikasi penerbit. MoneyFlow tidak membaca saldo bank atau melakukan top-up.';
+      return 'Buka menu NFC & kartu e-money. Android dan iPhone yang memiliki izin NFC dapat mengenali tag yang kompatibel. Android memiliki pembaca saldo eksperimental untuk Mandiri e-money, Flazz, BRIZZI dan TapCash yang kompatibel. iOS masih Mandiri dengan izin NFC; kartu yang tidak terbaca dapat dicatat manual. Periksa saldo dengan aplikasi penerbit. MoneyFlow tidak membaca saldo bank atau melakukan top-up.';
     }
     return null;
   }

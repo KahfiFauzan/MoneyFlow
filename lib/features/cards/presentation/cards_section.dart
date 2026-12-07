@@ -72,7 +72,7 @@ class _CardsSectionState extends State<CardsSection> {
             PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') { edit(card); } else { remove(card); } },
               itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Ubah / catat saldo')), PopupMenuItem(value: 'delete', child: Text('Hapus'))]),
             ]),
-            if (const NfcService().supportedPlatform && NfcService.balanceIssuers.contains(card.issuer)) ...[
+            if (const NfcService().supportsBalance(card.issuer)) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(onPressed: () => edit(card, true),
                 icon: const Icon(Icons.contactless_outlined,size:19),
@@ -133,7 +133,7 @@ class _CardEditorState extends State<_CardEditor> {
   }
   Future<void> scan({bool checkBalance = false}) async {
     if (scanning || cancelling || busy || lookingUp) { return; }
-    if (checkBalance && !NfcService.balanceIssuers.contains(issuer)) {
+    if (checkBalance && !nfc.supportsBalance(issuer)) {
       setState(() => error = tr(context,'Cek saldo otomatis belum tersedia untuk kartu ini.','Automatic balance reading is not available for this issuer.'));
       return;
     }
@@ -182,7 +182,10 @@ class _CardEditorState extends State<_CardEditor> {
             'NFC_PERMISSION' => defaultTargetPlatform == TargetPlatform.iOS
               ? tr(context,'Profil signing Apple tidak mengizinkan NFC. Gunakan build dengan capability NFC yang valid.','Apple signing profile does not authorize NFC. Use a build with valid NFC capability.')
               : tr(context,'Akses NFC ditolak. Periksa pengaturan dan pasang APK terbaru.','NFC access was denied. Check settings and install the latest APK.'),
-            'BALANCE_UNSUPPORTED' => tr(context,'Tag terdeteksi, tetapi saldo kartu ini belum didukung. Gunakan Tautkan tag saja atau catat saldo manual.','Tag detected, but this card balance is unsupported. Link the tag or enter the balance manually.'),
+            'BALANCE_UNSUPPORTED' => tr(context,'Tag terdeteksi, tetapi saldo belum terbaca. Pastikan penerbit sesuai kartu, tahan kartu lalu coba lagi. Catatan manual tetap tersedia.','Tag detected, but balance could not be read. Check the issuer, hold the card steady and retry. Manual recording remains available.') +
+              (e.details is Map && (e.details as Map)['stage'] is String
+                ? '\nNFC: ${(e.details as Map)['stage']}${(e.details as Map)['status'] == null ? '' : ' / ${(e.details as Map)['status']}'}'
+                : ''),
             'SCAN_FAILED' => tr(context,'Sesi pemindaian gagal dimulai. Coba tutup dan buka kembali halaman ini.','Could not start the reader session. Reopen this page and retry.'),
             _ => tr(context,'Tag tidak dapat dibaca. Coba kartu yang kompatibel.','Could not read tag. Try a compatible card.'),
           };
@@ -290,7 +293,7 @@ class _CardEditorState extends State<_CardEditor> {
         if (nfc.supportedPlatform) ...[
           if (check)
             FilledButton(onPressed:busy||cancelling||lookingUp ? null : scanning ? cancelScan
-              : NfcService.balanceIssuers.contains(issuer) ? () => scan(checkBalance:true) : null,
+              : nfc.supportsBalance(issuer) ? () => scan(checkBalance:true) : null,
               child:Text(cancelling ? tr(context,'Menghentikan...','Stopping...') : scanning
                 ? tr(context,'Batalkan pemindaian','Cancel scan') : result==null
                 ? tr(context,'Cek saldo via NFC','Check balance via NFC') : tr(context,'Pindai ulang','Scan again')))
@@ -301,7 +304,7 @@ class _CardEditorState extends State<_CardEditor> {
           if (nfcDisabled && !scanning && defaultTargetPlatform==TargetPlatform.android)
             OutlinedButton(onPressed:busy ? null : openNfcSettings,
               child:Text(tr(context,'Buka pengaturan NFC','Open NFC settings'))),
-          if (check && !NfcService.balanceIssuers.contains(issuer))
+          if (check && !nfc.supportsBalance(issuer))
             Text(tr(context,'Pembacaan saldo otomatis belum tersedia untuk penerbit ini. Gunakan tambah kartu manual.','Automatic balance reading is unavailable for this issuer. Add the card manually.')),
         ] else Text(tr(context,'NFC belum didukung pada platform ini. Gunakan pencatatan manual.','NFC is unavailable on this platform. Use manual recording.')),
         if (scanning) ...[

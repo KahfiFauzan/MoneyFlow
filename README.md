@@ -7,7 +7,7 @@ Personal finance tracker for Android, iOS and supported Flutter desktop/web targ
 - Monthly budgets, cash-flow and spending analysis
 - Bank wallet card templates: Mandiri, BCA Xpresi, Paspor, and other issuers; selectable Blue, Black, Gold, Platinum, Titanium and more
 - E-money card records with manual balance observations
-- Android NFC tag association (not issuer balance reading or top-up)
+- Android experimental read-only NFC balance adapters for Mandiri, Flazz, BRIZZI and TapCash; tag association and optional saved-balance refresh (no top-up)
 - Local finance assistant and Gemini / OpenRouter online education gateway (deploy and opt in to use live inference)
 - Responsive navigation, light and dark mode
 
@@ -29,7 +29,7 @@ Configure Firebase for your own environment and ensure Firestore rules protect p
 [Deploy the AI backend](server/assistant/README.md). Gemini 3.5 Flash-Lite is primary and OpenRouter Free is the fallback. Only fixed public educational topics reach external providers; personal records stay local. Live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
 
 ## Android and iPhone downloads
-[GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — the r26 preview release is published after both device builds pass. Download `moneyflow.apk` for Android or `moneyflow-unsigned.ipa` for iPhone. The previous [r25 Android and iPhone release](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.3.0-preview.25) remains available. The APK uses a debug signing key for test/portfolio use; iOS requires separate signing. Back up data before replacing an app with a different signing identity.
+[GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — the r27 preview release is published after both device builds pass. Download `moneyflow.apk` for Android or `moneyflow-unsigned.ipa` for iPhone. The previous [r26 Android and iPhone release](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.3.0-preview.26) remains available. The APK uses a debug signing key for test/portfolio use; iOS requires separate signing. Back up data before replacing an app with a different signing identity.
 
 ## Documentation
 [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md)
