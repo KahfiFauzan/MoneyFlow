@@ -13,6 +13,7 @@ import '../features/dashboard/presentation/budget_progress.dart';
 import '../features/dashboard/presentation/finance_dashboard.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
+import '../features/finance/presentation/spending_review_page.dart';
 import '../features/finance/domain/quick_entry.dart';
 import '../features/finance/presentation/quick_entry_page.dart';
 import '../features/finance/presentation/transaction_list.dart';
@@ -66,6 +67,7 @@ class _PreviewShellState extends State<PreviewShell> {
   void initState() {
     super.initState();
     final preset = widget.initialPreset;
+    if(Uri.base.queryParameters['page']=='reviews'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openSpendingReview(context,entries,budget:demoBudget);}});}
     final authMode=switch(Uri.base.queryParameters['page']){'login'=>AuthMode.signIn,'register'=>AuthMode.register,'reset'=>AuthMode.reset,_=>null};
     if(authMode!=null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openPreviewAuth(context,mode:authMode);}});}
     if(Uri.base.queryParameters['page']=='explore'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openExplore();}});}
@@ -97,6 +99,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
+            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,()=>openSpendingReview(context,entries,budget:demoBudget)),
             ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
             ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
             ExploreAction('NFC & kartu e-money',Icons.nfc,()=>select(8)),

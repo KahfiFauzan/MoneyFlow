@@ -24,7 +24,7 @@ class FinancingNotifications {
   final status = ValueNotifier<String>('off');
   bool _closed = false;
 
-  Future<void> _initialize() async {
+  static Future<void> initialize() async {
     if (!supported) return;
     await (_initialization ??= () async {
       tzdata.initializeTimeZones();
@@ -43,7 +43,7 @@ class FinancingNotifications {
   }
   Future<bool> setEnabled(bool value) async {
     if (!supported || _closed) return false;
-    await _initialize();
+    await initialize();
     if (value) {
       final bool allowed;
       if (defaultTargetPlatform == TargetPlatform.android) {
@@ -62,24 +62,24 @@ class FinancingNotifications {
     if (!value) await cancel();
     return true;
   }
-  Future<void> _serial(Future<void> Function() task) {
+  static Future<void> serialize(Future<void> Function() task) {
     final next = _queue.then((_) => task());
     _queue = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
-  Future<void> cancel() => _serial(() async {
+  Future<void> cancel() => serialize(() async {
     if (!supported) return;
-    await _initialize();
+    await initialize();
     for (final item in await plugin.pendingNotificationRequests()) {
       if (item.payload?.startsWith('$_prefix$uid:') == true) await plugin.cancel(item.id);
     }
   });
   Future<void> close() async { _closed = true; await cancel(); }
 
-  Future<void> sync(List<FinancingPlan> plans, bool english) => _serial(() async {
+  Future<void> sync(List<FinancingPlan> plans, bool english) => serialize(() async {
     if (!supported || !enabled.value || _closed) return;
     try {
-      await _initialize();
+      await initialize();
       final zone = tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier);
       final now = tz.TZDateTime.now(zone);
       final pending = await plugin.pendingNotificationRequests();
@@ -87,7 +87,8 @@ class FinancingNotifications {
       final desired = <String, tz.TZDateTime>{};
       final rows = financingBetween(plans, DateTime(now.year,now.month,now.day), DateTime(2200));
       // Reserve room below the iOS cap. Refill on resume or data updates.
-      final available = (60 - (pending.length - own.length)).clamp(0,60).toInt();
+      // Reserve 18 slots for the separate spending-review scheduler.
+      final available = (60 - (pending.length - own.length)).clamp(0,42).toInt();
       final prefs = await SharedPreferences.getInstance();
       final seenKey = 'moneyflow_financing_catchup_$uid';
       final seen = (prefs.getStringList(seenKey) ?? const <String>[]).toSet();

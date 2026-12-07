@@ -11,6 +11,8 @@ import '../features/auth/data/auth_repository.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/finance/domain/finance_entry.dart';
 import '../features/finance/domain/finance_summary.dart';
+import '../features/finance/data/spending_notifications.dart';
+import '../features/finance/presentation/spending_review_page.dart';
 import '../features/finance/presentation/transaction_editor.dart';
 import '../features/finance/presentation/transactions_page.dart';
 import '../shared/mobile_dock.dart';
@@ -56,6 +58,9 @@ class _WorkspaceState extends State<Workspace> {
   late final financing = FinancingRepository(widget.user.uid);
   late final financingStream = financing.watch();
   late final reminders=FinancingNotifications(widget.user.uid);
+  late final spending=SpendingNotifications(widget.user.uid);
+  int? activeBudget;
+  void openReview()=>openSpendingReview(context,recentEntries,budget:activeBudget,service:spending);
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
@@ -162,6 +167,8 @@ class _WorkspaceState extends State<Workspace> {
       if (!entrySnapshot.hasData) return const Center(child: CircularProgressIndicator());
       recentEntries = entrySnapshot.data!;
       final summary = FinanceSummary(recentEntries);
+      return StreamBuilder<int?>(stream:budgetStream,builder:(context,budgetSnapshot){
+      activeBudget=budgetSnapshot.hasError?null:budgetSnapshot.data;
       return StreamBuilder<List<FinancingPlan>>(stream: financingStream, builder: (context, billSnapshot) {
       final bills = billSnapshot.hasError ? null : billSnapshot.data;
       final stack = MotionPageStack(index: selected, children: [
@@ -182,10 +189,9 @@ class _WorkspaceState extends State<Workspace> {
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet, accountName: widget.user.displayName), cards: CardsSection(repository: cards)),
         AnalyticsPage(summary: summary, financing:bills,onCalendar: () => openCalendar(values)),
-        StreamBuilder<int?>(stream: budgetStream, builder: (context, budgetSnapshot) =>
-          StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
-            AssistantPage(summary: summary, accountName: widget.user.displayName, budget: budgetSnapshot.hasError ? null : budgetSnapshot.data,
-              wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills))),
+        StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
+            AssistantPage(summary: summary, accountName: widget.user.displayName, budget: activeBudget,
+              wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills)),
         if (billSnapshot.hasError) const Center(child: Padding(padding: EdgeInsets.all(24),
           child: Text('Tagihan tidak dapat dimuat. Periksa koneksi dan akses Firestore untuk koleksi financing.')))
         else if (bills == null) const Center(child: CircularProgressIndicator())
@@ -194,8 +200,10 @@ class _WorkspaceState extends State<Workspace> {
           onAssistant: openAssistant,
           reminderSettings: ReminderSettings(service:reminders)),
       ]);
-      if (MediaQuery.sizeOf(context).width >= 820) return FinancingNotificationSync(service:reminders,plans:bills,child:stack);
-      return FinancingNotificationSync(service:reminders,plans:bills,child:Column(children: [
+      Widget sync(Widget child)=>SpendingNotificationSync(service:spending,entries:recentEntries,budget:activeBudget,
+        child:FinancingNotificationSync(service:reminders,plans:bills,child:child));
+      if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
+      return sync(Column(children: [
         Expanded(child: stack),
         if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,billsIndex:5,assistantIndex:4, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
@@ -203,6 +211,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
+            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
             ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
             ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
@@ -214,6 +223,7 @@ class _WorkspaceState extends State<Workspace> {
              ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
           ])),
       ]));
+      });
       });
     });
   });
@@ -243,11 +253,12 @@ class _WorkspaceState extends State<Workspace> {
         PopupMenuButton<String>(tooltip: 'Akun',icon:ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
           if (v == 'name') await editName();
           if (v == 'photo') await editProfilePhoto();
+          if (v == 'spending' && context.mounted) openReview();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
           if(v=='guide' && context.mounted) openGuide();
           if(v=='ambient' && context.mounted) await toggleColorMotion();
-          if (v == 'logout') { try { await reminders.cancel(); await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
+          if (v == 'logout') { try { await spending.close(); await reminders.close(); await widget.auth.signOut(); } catch (_) { if (context.mounted) notify(context, 'Gagal keluar.'); } }
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
@@ -255,6 +266,7 @@ class _WorkspaceState extends State<Workspace> {
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),
+          PopupMenuItem(value:'spending',child:Text(tr(context,'Notifikasi & evaluasi','Notifications & review'))),
           PopupMenuItem(value:'ambient', child: Row(children: [
             Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined, size: 18),
             const SizedBox(width: 10), Expanded(child: Text(animateColors
