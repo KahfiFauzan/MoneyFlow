@@ -22,7 +22,12 @@ class AssistantContext {
   /// Restrict the free external AI to generic educational questions.
   static String? publicTopic(String question) {
     final q = question.trim().toLowerCase();
-    if (!isGuidanceQuestion(q) || RegExp(r'\d|@|\b(saya|aku|gue|gw|pribadi|rekeningku|saldoku|my|mine|password|otp|cvv|cvc|pin)\b',caseSensitive:false).hasMatch(q)) {
+    // Exact harmless short messages map to fixed public prompts, never raw text.
+    if (RegExp(r'^(?:halo|hai|hi|hello|hey|hei|selamat (?:pagi|siang|sore|malam)|assalamualaikum)[!.?\s]*$').hasMatch(q)) return 'greeting';
+    if (RegExp(r'^(?:tes|test|testing|coba|uji|ping|tes ai|test ai|coba ai|tes koneksi|cek koneksi ai|ai online|apa ai aktif|apakah ai aktif|apakah ai online|are you online|are you working)[!.?\s]*$').hasMatch(q)) return 'connection_test';
+    if (RegExp(r'^(?:bantuan|help|bisa bantu apa|kamu bisa apa|apa yang bisa kamu lakukan|apa saja yang bisa dibantu|what can you do|fitur moneyflow|fitur aplikasi)[!.?\s]*$').hasMatch(q)) return 'app';
+    final shortTopic = RegExp(r'^(?:dana darurat|emergency fund|pay ?later|spaylater|gopaylater|bunga|interest|nfc|e-money|emoney|flazz|brizzi|tapcash|kartu kredit|kartu debit|credit card|debit card|investasi|investment|saham|stock|reksa dana|inflasi|inflation|keamanan|security|penipuan|fraud|phishing|scam|moneyflow)[!.?\s]*$').hasMatch(q);
+    if ((!isGuidanceQuestion(q) && !shortTopic) || RegExp(r'\d|@|\b(saya|aku|gue|gw|pribadi|rekeningku|saldoku|my|mine|password|otp|cvv|cvc|pin)\b',caseSensitive:false).hasMatch(q)) {
       return null;
     }
     const topics = <String,String>{

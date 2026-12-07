@@ -74,6 +74,39 @@ void main() {
     expect(AssistantContext.publicTopic('Apa itu NFC?'), 'nfc');
   });
 
+  test('safe greetings and connection tests use fixed public topic IDs', () {
+    for (final message in ['tes', 'coba', 'test', 'tes ai', 'ping', 'apakah AI aktif?']) {
+      expect(AssistantContext.publicTopic(message), 'connection_test');
+    }
+    expect(AssistantContext.publicTopic('Halo!'), 'greeting');
+    expect(AssistantContext.publicTopic('bisa bantu apa'), 'app');
+    expect(AssistantContext.publicTopic('dana darurat'), 'emergency');
+    expect(AssistantContext.publicTopic('tes saldo saya 123456'), isNull);
+    expect(AssistantContext.publicTopic('Buat kode Python'), isNull);
+  });
+
+  testWidgets('online tests and greetings call the model instead of local expense analysis', (tester) async {
+    final worker = _FakeWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Online'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'tes');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim pesan'));
+    await tester.pumpAndSettle();
+    expect(worker.requests,1);
+    expect(find.text('AI online aktif'),findsOneWidget);
+    expect(find.textContaining('Belum ada pengeluaran tercatat'),findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'coba');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim pesan'));
+    await tester.pumpAndSettle();
+    expect(worker.requests,2);
+    expect(find.textContaining('Belum ada pengeluaran tercatat'),findsNothing);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('cloud advice about installments reaches model while exact records stay local', (tester) async {
     final worker = _FakeWorker();
     await tester.pumpWidget(_app(worker));

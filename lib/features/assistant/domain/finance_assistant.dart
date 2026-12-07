@@ -1,5 +1,6 @@
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
+import 'assistant_context.dart';
 
 class FinanceAssistant {
   const FinanceAssistant();
@@ -38,14 +39,16 @@ class FinanceAssistant {
       return '$period Pemasukan ${idr(income)}, pengeluaran ${idr(spending)}, '
         'arus kas bersih ${idr(s.net)}. Transfer antar dompet tidak dihitung sebagai pemasukan atau pengeluaran.';
     }
-    if (top == null) return 'Belum ada pengeluaran tercatat dalam periode ini. Saya tidak dapat menilai pola belanja tanpa data.';
+    const noExpenses = 'Belum ada pengeluaran tercatat dalam periode ini. Saya tidak dapat menilai pola belanja tanpa data.';
     if (q.contains('transaksi') || q.contains('terbesar')) {
+      if (top == null) return noExpenses;
       final sorted = [...s.expenses]..sort((a, b) => a.amount.compareTo(b.amount));
       final details = sorted.take(3).map((e) =>
         '${e.title} — ${idr(-e.amount)} (${dateLabel(e.date)})').join('\n');
       return '$period Tiga pengeluaran terbesar:\n$details';
     }
     if (q.contains('hemat') || q.contains('tabung') || q.contains('boros')) {
+      if (top == null) return noExpenses;
       final share = (100 * top.value / spending).toStringAsFixed(1);
       final incomeNote = income > 0
           ? 'Pengeluaran setara ${(100 * spending / income).toStringAsFixed(1)}% dari pemasukan tercatat.'
@@ -55,8 +58,16 @@ class FinanceAssistant {
         'Periksa kebutuhan pokok sebelum memotong pengeluaran. $incomeNote';
     }
     if (q.contains('kategori') || q.contains('pengeluaran') || q.contains('belanja')) {
+      if (top == null) return noExpenses;
       final details = s.categories.entries.map((e) => '${e.key} — ${idr(e.value)}').join('\n');
       return '$period Total pengeluaran ${idr(spending)}.\n$details';
+    }
+    final publicTopic = AssistantContext.publicTopic(question);
+    if (publicTopic == 'greeting' || publicTopic == 'connection_test') {
+      return 'Halo! Asisten lokal MoneyFlow siap. Untuk menguji model Gemini atau OpenRouter, pilih AI Online dan ketik tes.';
+    }
+    if (publicTopic != null) {
+      return 'Topik ini memerlukan penjelasan umum dari AI Online. Pilih AI Online jika ingin menggunakan Gemini atau OpenRouter.';
     }
     return 'Mode lokal memahami pertanyaan tentang saldo, pemasukan, pengeluaran, kategori, anggaran, tren, transaksi terbesar, dan simulasi hemat. Pertanyaan lain memerlukan layanan AI yang dikonfigurasi.';
   }

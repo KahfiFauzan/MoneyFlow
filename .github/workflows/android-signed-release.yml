@@ -58,10 +58,17 @@ jobs:
           test -x "$signer"
           aapt="$(dirname "$signer")/aapt"
           test -x "$aapt"
-          "$signer" verify --verbose --print-certs dist/moneyflow.apk > dist/apk-signature.txt
-          actual="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2)}' dist/apk-signature.txt)"
-          test "$actual" = "$expected"
-          "$aapt" dump permissions dist/moneyflow.apk > dist/apk-permissions.txt
+          echo "Verify signed APK and compare public certificate fingerprints"
+          "$signer" verify --verbose --print-certs dist/moneyflow.apk | tee dist/apk-signature.txt
+          actual="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2)}' dist/apk-signature.txt | tr -d ':[:space:]')"
+          echo "Expected public SHA-256: $expected"
+          echo "APK public SHA-256: $actual"
+          if [[ -z "$actual" || "$actual" != "$expected" ]]; then
+            echo "Signing certificate mismatch; refusing to publish."
+            exit 1
+          fi
+          echo "Inspect merged APK permissions and package metadata"
+          "$aapt" dump permissions dist/moneyflow.apk | tee dist/apk-permissions.txt
           "$aapt" dump badging dist/moneyflow.apk > dist/apk-metadata.txt
           if grep -q 'application-debuggable' dist/apk-metadata.txt; then
             echo "Unexpected debuggable distribution APK."
@@ -76,6 +83,17 @@ jobs:
           printf '%s\n' "$version" > dist/version.txt
           printf '%s\n' "$GITHUB_SHA" > dist/source-commit.txt
           (cd dist && sha256sum moneyflow.apk > moneyflow.apk.sha256)
+      - name: Upload public APK audit reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: MoneyFlow-signed-audit-diagnostics
+          path: |
+            dist/apk-signature.txt
+            dist/apk-permissions.txt
+            dist/apk-metadata.txt
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Test native NFC adapters
         working-directory: android
         run: bash ./gradlew :app:testDebugUnitTest

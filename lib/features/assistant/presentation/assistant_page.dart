@@ -141,8 +141,8 @@ class _AssistantPageState extends State<AssistantPage> {
     final recordAnswer = financingAnswer(question, widget.financing, summary.now) ?? local.answer(question);
     // Private records, amounts and explicit simulations stay on device.
     // Only recognized educational topics are eligible for external inference.
-    final cloudTopic = online && !widget.previewMode && client.configured &&
-      AssistantContext.publicTopic(question) != null;
+    final publicTopic = AssistantContext.publicTopic(question);
+    final cloudTopic = online && !widget.previewMode && client.configured && publicTopic != null;
     final localAnswer = scenarioAnswer ?? (!cloudTopic ? recordAnswer : null);
     input.clear();
     setState(() { busy = true; pending = question; inputError = null; });
@@ -176,6 +176,10 @@ class _AssistantPageState extends State<AssistantPage> {
     } else {
       answer = assistant.answer(question, summary, budget: budget);
       source = 'Data lokal';
+      if (online && answer.startsWith('Mode lokal memahami pertanyaan')) {
+        answer = 'Pertanyaan ini belum termasuk topik AI Online yang didukung. Coba sapaan, tes, dana darurat, atau pertanyaan umum tentang keuangan dan MoneyFlow. Catatan pribadi tetap diproses lokal.';
+        source = 'Batas topik';
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -228,9 +232,9 @@ class _AssistantPageState extends State<AssistantPage> {
             :online
               ?cloudAnswered
                 ?tr(context,'Model AI telah menjawab topik umum. Saldo dan perhitungan pribadi tetap lokal.','The AI model answered a public topic. Personal balances and calculations stay local.')
-                :tr(context,'Gateway tersambung; coba pertanyaan umum untuk memeriksa model. Catatan pribadi tetap lokal.','Gateway connected; try a general question to verify inference. Private records stay local.')
-              :tr(context,'AI Online: Gemini → OpenRouter. Hanya topik edukasi umum yang dikirim; saldo, riwayat dan teks pribadi tetap lokal.',
-                'Online AI: Gemini → OpenRouter. Only public educational topics are sent; balances, history and private text stay local.'),
+                :tr(context,'Gateway tersambung. Ketik tes untuk menguji model Gemini/OpenRouter. Catatan pribadi tetap lokal.','Gateway connected. Type test to check Gemini/OpenRouter. Private records stay local.')
+              :tr(context,'AI Online: Gemini → OpenRouter. Hanya topik umum, sapaan dan tes koneksi yang dikirim; saldo, riwayat dan teks pribadi tetap lokal.',
+                'Online AI: Gemini → OpenRouter. Only fixed public topics, greetings and connection tests are sent; balances, history and private text stay local.'),
             style:TextStyle(fontSize:11,color:colors.mutedForeground,height:1.35)),
         ]))),
       if (connectionError != null)

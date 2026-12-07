@@ -46,11 +46,11 @@ class AssistantClient {
       if (data is Map && data['attempts'] is List) {
         final codes = <String>[];
         for (final attempt in (data['attempts'] as List).take(2)) {
-          if (attempt is! Map) continue;
+          if (attempt is! Map) { continue; }
           final provider = attempt['provider'];
           final code = attempt['code'];
           if (!['gemini','openrouter'].contains(provider) || code is! String ||
-              !RegExp(r'^(HTTP_[1-5][0-9]{2}|TIMEOUT|INVALID_MODEL|PAID_MODEL_DISABLED|INCOMPLETE_MODEL_RESPONSE|INVALID_MODEL_RESPONSE|NETWORK_OR_RESPONSE_ERROR)$').hasMatch(code)) continue;
+              !RegExp(r'^(HTTP_[1-5][0-9]{2}|TIMEOUT|INVALID_MODEL|PAID_MODEL_DISABLED|INCOMPLETE_MODEL_RESPONSE|INVALID_MODEL_RESPONSE|NETWORK_OR_RESPONSE_ERROR)$').hasMatch(code)) { continue; }
           codes.add('${provider == 'gemini' ? 'Gemini' : 'OpenRouter'}: $code');
         }
         if (codes.isNotEmpty) return AssistantFailure('AI online belum tersedia. ${codes.join(' • ')}. Periksa key, kuota, model atau jaringan.');
@@ -99,7 +99,7 @@ class AssistantClient {
     if (topic == null) {
       throw const AssistantFailure('Pertanyaan ini tetap di mode lokal. AI online hanya menggunakan topik edukasi umum.');
     }
-    final english = RegExp(r'\b(how|why|what|explain|compare|should|advice|suggest)\b',caseSensitive:false).hasMatch(question);
+    final english = RegExp(r'\b(how|why|what|explain|compare|should|advice|suggest|hello|hi|test|testing)\b',caseSensitive:false).hasMatch(question);
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw const AssistantFailure('Masuk dengan akun Firebase untuk menggunakan AI online.');
     Future<http.Response> request(bool refresh) async {

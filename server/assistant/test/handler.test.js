@@ -146,3 +146,18 @@ test('Gemini 3.5 uses minimal thinking and avoids overriding temperature',async(
   assert.deepEqual(config.thinkingConfig,{thinkingLevel:'MINIMAL'});
   assert.equal('temperature' in config,false);
 });
+
+test('connection test and greeting reach model via fixed public prompt',async()=>{
+  const m=mock();
+  for (const body of [{topic:'connection_test'},{question:'tes'},{question:'coba'},{topic:'greeting'},{question:'Halo!'}]) {
+    const data=await (await m.handler(request(body),m.env)).json();
+    assert.equal(data.source,'generative');
+    assert.equal(data.provider,'gemini');
+  }
+  assert.equal(m.calls.length,5);
+  assert.match(JSON.stringify(m.calls[0].body),/testing the online MoneyFlow assistant/);
+  assert.match(JSON.stringify(m.calls[3].body),/Greet the user/);
+  const rejected=await m.handler(request({question:'tes saldo saya 123456'}),m.env);
+  assert.equal((await rejected.json()).source,'scope');
+  assert.equal(m.calls.length,5);
+});
