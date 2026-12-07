@@ -56,7 +56,7 @@ class _WorkspaceState extends State<Workspace> {
   late final cards = CardRepository(widget.user.uid);
   late final subscriptions = SubscriptionRepository(widget.user.uid);
   late final entries = repository.watchEntries();
-  late final wallets = repository.watchWallets();
+  late final wallets = repository.watchWallets(includeArchived:true);
   late final recurring = subscriptions.watch();
   late final homeSubscriptions = subscriptions.watch();
   late final obligationSubscriptions = subscriptions.watch();
@@ -175,7 +175,9 @@ class _WorkspaceState extends State<Workspace> {
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
     if (!walletSnapshot.hasData) return const Center(child: CircularProgressIndicator());
-    final values = walletSnapshot.data!;
+    final allWallets=walletSnapshot.data!;
+    final values=allWallets.where((w)=>!w.archived).toList();
+    final archived=allWallets.where((w)=>w.archived).toList();
     guideWallets=values;
     return StreamBuilder<List<FinanceEntry>>(stream: entries, builder: (context, entrySnapshot) {
       if (entrySnapshot.hasError) return const Center(child: Text('Transaksi gagal dimuat. Periksa koneksi dan aturan Firestore.'));
@@ -200,7 +202,7 @@ class _WorkspaceState extends State<Workspace> {
           onNfc:()=>openEmoneyCards(context,cards),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries))),
         TransactionsPage(entries:summary.sorted,walletNames:values.map((w)=>w.name).toList(),onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
-        WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
+        WalletsPage(wallets: values,archived:archived,onArchive:repository.archiveWallet,onRestore:repository.restoreWallet, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
           onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
           onRecurring: () => showObligations(tab:0), onAnalytics: () => setState(() => selected = 3),

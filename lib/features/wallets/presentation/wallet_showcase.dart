@@ -5,7 +5,6 @@ import '../../../core/formatters.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
-import '../../../shared/horizontal_drag_region.dart';
 import '../../../shared/brand_logo.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -14,6 +13,7 @@ import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
 import 'wallet_activity_panel.dart';
 import 'wallet_picker.dart';
+import 'wallet_removal_dialog.dart';
 
 /// Wallet workspace v4. One selected account and one activity view.
 /// Narrow screens scroll normally; wide screens show a searchable account
@@ -22,8 +22,9 @@ class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.onDetail,
-    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.onRecurringFor, this.onAnalyticsFor, this.showPickerOnStart=false});
-  final List<Wallet> wallets;
+    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.onRecurringFor, this.onAnalyticsFor, this.showPickerOnStart=false,this.archived=const [],this.onArchive,this.onRestore});
+  final List<Wallet> wallets,archived;
+  final Future<void> Function(Wallet)? onArchive,onRestore;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
   final ValueChanged<Wallet> onRecord, onDetail;
@@ -42,6 +43,13 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   bool hidden=false;
   String query='';
   double swipeDistance=0;
+  bool removing=false;
+  Future<void> remove(Wallet wallet)async{
+    if(removing||widget.onArchive==null)return;
+    setState(()=>removing=true);
+    try{await confirmWalletRemoval(context,wallet,widget.onArchive!);}
+    finally{if(mounted)setState(()=>removing=false);}
+  }
 
   void moveCard(int delta) {
     final index=widget.wallets.indexWhere((w)=>w.id==selected?.id);
@@ -111,90 +119,49 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       if(entry.wallet==active?.name){rows.add(entry);}
     }
     rows.sort((a,b)=>b.date.compareTo(a.date));
-    final total=widget.summary.balance;
     return LayoutBuilder(builder:(context,bounds){
       final wide=bounds.maxWidth>=820;
-      final header=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        if(wide)...[
-        Row(children:[
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if(wide)...[
-              Text(tr(context,'Dompet & rekening','Wallets & accounts'),
-                style:const TextStyle(fontSize:27,fontWeight:FontWeight.w600,letterSpacing:-.65)),
-              const SizedBox(height:4),
-            ],
-            Text('${widget.wallets.length} ${tr(context,'dompet tercatat','recorded wallets')}',
-              style:TextStyle(color:colors.mutedForeground,fontSize:12)),
+      Widget archiveButton()=>IconButton(
+        key:const ValueKey('wallet-archive-list'),
+        tooltip:tr(context,'Arsip dompet','Archived wallets'),
+        onPressed:widget.onRestore==null?null:()=>showArchivedWallets(context,widget.archived,widget.summary,
+          onRestore:widget.onRestore!,hidden:hidden),
+        icon:const Icon(CupertinoIcons.archivebox,size:20));
+      Widget manage(Wallet wallet)=>PopupMenuButton<String>(
+        key:ValueKey('manage-wallet-${wallet.id}'),tooltip:tr(context,'Kelola dompet','Manage wallet'),
+        icon:const Icon(CupertinoIcons.ellipsis,size:23),
+        enabled:!removing,onSelected:(value){
+          if(value=='style')widget.onStyle?.call(wallet);
+          if(value=='detail')widget.onDetail(wallet);
+          if(value=='archive')remove(wallet);
+        },itemBuilder:(menu)=>[
+          if(!hidden)PopupMenuItem(value:'detail',child:Text(tr(menu,'Detail rekening','Account details'))),
+          if(widget.onStyle!=null)PopupMenuItem(value:'style',child:Text(tr(menu,'Ubah desain kartu','Edit card design'))),
+          if(widget.onArchive!=null)PopupMenuItem(value:'archive',child:Row(children:[
+            Icon(CupertinoIcons.trash,size:18,color:Theme.of(menu).colorScheme.error),
+            const SizedBox(width:10),Text(tr(menu,'Hapus dompet','Remove wallet'),style:TextStyle(color:Theme.of(menu).colorScheme.error)),
           ])),
-          const SizedBox(width:8),
-          ShadButton(height:40,onPressed:widget.onAdd,
-            leading:const Icon(CupertinoIcons.plus,size:17),
-            child:Text(tr(context,'Tambah','Add'))),
-        ]),
-        const SizedBox(height:9),
-        ],
-        Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),child:Row(children:[
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if(!wide) ...[
-              Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w600,letterSpacing:-.45)),
-              const SizedBox(height:6),
-              Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(color:colors.mutedForeground,fontSize:11)),
-              const SizedBox(height:3),
-            ] else ...[
-              Text(tr(context,'Total saldo tercatat','Total recorded balance'),
-                style:TextStyle(color:colors.mutedForeground,fontSize:12)),
-              const SizedBox(height:5),
-            ],
-            FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-              child:Text(hidden?'••••••••':idr(total),
-                style:TextStyle(fontSize:wide?30:17,fontWeight:FontWeight.w600,letterSpacing:-.35))),
-          ])),
-          IconButton(tooltip:hidden?'Tampilkan nominal':'Sembunyikan nominal',
-            onPressed:()=>setState(()=>hidden=!hidden),
-            icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:colors.mutedForeground,size:21)),
-          if(!wide) Tooltip(message:tr(context,'Tambah dompet','Add wallet'),child:ShadButton.ghost(
-            width:44,height:44,padding:EdgeInsets.zero,onPressed:widget.onAdd,
-            child:const Icon(CupertinoIcons.plus,size:25))),
-        ]))),
+        ]);
+      final header=Row(children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          if(wide)Text(tr(context,'Dompet & rekening','Wallets & accounts'),
+            style:const TextStyle(fontSize:24,fontWeight:FontWeight.w600,letterSpacing:-.5)),
+          Text('${widget.wallets.length} ${tr(context,'dompet aktif','active wallets')}',
+            style:TextStyle(fontSize:13,color:colors.mutedForeground)),
+        ])),
+        if(!wide)TextButton(key:const ValueKey('wallet-open-picker'),onPressed:widget.wallets.isEmpty?null:pick,
+          style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:8)),
+          child:Text(tr(context,'Daftar dompet','All wallets'),style:const TextStyle(fontSize:12))),
+        IconButton(tooltip:hidden?tr(context,'Tampilkan nominal','Show amounts'):tr(context,'Sembunyikan nominal','Hide amounts'),
+          onPressed:()=>setState(()=>hidden=!hidden),
+          icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,size:19,color:colors.mutedForeground)),
+        if(widget.onRestore!=null)archiveButton(),
+        IconButton(tooltip:tr(context,'Tambah dompet','Add wallet'),onPressed:widget.onAdd,
+          icon:const Icon(CupertinoIcons.plus,size:23)),
       ]);
       Widget title()=>Row(children:[
-        Expanded(child:Text(tr(context,'Kartu saya','My cards'),
-          style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
-        TextButton(onPressed:widget.wallets.isEmpty?null:pick,
-          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(CupertinoIcons.chevron_right,size:17)])),
-      ]);
-      Widget cardStrip()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        title(),
-        SizedBox(height:103,child:HorizontalDragRegion(child:ListView.separated(
-          scrollDirection:Axis.horizontal,itemCount:widget.wallets.length,
-          separatorBuilder:(_,_)=>const SizedBox(width:8),
-          itemBuilder:(context,i){
-            final wallet=widget.wallets[i];
-            final chosen=wallet.id==active?.id;
-            return Semantics(selected:chosen,button:true,label:wallet.name,child:Material(
-              type:MaterialType.transparency,child:InkWell(
-                key:ValueKey('mobile-wallet-${wallet.id}'),onTap:()=>select(wallet),
-                borderRadius:BorderRadius.circular(12),child:SizedBox(width:115,child:Column(
-                  crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    AnimatedContainer(duration:motionDuration(context,180),padding:const EdgeInsets.all(3),
-                      decoration:BoxDecoration(borderRadius:BorderRadius.circular(12),
-                        border:Border.all(color:chosen?colors.primary:colors.border,width:chosen?2:1)),
-                      child:Stack(children:[
-                        card(wallet,compact:true),
-                        if(chosen)Positioned(top:3,right:3,child:Container(width:18,height:18,
-                          decoration:BoxDecoration(color:colors.primary,shape:BoxShape.circle),
-                          child:Icon(CupertinoIcons.checkmark,size:12,color:colors.primaryForeground))),
-                      ])),
-                    const SizedBox(height:5),
-                    Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
-                      style:TextStyle(fontSize:11,fontWeight:chosen?FontWeight.w600:FontWeight.w400,
-                        color:chosen?colors.primary:colors.foreground)),
-                  ],
-                )),
-              ),
-            ));
-          },
-        ))),
+        Expanded(child:Text(tr(context,'Daftar dompet','All wallets'),
+          style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600))),
       ]);
       Widget mainCard(Widget child)=>wide?_WalletSurface(child:child):child;
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -218,9 +185,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w700)),
               Text(tr(context,'Rekening dipilih','Selected account'),style:TextStyle(color:colors.mutedForeground,fontSize:12)),
             ])),
-            if(widget.onStyle!=null) IconButton(
-              tooltip:tr(context,'Ubah desain kartu','Edit card design'),
-              onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
+            manage(active),
           ]),
           if(wide)const SizedBox(height:14),
           LayoutBuilder(builder:(context,c){
@@ -295,9 +260,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               Row(children:[
                 Expanded(child:Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
                   style:const TextStyle(fontSize:20,fontWeight:FontWeight.w600))),
-                if(widget.onStyle!=null)IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
-                  onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
-                if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),child:Text(tr(context,'Detail','Details'))),
+                manage(active),
               ]),
               const SizedBox(height:10),
               Row(children:[
@@ -313,7 +276,6 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             return GlassHero(radius:23,padding:const EdgeInsets.fromLTRB(12,7,12,16),child:actions);
           }),
         ],
-        if(!wide)...[const SizedBox(height:12),cardStrip()],
         const SizedBox(height:14),
         _WalletSurface(child:WalletActivityPanel(controller:desktopScroll,embedded:true,
           title:tr(context,'Aktivitas ${active.name}','${active.name} activity'),
@@ -362,8 +324,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           )),
         ));
       }
-      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
-        header,const SizedBox(height:12),
+      return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,5,16,24),children:[
+        header,const SizedBox(height:6),
         detail,
       ]);
     });

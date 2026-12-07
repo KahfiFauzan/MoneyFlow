@@ -1,0 +1,90 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../shared/fintech_surface.dart';
+import '../../../shared/moneyflow_language.dart';
+import '../../../core/formatters.dart';
+import '../../finance/domain/finance_summary.dart';
+import '../domain/wallet.dart';
+import '../domain/wallet_removal.dart';
+
+/// The destructive-looking action removes the wallet from active lists only.
+Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
+    Future<void> Function(Wallet) onArchive) async {
+  final yes=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
+    title:Text(tr(dialog,'Hapus dompet?','Remove wallet?')),
+    content:Text(tr(dialog,
+      '${wallet.name} akan dipindahkan ke arsip. Riwayat transaksi tetap tersimpan dan dompet dapat dipulihkan.',
+      '${wallet.name} will be archived. Transaction history is preserved and you can restore the wallet.')),
+    actions:[
+      TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(tr(dialog,'Batal','Cancel'))),
+      TextButton(key:const ValueKey('confirm-archive-wallet'),onPressed:()=>Navigator.pop(dialog,true),
+        child:Text(tr(dialog,'Hapus dari daftar','Remove from list'),style:TextStyle(color:Theme.of(dialog).colorScheme.error))),
+    ]));
+  if(yes!=true||!context.mounted)return false;
+  try{
+    await onArchive(wallet);
+    return true;
+  }on WalletRemovalBlocked catch(e){
+    if(!context.mounted)return false;
+    final c=e.check;
+    await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
+      title:Text(tr(dialog,'Dompet belum bisa dihapus','Wallet cannot be removed yet')),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        if(c.balance!=0)Text(tr(dialog,
+          'Saldo tercatat belum nol. Selesaikan atau pindahkan saldo terlebih dahulu.',
+          'The recorded balance is not zero. Settle or transfer the balance first.')),
+        if(c.linkedSubscriptions>0)...[
+          const SizedBox(height:8),
+          Text(tr(dialog,'Ada ${c.linkedSubscriptions} langganan terkait (termasuk yang dijeda). Pindahkan dompet pembayaran atau hapus jadwal tersebut dahulu.',
+            '${c.linkedSubscriptions} linked subscriptions (including paused ones). Change their payment wallet or delete the schedule first.')),
+        ],
+        const SizedBox(height:12),
+        Text(tr(dialog,'Tidak ada transaksi yang dihapus.','No transactions were deleted.')),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('OK'))]));
+    return false;
+  }catch(_){
+    if(context.mounted)await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
+      title:Text(tr(dialog,'Dompet belum dapat dihapus','Unable to remove wallet')),
+      content:Text(tr(dialog,'Periksa koneksi dan muat ulang daftar dompet, lalu coba lagi.','Check your connection, reload your wallets and try again.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('OK'))]));
+    return false;
+  }
+}
+
+/// A compact archived-wallet manager. Close after a successful restore so
+/// the live parent stream or demo state can refresh the active carousel.
+Future<void> showArchivedWallets(BuildContext context,List<Wallet> archived,
+    FinanceSummary summary,{required Future<void> Function(Wallet) onRestore,bool hidden=false}) async {
+  await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,
+    showDragHandle:true,constraints:const BoxConstraints(maxWidth:440),
+    backgroundColor:ShadTheme.of(context).colorScheme.card,
+    builder:(sheet){
+      bool busy=false;
+      String? error;
+      return StatefulBuilder(builder:(sheet,update)=>FrostedSurface(radius:20,tintOpacity:1,liquid:true,
+        child:SafeArea(top:false,child:ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(sheet).height*.76),
+          child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(16,4,16,20),
+            child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Row(children:[Expanded(child:Text(tr(sheet,'Arsip dompet','Archived wallets'),
+                style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600))),
+                IconButton(onPressed:busy?null:()=>Navigator.pop(sheet),icon:const Icon(CupertinoIcons.xmark,size:18))]),
+              Text(tr(sheet,'Riwayat tetap tercatat. Pulihkan dompet untuk menggunakannya kembali.',
+                'History is preserved. Restore a wallet to use it again.')),
+              const SizedBox(height:14),
+              if(archived.isEmpty)Text(tr(sheet,'Belum ada dompet di arsip.','No archived wallets.')),
+              for(final wallet in archived)...[
+                ListTile(contentPadding:EdgeInsets.zero,title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis),
+                  subtitle:Text(hidden?'••••••':idr(summary.walletBalance(wallet.name))),
+                  trailing:TextButton(key:ValueKey('restore-wallet-${wallet.id}'),onPressed:busy?null:()async{
+                    update((){busy=true;error=null;});
+                    try{await onRestore(wallet);if(sheet.mounted)Navigator.pop(sheet);}
+                    catch(_){if(sheet.mounted)update((){busy=false;error=tr(sheet,'Gagal memulihkan. Coba lagi.','Unable to restore. Try again.');});}
+                  },child:Text(tr(sheet,'Pulihkan','Restore')))),
+                const Divider(height:1),
+              ],
+              if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,
+                style:TextStyle(color:Theme.of(sheet).colorScheme.error))),
+            ]))))));
+    });
+}

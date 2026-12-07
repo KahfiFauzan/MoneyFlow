@@ -13,7 +13,7 @@ Future<String?> chooseWallet(BuildContext context,List<Wallet> wallets,String se
   showModalBottomSheet<String>(context:context,isScrollControlled:true,
     sheetAnimationStyle:sheetMotion(context),backgroundColor:Colors.transparent,
     useSafeArea:true,showDragHandle:false,constraints:const BoxConstraints(maxWidth:520),
-    builder:(context)=>FrostedSurface(radius:26,tintOpacity:.86,blurSigma:24,liquid:true,
+    builder:(context)=>FrostedSurface(radius:24,tintOpacity:1,liquid:true,
       child:Material(type:MaterialType.transparency,child:_WalletPicker(wallets:wallets,selectedId:selectedId,balances:balances,hidden:hidden))));
 
 class _WalletPicker extends StatefulWidget {

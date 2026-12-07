@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/finance_entry.dart';
 import '../../wallets/domain/wallet.dart';
+import '../../wallets/domain/wallet_removal.dart';
 import '../../wallets/domain/card_catalog.dart';
 import '../../../core/formatters.dart';
 
@@ -14,11 +15,13 @@ class FinanceRepository {
 
   Stream<List<FinanceEntry>> watchEntries() => _transactions.snapshots()
       .map((s) => s.docs.map(FinanceEntry.fromDoc).toList());
-  Stream<List<Wallet>> watchWallets() => _wallets.snapshots().map((s) {
+  Stream<List<Wallet>> watchWallets({bool includeArchived=false}) => _wallets.snapshots().map((s) {
     final byName = <String, Wallet>{};
     for (final doc in s.docs) {
       final wallet = Wallet.fromDoc(doc);
-      if (wallet.name.isNotEmpty) byName.putIfAbsent(wallet.name, () => wallet);
+      if(wallet.name.isEmpty||(!includeArchived&&wallet.archived))continue;
+      final previous=byName[wallet.name];
+      if(previous==null||(previous.archived&&!wallet.archived))byName[wallet.name]=wallet;
     }
     return byName.values.toList()..sort((a, b) => a.name.compareTo(b.name));
   });
@@ -34,6 +37,40 @@ class FinanceRepository {
       'cardPreset': ?cardPreset,
       'cardStyle': ?cardStyle,
       'createdAt': FieldValue.serverTimestamp()});
+  }
+
+  /// Hide the card, not its financial history. Require fresh server data;
+  /// never delete a transfer peer or rewrite the user's recorded balance.
+  Future<void> archiveWallet(Wallet wallet) async {
+    const server=GetOptions(source:Source.server);
+    final ref=_wallets.doc(wallet.id);
+    final current=await ref.get(server);
+    final data=current.data();
+    if(data==null||data['name']!=wallet.name)throw StateError('Dompet telah berubah.');
+    if(data['archived']==true)return;
+    final sameName=await _wallets.where('name',isEqualTo:wallet.name).get(server);
+    if(sameName.docs.length!=1)throw StateError('Nama dompet ganda. Periksa rekening terlebih dahulu.');
+    final entries=await _transactions.where('wallet',isEqualTo:wallet.name).get(server);
+    final linked=await _user.collection('subscriptions').where('wallet',isEqualTo:wallet.name).get(server);
+    final check=WalletRemovalCheck.fromEntries(wallet.name,entries.docs.map(FinanceEntry.fromDoc),linked.docs.length);
+    check.requireAllowed();
+    await _user.firestore.runTransaction((tx)async{
+      final latest=await tx.get(ref);
+      final value=latest.data();
+      if(value==null||value['name']!=wallet.name||value['updatedAt']!=data['updatedAt']){
+        throw StateError('Dompet telah berubah. Coba lagi.');
+      }
+      tx.update(ref,{'archived':true,'archivedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
+    });
+  }
+
+  Future<void> restoreWallet(Wallet wallet)async{
+    final ref=_wallets.doc(wallet.id);
+    await _user.firestore.runTransaction((tx)async{
+      final doc=await tx.get(ref);
+      if(doc.data()?['name']!=wallet.name)throw StateError('Dompet tidak ditemukan.');
+      tx.update(ref,{'archived':false,'archivedAt':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()});
+    });
   }
 
   void validateCardStyle(String type, String? preset, String? style) {

@@ -21,8 +21,9 @@ class WalletsPage extends StatelessWidget {
   const WalletsPage({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.cards,
-    this.onStyle, this.onEdit, this.onDelete, this.accountName, this.onRecurringFor, this.onAnalyticsFor});
-  final List<Wallet> wallets;
+    this.onStyle, this.onEdit, this.onDelete, this.accountName, this.onRecurringFor, this.onAnalyticsFor,this.archived=const [],this.onArchive,this.onRestore});
+  final List<Wallet> wallets,archived;
+  final Future<void> Function(Wallet)? onArchive,onRestore;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
   final ValueChanged<Wallet> onRecord;
@@ -33,7 +34,7 @@ class WalletsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => WalletShowcase(
-    wallets: wallets, summary: summary, onAdd: onAdd, onRecord: onRecord,
+    wallets: wallets,archived:archived,onArchive:onArchive,onRestore:onRestore, summary: summary, onAdd: onAdd, onRecord: onRecord,
     onTransfer: onTransfer, onRecurring: onRecurring, onAnalytics: onAnalytics,
     onRecurringFor: onRecurringFor, onAnalyticsFor: onAnalyticsFor,
     onStyle: onStyle, onEdit: onEdit, onDelete: onDelete, extra: cards, accountName: accountName,

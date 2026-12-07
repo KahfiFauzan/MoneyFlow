@@ -20,6 +20,7 @@ import '../features/finance/presentation/transactions_page.dart';
 import '../features/subscriptions/domain/subscription.dart';
 import '../features/subscriptions/presentation/subscriptions_page.dart';
 import '../features/wallets/domain/wallet.dart';
+import '../features/wallets/domain/wallet_removal.dart';
 import '../features/wallets/domain/card_catalog.dart';
 import '../features/wallets/presentation/wallet_showcase.dart';
 import '../features/wallets/presentation/wallet_detail.dart';
@@ -62,7 +63,9 @@ class _PreviewShellState extends State<PreviewShell> {
   late bool desktopLayout=widget.desktopPreview;
   int? demoBudget = 2500000;
   bool hidden = false;
-  late List<Wallet> wallets = sampleWallets();
+  late List<Wallet> allWallets = sampleWallets();
+  List<Wallet> get wallets=>allWallets.where((w)=>!w.archived).toList();
+  List<Wallet> get archivedWallets=>allWallets.where((w)=>w.archived).toList();
   late List<FinanceEntry> entries = sampleEntries();
   late List<Subscription> subscriptions = sampleSubscriptions();
   late List<FinancingPlan> financing = sampleFinancing();
@@ -118,7 +121,7 @@ class _PreviewShellState extends State<PreviewShell> {
                 desktopLayout?Icons.smartphone_outlined:Icons.desktop_windows_outlined,
                 ()=>setState(()=>desktopLayout=!desktopLayout),group:ExploreGroup.settings),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context),group:ExploreGroup.settings),
-            ExploreAction(tr(context,'Reset data contoh','Reset demo data'),Icons.refresh,()=>setState((){wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;}),group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Reset data contoh','Reset demo data'),Icons.refresh,()=>setState((){allWallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;}),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
             ExploreAction(tr(context,'Tentang MoneyFlow','About MoneyFlow'), Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
           ]);
@@ -239,19 +242,27 @@ class _PreviewShellState extends State<PreviewShell> {
 
   Future<void> editWallet([Wallet? existing, CardPreset? initialPreset]) => openWalletEditor(context,
     existing: existing, initialPreset: initialPreset, accountName: profileName, onSave: (draft) async {
-      if (existing == null && wallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
+      if (existing == null && allWallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
         throw StateError('Nama dompet sudah digunakan.');
       }
       if (!mounted) return;
       setState(() {
         if (existing == null) {
-          wallets.add(Wallet(id: 'demo-${++sequence}', name: draft.name,
+          allWallets.add(Wallet(id: 'demo-${++sequence}', name: draft.name,
             type: draft.type, cardPreset: draft.cardPreset, cardStyle: draft.cardStyle));
         } else {
-          wallets = wallets.map((w) => w.id == draft.id ? draft : w).toList();
+          allWallets = allWallets.map((w) => w.id == draft.id ? draft : w).toList();
         }
       });
     });
+
+  Future<void> archiveWallet(Wallet wallet)async{
+    WalletRemovalCheck.fromEntries(wallet.name,entries,subscriptions.where((s)=>s.wallet==wallet.name).length).requireAllowed();
+    if(mounted)setState(()=>allWallets=allWallets.map((w)=>w.id==wallet.id?w.withArchived(true):w).toList());
+  }
+  Future<void> restoreWallet(Wallet wallet)async{
+    if(mounted)setState(()=>allWallets=allWallets.map((w)=>w.id==wallet.id?w.withArchived(false):w).toList());
+  }
 
   Future<void> saveSubscription(Subscription row) async {
     row.validate();
@@ -311,7 +322,7 @@ class _PreviewShellState extends State<PreviewShell> {
             TextButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Hapus'))]));
         if(mounted&&confirmed==true)setState(()=>entries.removeWhere((e)=>e.id==entry.id||(entry.isTransfer&&e.transferId==entry.transferId)));
       }),
-      WalletShowcase(wallets:wallets,summary:summary,accountName:profileName,
+      WalletShowcase(wallets:wallets,archived:archivedWallets,onArchive:archiveWallet,onRestore:restoreWallet,summary:summary,accountName:profileName,
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
@@ -339,7 +350,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text(tr(context,'Mode demo · UI r17','Demo mode · UI r17'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r18','Demo mode · UI r18'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(CupertinoIcons.chevron_left)),
@@ -351,7 +362,7 @@ class _PreviewShellState extends State<PreviewShell> {
           IconButton(tooltip:tr(context,'Jelajah semua fitur','Explore all features'),
             icon:const Icon(CupertinoIcons.ellipsis),onPressed:openExplore),
           if(wide) IconButton(tooltip:'Reset data contoh',icon:const Icon(CupertinoIcons.arrow_clockwise),onPressed:()=>setState((){
-            wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
+            allWallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
           })),
         ])))),
         Expanded(child:Row(children:[

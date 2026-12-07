@@ -32,14 +32,15 @@ void main(){
       await tester.drag(swipe,const Offset(100,0));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('wallet-card-bca')),findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('mobile-wallet-mandiri')));
-      await tester.tap(find.byKey(const ValueKey('mobile-wallet-mandiri')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mobile-wallet-mandiri')),findsNothing);
+      expect(find.text('Total saldo tercatat'),findsNothing);
+      await tester.tap(find.byKey(const ValueKey('wallet-open-picker')));await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pick-wallet-mandiri')));await tester.pumpAndSettle();
       final card=find.byKey(const ValueKey('wallet-card-mandiri'));
       await tester.ensureVisible(card);
       await tester.tap(card);
       expect(opened?.id,'mandiri');
-      await tester.scrollUntilVisible(find.byTooltip('Sembunyikan nominal'),-200,scrollable:find.byType(Scrollable).first,maxScrolls:30);
+      await tester.ensureVisible(find.byTooltip('Sembunyikan nominal'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Sembunyikan nominal'));
       await tester.pumpAndSettle();
@@ -47,7 +48,7 @@ void main(){
       await tester.ensureVisible(find.text('Daftar dompet'));
       await tester.tap(find.text('Daftar dompet'));await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('pick-wallet-bca')));await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('wallet-card-bca')),150,scrollable:find.byType(Scrollable).first,maxScrolls:30);
+      await tester.ensureVisible(find.byKey(const ValueKey('wallet-card-bca')));
       expect(find.byKey(const ValueKey('wallet-card-bca')),findsOneWidget);
       expect(find.text('Rp 1.200.000'),findsNothing);
       expect(tester.takeException(),isNull);
