@@ -34,11 +34,12 @@ void main() {
     await tester.pumpWidget(ShadApp(theme: AppTheme.dark, materialThemeBuilder: AppTheme.material,
       home: Scaffold(body: StatefulBuilder(builder: (context, setState) {
         update = setState;
-        return GlassWorkspace(animateColors: enabled, child: TickerMode(
-          enabled: visible, child: const SizedBox(width: 300, child: GlassHero(child: Text('Balance')))));
+        return TickerMode(enabled:visible,child:GlassWorkspace(animateColors:enabled,
+          child:const SizedBox(width:300,child:GlassHero(child:Text('Balance')))));
       }))));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey('moneyflow-ambient-colors')), findsOneWidget);
+    expect(find.byKey(const ValueKey('moneyflow-workspace-light')),findsOneWidget);
     expect(tester.hasRunningAnimations, isTrue);
     await tester.pump(const Duration(seconds: 2));
     update(() => visible = false);

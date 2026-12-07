@@ -66,7 +66,7 @@ class FrostedSurface extends StatelessWidget {
 }
 
  
-/// A static workspace backdrop; only the active glass hero may animate.
+/// Animated background, behind readable content and independent of widget layout.
 class GlassWorkspace extends StatelessWidget {
   const GlassWorkspace({super.key, required this.child, this.animateColors = true});
   final Widget child;
@@ -78,7 +78,10 @@ class GlassWorkspace extends StatelessWidget {
       return _AmbientColorScope(enabled: false, child: ColoredBox(color: colors.background, child: child));
     }
     return _AmbientColorScope(enabled:animateColors,
-      child:ColoredBox(color:colors.background,child:child));
+      child:ColoredBox(color:colors.background,child:Stack(fit:StackFit.passthrough,children:[
+        const Positioned.fill(child:IgnorePointer(child:RepaintBoundary(child:_GlassColorLayer(background:true)))),
+        child,
+      ])));
   }
 }
 
@@ -117,7 +120,8 @@ class GlassHero extends StatelessWidget {
 /// The controller changes only a CustomPainter repaint, not the widget tree.
 /// Hidden pages, covered routes and backgrounded apps stop their controller.
 class _GlassColorLayer extends StatefulWidget {
-  const _GlassColorLayer();
+  const _GlassColorLayer({this.background=false});
+  final bool background;
   @override
   State<_GlassColorLayer> createState() => _GlassColorLayerState();
 }
@@ -170,7 +174,8 @@ class _GlassColorLayerState extends State<_GlassColorLayer>
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    key: const ValueKey('moneyflow-ambient-colors'), painter: _GlassReflection(_phase));
+    key: ValueKey(widget.background?'moneyflow-workspace-light':'moneyflow-ambient-colors'),
+    painter:widget.background?_WorkspaceLightPainter(_phase,Theme.of(context).brightness==Brightness.dark):_GlassReflection(_phase));
 }
 
 class _GlassReflection extends CustomPainter {
@@ -285,4 +290,27 @@ class _CardLightPainter extends CustomPainter{
     canvas.drawRect(Offset.zero&size,paint);
   }
   @override bool shouldRepaint(covariant _CardLightPainter oldDelegate)=>oldDelegate.phase!=phase;
+}
+
+
+/// Slowly moving light pools; the background repaints without a full-screen
+/// filter. The existing motion setting and lifecycle controller stop animation.
+class _WorkspaceLightPainter extends CustomPainter{
+  _WorkspaceLightPainter(this.phase,this.dark):super(repaint:phase);
+  final Animation<double> phase;
+  final bool dark;
+  @override void paint(Canvas canvas,Size size){
+    if(size.isEmpty)return;
+    final rect=Offset.zero&size;
+    final angle=phase.value*2*math.pi;
+    final a=Alignment(.86*math.sin(angle),-.82+.19*math.cos(angle));
+    final b=Alignment(-.95+.22*math.cos(angle),.70+.20*math.sin(angle));
+    final blue=dark?const Color(0x4C397EBC):const Color(0x455D9ED9);
+    final steel=dark?const Color(0x303A8295):const Color(0x2784BFDA);
+    for(final (center,ink,radius) in [(a,blue,1.25),(b,steel,1.05)]){
+      canvas.drawRect(rect,Paint()..shader=RadialGradient(center:center,radius:radius,
+        colors:[ink,ink.withValues(alpha:0)]).createShader(rect));
+    }
+  }
+  @override bool shouldRepaint(covariant _WorkspaceLightPainter oldDelegate)=>oldDelegate.dark!=dark||oldDelegate.phase!=phase;
 }

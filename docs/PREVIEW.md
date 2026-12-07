@@ -1,4 +1,4 @@
-# MoneyFlow interactive preview — UI r7
+# MoneyFlow interactive preview — UI r9
 
 The redesign is maintained on **moneyflow-v3-financing-review**. Do not start an old checkout or an older downloaded APK. Check the active branch and stop any old Flutter run before starting.
 
@@ -11,13 +11,14 @@ flutter pub get
 flutter run -d chrome -t lib/preview_main.dart --web-port=8084
 ```
 
-The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r7** and **Langganan & cicilan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
+The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r9** and **Langganan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
 
 ## Actual interactive screens
 - Home: `?page=home`
 - Wallets: `?page=wallets`
 - Subscription tab: `?page=subscriptions`
-- Installment tab: `?page=bills`
+- Bills: `?page=bills`
+- Installments: `?page=installments`
 - Reports: `?page=reports`
 - Transactions: `?page=transactions`
 - Assistant: `?page=assistant`
@@ -42,3 +43,6 @@ Open http://localhost:8085/?page=home&layout=mobile&theme=light&guide=off manual
 
 ## Dashboard wallet artwork
 The dashboard reuses the actual BankCardPreview, CardCatalog and saved wallet finishes. Swipe the card or use its previous/next controls; tap it to open the matching wallet details. The balance and cardholder name use the selected account and saved records. The artwork is illustrative and is not a bank-issued card image. Dashboard privacy removes the card deck and amounts.
+
+## UI r9
+Separate routes: Tagihan `?page=bills`, Langganan `?page=subscriptions`, Cicilan `?page=installments`, Dompet `?page=wallets`. Wallet card artwork has locally bundled SVG provider marks, the selected ledger balance and existing animated reflection. The workspace has a separate ambient background light, enabled by default; disable via Jelajah settings or `motion=off`. Navigation uses local Lucide outline vectors and platform interface typography. Preview data is isolated demo data; issuer cards are illustrative, not official payment-card replicas. Brand asset license and attribution: docs/BRAND-ASSETS.md.
