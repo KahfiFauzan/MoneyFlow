@@ -1,0 +1,2 @@
+# MoneyFlow launcher identity
+Original MF monogram, drawn from a 100-unit geometric artboard. Single ink color #F4F6F3 on slate #426B96. Android 8+ adaptive mark scales to 72% around the center to stay within the adaptive mask safe region. The Flutter painter, SVG favicon, legacy Android, iOS, macOS, Windows and web icon artwork share this design. The 1024px foreground PNG is provided for flutter_launcher_icons configuration; retain the native vector for Android adaptive icons. No bank-card artwork is modified.

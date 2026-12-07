@@ -1,0 +1,55 @@
+name: MoneyFlow Web Preview Check
+
+on:
+  push:
+    branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: python3 scripts/check_auth_config.py
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --target=lib/preview_main.dart
+      - name: Record preview revision
+        run: git rev-parse HEAD > build/web/moneyflow-revision.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: moneyflow-mobile-preview
+          path: build/web
+          if-no-files-found: error
+          retention-days: 7
+      - name: Render real Chrome screenshots
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/moneyflow-browser" --no-save playwright@1.56.1
+          python3 -m http.server 8788 --bind 127.0.0.1 --directory build/web > "$RUNNER_TEMP/moneyflow-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          export CHROME_BIN="$(command -v google-chrome)"
+          export NODE_PATH="$RUNNER_TEMP/moneyflow-browser/node_modules"
+          "$RUNNER_TEMP/moneyflow-browser/node_modules/.bin/playwright" install ffmpeg
+          node scripts/preview_screenshots.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: moneyflow-chrome-screenshots
+          path: preview-screenshots
+          if-no-files-found: ignore
+          retention-days: 7

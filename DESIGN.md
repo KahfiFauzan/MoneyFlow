@@ -16,7 +16,7 @@ MoneyFlow is a fast, reliable personal finance ledger for Indonesia. The experie
 | Element | Required |
 | --- | --- |
 | Hierarchy | One dominant number or task per screen. Use whitespace and typography instead of repeated card grids. |
-| Surfaces | Flat, functional, thin 1 logical-pixel borders or separators; no thick shadows, glassmorphism, glowing outlines, or decorative gradients. |
+| Surfaces | Flat, functional, thin 1 logical-pixel borders or separators; no thick shadows, glowing outlines, or arbitrary decorative gradients; limited frosted surfaces as defined in the identity revision below. |
 | Color | Navy accent, neutral backgrounds, semantic inflow/outflow and status colors. Color cannot be the only status indicator. |
 | Typography | Native text scaling, short labels, sentence case, consistent Indonesian interface. No motivational marketing copy or decorative eyebrow labels. |
 | Numbers | Tabular figures (`FontFeature.tabularFigures()` where supported), right-aligned comparable amounts, clear signs, Indonesian rupiah formatting. Use fitting/wrapping without shrinking to unreadable sizes. |
@@ -34,14 +34,14 @@ Use the current development palette as the starting point. Centralize tokens in 
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| Canvas | #F5F6F8 | #101C30 |
-| Surface | #FFFFFF | #17263D |
-| Primary text | #1C2736 | #E8EEF8 |
-| Secondary text | #59687D | #ABB9CE |
-| Primary action | #203C65 | #93C5FD |
-| Border | #DCE3ED | #354863 |
-| Muted surface | #ECEFF3 | #21334E |
-| Inflow | #2453A6 | #93C5FD |
+| Canvas | #F4F7FB | #0F172A |
+| Surface | #FFFFFF | #162238 |
+| Primary text | #172437 | #F0F5FC |
+| Secondary text | #53657D | #A9B9D0 |
+| Primary action | #245DC0 | #9AC8FF |
+| Border | #D7E1EE | #35465F |
+| Muted surface | #EAF0F7 | #202E45 |
+| Inflow | #2459B8 | #9AC8FF |
 | Outflow | #B43A3A | #F0A0A0 |
 
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32. Typical horizontal page inset 16–20 on mobile.
@@ -52,7 +52,7 @@ Use the current development palette as the starting point. Centralize tokens in 
 
 ## 4. Information architecture
 
-Primary mobile dock: **Beranda · Dompet · Catat (+) · Laporan · Jelajah**.
+Primary mobile dock: **Beranda · Dompet · Laporan · Jelajah · Catat**. Catat is a distinct trailing action, not a centered floating plus. Active destinations have a thin underline.
 
 - Catat opens a transaction entry surface from every main destination without requiring navigation to a dedicated list.
 - Dompet is the default destination in the current development build. Beranda remains one tap away.
@@ -152,8 +152,8 @@ Apply changes in small feature slices, not another unverified full rewrite.
 | Priority | Scope | Current distinction |
 | --- | --- | --- |
 | P0 | Fix rendering, auth and APK build regressions; protect existing data | Recent fixes exist in development; results must be verified before release. |
-| P1 | Shared quick-entry UI, numeric keypad/calculator, recent categories, dense rows, tabular amounts | Ledger exists; keypad/calculator and recent-category UX require implementation. |
-| P2 | Refine wallet deck, activity sheet, calendar, recurring bills, chatbot and budget visualizations | Development implementations exist; require visual and behavioral validation. |
+| P1 | Shared quick-entry UI, numeric keypad/calculator, recent categories, dense rows, tabular amounts | Shared quick-entry page, restricted calculator, and recent categories implemented in development; verify CI and device behavior. |
+| P2 | Refine wallet deck, activity sheet, calendar, recurring bills, chatbot and budget visualizations | Development implementations exist; budget uses a shared real-data progress view. Visual and behavioral validation still required. |
 | P3 | Savings goals, allocation budgets, daily allowance, privacy across destinations | Additional data models and controls required. |
 | P4 | Scoped workspaces and business approvals, app lock, receipt/voice input, notification actions | Future work; security and permission design precede UI. |
 
@@ -167,3 +167,35 @@ Do not mark a target as delivered just because it appears in DESIGN.md. Keep the
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive) — platform layouts.
 - [Radix UI](https://www.radix-ui.com/primitives), [React Aria](https://react-spectrum.adobe.com/react-aria/) — accessibility and composition principles, not Flutter dependencies.
 - [Wallet](https://budgetbakers.com/), [Money Manager](https://realbyteapps.com/) — readable financial lists and account organization, not visual clones.
+
+## Wallet composition revision
+The owner rejected the pale, isolated single-card screen in the actual Chrome screenshot. The wallet view now targets one continuous navy upper canvas, a visibly peeking card deck sized from its available width, original bank-specific card faces with the selected recorded balance outside the card, and a contrasting activity panel. The activity panel shows the selected wallet's real current-month inflow and outflow, not invented data. The dock uses a larger primary action and contrast sufficient in both themes. Avoid blank padding just to create visual hierarchy. The next visual acceptance gate is the actual Chrome screenshot artifact at 320/390/430 logical px, in both themes. Automated screenshots are evidence to inspect, not automatic aesthetic approval.
+
+## Provider gallery and cloud mode refinement
+Wallet creation opens a full-screen, searchable visual catalog. Select a wallet type and a provider-specific card illustration; show the selected card live at the top. Bank, e-wallet, e-money, cash and custom types all support saved cardPreset/cardStyle. Keep legacy wallet names and types unchanged when restyling, since ledger documents reference the name. The old generic grey cash design is replaced by an illustrated cash wallet. Existing wallets without a preset infer a matching provider where available, otherwise use their type-specific fallback; no migration or reset required. Card designs are original illustrations identified by provider/product names, not official issuer artwork or payment instruments. In Asisten, remove the modal opt-in. Present the short sharing disclosure inline before an explicit Cloud AI activation button, with local mode as default and health/error states retained. Preview stays offline; authenticated production is required for cloud inference.
+
+## Identity and restrained glass revision
+
+The project owner requested a deeper navy/blue palette, soft blur, the short demo account name Kahfi, and a visible creator credit. Use **Created by Kahfi Fauzan** in the sign-in screen, Beranda footer, Jelajah and the About screen. The About screen also states that MoneyFlow is a ledger, not a bank or payment service. Account greetings and the physical card's display label use the current authenticated profile name, never the creator name by default. Preview alone uses Kahfi. No account name is added to AI request payloads or persisted as card credentials. Keep the wallet identity and ledger unchanged.
+
+Visual exception: use the reusable NavyAtmosphere and FrostedSurface only in the wallet backdrop, dock, balance overview and selected assistant surfaces. Use a clipped BackdropFilter at sigma 16 with readable tinted surfaces and a high-contrast solid fallback. Do not blur the entire page, transaction rows, or financial values. No animated glow or continuous blur animation. The wallet backdrop may use one restrained navy gradient and soft blue lighting; other content remains flat. Provider-specific colors and material finishes remain intact. Prefer shared widgets and actual Chrome renders. Check Home, Dompet, Asisten, About, login and card editor on narrow screens and both themes before release.
+
+## Original MoneyFlow identity revision
+
+The supplied three-screen concept is a visual-quality reference, not an implementation blueprint. Do not reproduce SAVVR screen composition, visual assets, logo, mascot, wording or trade dress. The product uses an original two-fold ledger mark with a cutout and the moneyflow. wordmark. The same vector geometry is used in-app, in the web favicon and Android adaptive launcher foreground. Other raster platform icons are not yet regenerated. Creator credit remains Created by Kahfi Fauzan.
+
+Use a trailing labeled Catat action and four underline-selected navigation destinations. Keep the actual wallet carousel and activity panel, but replace dots with a compact indexed searchable account picker. It lists only saved wallets and omits amounts to respect privacy. OVO and Superbank are present in demo data; production users explicitly create or choose their own wallets. Superbank defaults to deep sea green with warm gold arcs; OVO uses deep violet. Colors and motifs are original illustrations, not official assets; saved custom finishes remain valid.
+
+The assistant uses the same ledger mark rather than a 3D robot, and provides a local interactive savings scenario based on the largest recorded expense category, 5–50% reduction, and an explicit action to discuss the calculation in chat. This is not an AI prediction or a budget write. Cloud AI remains opt-in and authenticated; no fake active status, fabricated numbers, or payment/lock/limit controls that cannot operate. Keep clipped blur on the previously approved limited surfaces and reserve colored accents for meaning. Review actual renders for distinction and usability, not just the mockup. This is a design differentiation effort, not a legal clearance or proof of non-infringement.
+
+### Assistant mode discoverability
+Expose Lokal and Cloudflare AI as persistent labeled choices in every assistant screen. Preview explicitly explains why cloud needs login and performs no network call. In the authenticated app, the cloud choice performs a health check after the inline disclosure, and the user can return to local mode. Show actual errors instead of silently hiding the option or claiming successful inference. Exact wallet/subscription facts and savings scenarios may still be local; include a general financial-literacy prompt to test cloud routing.
+
+### Wallet refinement
+Use one compact frosted rail below the card deck for the selected balance and previous/next/search controls. The account picker displays miniature card artwork instead of generic swatches. Place color choices above the gallery in a single horizontal row and use a focused navy preview display. Keep actual ledger amounts and a clear activity hierarchy; Maybank's yellow is an issuer-specific card accent, not a new global theme. No fake payment controls or changes to saved ledger data.
+
+### Responsive workspace and assistant revision
+Desktop must not show a narrow mobile column in a wide blank canvas. Use a consistent labeled desktop navigation, compact brand, and content-based breakpoints. Dompet has a featured card and wallet list on one side, activity on the other; mobile keeps swipe/drag. At 880 px available assistant width, place a financial-context panel alongside a framed conversation. Mobile puts tappable prompts directly under a short greeting, and collapses optional initial insights. Composer stays anchored; mode selection stays visible and source labels are truthful. Use limited navy atmosphere and frosted panels, not full-screen blur or ornamental glow. Profile name case is preserved in all owned card faces. Add actual 1440x900 Chrome screenshot cases in both themes. Review physical-device performance and visual results before release.
+
+### Extension, not replacement: financing and calmer surfaces
+Retain the existing logo, Indonesian card artwork, exact account-name casing, Shadcn controls, navigation order and creator credit. The supplied visual concepts are references only; do not copy their layouts, generate replacement images, or add neon/robot decoration. Reduce the navy atmosphere lighting and blur intensity to sigma 12, with more opaque readable surfaces. Wide Beranda uses the same sections in two columns, tablet uses a compact desktop rail where space permits; mobile keeps the existing navigation. Add Tagihan & cicilan through Beranda, Jelajah and the desktop menu. See [docs/FINANCING.md](docs/FINANCING.md) for calculation assumptions, persistence, limits and required Firestore checks. All financing calculations and sample rates are explicit estimates; the tracker never sends payment or automatically mutates the cash ledger. Exact installment summary stays local in Asisten. Keep existing Cloudflare mode. Actual renders and CI are release gates.

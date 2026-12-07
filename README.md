@@ -1,32 +1,52 @@
 # MoneyFlow
 
-A personal finance tracking app built with Flutter and Firebase. The project explores mobile financial record management, authentication, and cloud-backed data.
+Personal finance tracker for Android, iOS and supported Flutter desktop/web targets. Flutter, Firebase Authentication, Cloud Firestore and shadcn_ui.
 
-## Download Android APK
+## Features
+- Wallet-based transaction ledger, edit/delete/search/filter and paired internal transfers
+- Monthly budgets, cash-flow and spending analysis
+- Bank wallet card templates: Mandiri, BCA Xpresi, Paspor, and other issuers; selectable Blue, Black, Gold, Platinum, Titanium and more
+- E-money card records with manual balance observations
+- Android NFC tag association (not issuer balance reading or top-up)
+- Local finance assistant and Cloudflare Workers AI backend (deploy and opt in to use live inference)
+- Responsive navigation, light and dark mode
 
-**[Download MoneyFlow v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk)**
+## Current UI preview (review branch)
+The current UI is on `moneyflow-v3-financing-review`. The older main release does not include this redesign. [Run the interactive preview](docs/PREVIEW.md).
 
-[View release notes and assets](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.2.0)
-
-The APK is available for Android installation. This is the published v0.2.0 release, which may differ from the latest source code on `main`. Firebase-backed features require an internet connection.
-
-## Technology
-- Flutter and Dart for Android/iOS application development
-- Firebase Authentication and Cloud Firestore
-- SharedPreferences for local preferences
-- Custom application launcher icon
-
-## Run locally
+## Development
 ```bash
-git clone https://github.com/KahfiFauzan/MoneyFlow.git
+git clone --branch moneyflow-v3-financing-review https://github.com/KahfiFauzan/MoneyFlow.git
 cd MoneyFlow
 flutter pub get
+flutter analyze
+flutter test
 flutter run
 ```
+Configure Firebase for your own environment and ensure Firestore rules protect per-user data and allow the new subcollections. See the architecture document before configuring online AI.
 
-Configure your own Firebase project and platform credentials to enable cloud features. Use `flutter doctor` to check your SDK and connected devices.
+## Generative assistant
+[Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
 
-## Status
-Personal development/portfolio project; functionality and platform support should be tested on your target device. Not presented as an app-store release.
+## Android and iPhone downloads
+[GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — the r25 preview release is published after both device builds pass. Download `moneyflow.apk` for Android or `moneyflow-unsigned.ipa` for iPhone. The previous [r23 Android and iPhone release](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.3.0-preview.23) remains available. The APK uses a debug signing key for test/portfolio use; iOS requires separate signing. Back up data before replacing an app with a different signing identity.
+
+## Documentation
+[Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md)
 
 [Portfolio](https://kahfifauzan.github.io/) · [ListNote](https://github.com/KahfiFauzan/ListNote)
+
+## Windows build diagnostics
+
+Run `flutter analyze --no-fatal-infos`, `flutter test` and `flutter build windows --debug`.
+The precompiled Firebase C++ libraries may not ship their original PDB debug
+symbols. In MSVC Debug builds the app target suppresses only LNK4099; this
+does not repair or restore vendor symbols. All other warnings and errors
+remain visible. To inspect LNK4099 again, configure CMake with
+`MONEYFLOW_SUPPRESS_VENDOR_PDB_WARNINGS=OFF` (or set its default to OFF in
+windows/runner/CMakeLists.txt), and reconfigure the build.
+If the app actually fails to build, keep the first error and final build
+summary. See the Windows build workflow for CI results.
+
+### iPhone / iPad
+See [iOS build and signing guide](docs/IOS.md). The development branch produces an unsigned device IPA artifact through GitHub Actions; Apple signing is required for installation.

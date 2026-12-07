@@ -64,11 +64,11 @@ Palet di bawah merupakan **arah desain original MoneyFlow**, bukan spesifikasi w
 | permata | #245C43 | #A6D8B8 | Kelopak geometris abstract |
 | danamon / bank-neo | #C74918 / #DFC58C | #FFE0A7 / #987139 | Bentuk sunburst minimal / blok tabungan geometris |
 | jenius | #006B8D | #C0E7F7 | Lingkaran terpotong dengan garis digital |
-| superbank | #58328F | #C9B9F4 | Motif modular melengkung |
+| superbank | #164A43 | #D8C65D / #9FD6BD | Dua jalur lengkung original; warna custom lama tetap berlaku |
 | shopeepay | #C74918 | #FFD0B5 | Siluet kantong belanja abstrak, digital, tanpa chip |
 | gopay | #006B8D | #8AD9F0 | Bidang dompet bertumpuk, digital |
 | dana | #1858A0 | #A6D9FF | Kurva biru muda, digital, ruang teks lapang |
-| ovo | #58328F | #B2A4E3 | Bentuk oval berlapis, digital |
+| ovo | #48268B | #B2A4E3 | Bentuk oval berlapis, digital |
 | linkaja | #AD253A | #F4B2B6 | Potongan diagonal pendek, digital |
 | flazz | #1858A0 | #9DD6FA | Pola pita horizontal original, e-money |
 | mandiri-emoney | #DFC58C | #987139 | Blok melengkung emas, e-money |
@@ -187,3 +187,24 @@ Workflow web yang sudah ada menghasilkan screenshot layar Dompet. Perluas pengam
 6. Jalankan tes, buat screenshot Chrome light/dark dan periksa hasilnya. Uji Android/iOS. Rilis APK hanya setelah gate lulus.
 
 **Definition of done:** desain terbukti lebih realistis melalui render aplikasi, semua alur bekerja, tidak ada regresi data, dan pemilik proyek menerima hasil visual. Dokumen ini sendiri tidak dianggap menyelesaikan desain.
+
+## 10. Implementasi tahap pertama
+
+- `card_finish.dart` memisahkan material, grain deterministik, palet dan pemilihan foreground berdasarkan kontras luminance. Default BNI menggunakan off-white; swatch editor memakai warna aktual.
+- `card_artwork.dart` menggambar motif provider original pada artboard 320 × 202; motif bergerak terbatas ketika carousel digeser, teks tetap pada posisi. Tidak memakai foto/nomor kartu atau kredensial.
+- `bank_card_preview.dart` digunakan bersama oleh editor, galeri, carousel dan detail; dekorasi inlay abstrak hanya pada kartu fisik yang sesuai.
+- Carousel mempertahankan rasio, memberi tap pada kartu tetangga, membuka detail kartu aktif, dan mencoba mempertahankan pilihan berdasarkan ID saat daftar berubah. Mode privasi tetap memblokir detail yang mengandung nominal.
+- Preview lokal dapat langsung membuka editor preset melalui query `?gallery=bca-xpresi`, `?gallery=bsi`, atau ID preset lainnya. Workflow Chrome mengambil screenshot halaman dompet dan 11 preset prioritas dari editor asli.
+- Pengujian kontras dan layout kartu ditambahkan. Status lulus, kualitas screenshot, kinerja pada HP dan penerimaan pemilik tetap perlu diverifikasi. Seluruh ID katalog tetap sama; tidak ada migrasi penyimpanan.
+
+### Account display label
+When an account display name is available, card faces show the user's own display name exactly as entered, with case preserved. The wallet alias remains the ledger key and is still visible in the selected balance and detail. Gallery thumbnails remain provider-only; all owned card faces may use that same profile label; if absent, use the wallet alias. The isolated demo uses Kahfi. Never imply the displayed name is an authenticated cardholder name or a bank-issued credential. No new database field or issuer information is needed.
+
+### Pemilih dompet dan provider
+Daftar dompet aktif dapat dicari berdasarkan nama, jenis dan provider, lalu membuka kartu yang sesuai tanpa menambah akun atau mengubah saldo. Superbank dan OVO muncul di data demo, bukan dibuat otomatis di akun produksi. Katalog dan pemilih dompet berbeda: katalog menambah/desain kartu, pemilih hanya memilih dompet yang sudah tersimpan.
+
+### Maybank and editor refinement
+Add `maybank` (Bank, Yellow) with a #F2C742 base and original charcoal folded bands, without official bank artwork. Keep all earlier IDs and finishes. The catalog now has 46 presets and 17 finishes. The demo includes Maybank; production creates it only on explicit save. The wallet carousel uses one frosted balance/selection rail, and its picker uses the same card renderer for thumbnails. Keep the selected preview on a navy display surface, put the horizontally scrollable color finishes before the searchable gallery, and retain compact activity spacing. Add Maybank to visual and persistence tests. The imagery remains illustrative, not connected to Maybank services.
+
+### Responsive desktop composition and exact profile name
+Do not force uppercase on the account display label. Preserve letter case exactly, with the wallet alias unchanged in the database. Use the mobile carousel and draggable panel on narrow screens. At available content width 840 px or more, use a two-column wallet workspace with a featured card, selectable wallet list and parallel activity. The navy atmosphere is confined to the featured area, not the entire desktop. Keep privacy state shared across layouts and use the same artwork renderer. The mobile selection rail uses a bounded single-line index control.

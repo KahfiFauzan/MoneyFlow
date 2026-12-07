@@ -22,8 +22,24 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>GIDClientID</key>
+	<string>774900718953-moas2kpgkj1bjlneknnieiu0ur638d2n.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>774900718953-1f4fn5d3bjrhd1md49001okbmopco9id.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict><key>CFBundleTypeRole</key><string>Editor</string><key>CFBundleURLSchemes</key><array><string>com.googleusercontent.apps.774900718953-moas2kpgkj1bjlneknnieiu0ur638d2n</string></array></dict></array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
+	<array><string>0000000000000001</string></array>
+	<key>NFCReaderUsageDescription</key>
+	<string>MoneyFlow reads compatible e-money card identifiers and balances. / MoneyFlow membaca identitas dan saldo kartu uang elektronik yang kompatibel.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate a question when you activate the microphone. / Ucapkan pertanyaan saat mikrofon diaktifkan.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Convert your speech into editable chat text. / Ubah suara menjadi teks chat yang bisa diperiksa.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo to store on this device. / Pilih foto profil yang disimpan pada perangkat ini.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

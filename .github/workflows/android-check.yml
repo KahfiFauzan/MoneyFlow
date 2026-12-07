@@ -1,0 +1,162 @@
+name: MoneyFlow Android APK Check
+
+on:
+  push:
+    branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK (retry transient repository throttling)
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target=lib/main.dart 2>&1 | tee android-build.log; then exit 0; fi
+            if ! grep -Eq '429|Too Many Requests' android-build.log || [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-build-log
+          path: android-build.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Prepare installable MoneyFlow APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/moneyflow.apk
+          cd dist
+          sha256sum moneyflow.apk > moneyflow.apk.sha256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MoneyFlow-android-ci-test
+          path: |
+            dist/moneyflow.apk
+            dist/moneyflow.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-preview-r17:
+    # Explicit opt-in for this specific requested release; ordinary pushes
+    # never publish binaries. The existing stable release remains intact.
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r17]')
+    needs: android-apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-android-ci-test
+          path: dist
+      - name: Publish verified Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c moneyflow.apk.sha256
+          tag=v0.3.0-preview.17
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published files."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          MoneyFlow r17 — Android test/portfolio build, not a production release.
+          
+          Download moneyflow.apk under Assets. This is the full application, not the web demo.
+          
+          Signed with the existing CI debug key for sideload testing. Do not use as a production financial application. Different signing keys may prevent an in-place update; back up data before uninstalling. Firebase and Cloud AI need the configured services and sign-in. NFC support depends on the device and card. Brand marks are for non-commercial demo/portfolio use; see docs/BRAND-ASSETS.md.
+          
+          The SHA-256 checksum is provided alongside the APK. iOS requires a separately signed IPA.
+          EOF
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 \
+            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r17 preview)" \
+            --prerelease --notes-file notes.md
+
+
+  ios-release-r25:
+    # Only the explicitly requested release push triggers a device IPA here.
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r25]')
+    uses: ./.github/workflows/ios-device-ipa.yml
+    with:
+      release_build: true
+    permissions:
+      contents: read
+
+  publish-preview-r25:
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r25]')
+    needs: [android-apk, ios-release-r25]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-android-ci-test
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-iPhone-unsigned-IPA
+          path: dist
+      - name: Publish Android APK and unsigned iPhone IPA together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          test -s moneyflow.apk
+          test -s moneyflow-unsigned.ipa
+          sha256sum -c moneyflow.apk.sha256
+          unzip -tq moneyflow-unsigned.ipa
+          sha256sum moneyflow-unsigned.ipa > moneyflow-unsigned.ipa.sha256
+          tag=v0.3.0-preview.25
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published files."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          MoneyFlow 0.3.0 (r25) — test/portfolio prerelease.
+          
+          Android: download moneyflow.apk and sideload it. This is the full app, not the web preview.
+          
+          iPhone: download moneyflow-unsigned.ipa and sign/install it using Sideloadly or your own valid Apple provisioning. The IPA is unsigned and cannot be installed directly. Use the same signing account and bundle ID as your previous installation to retain compatibility.
+          
+          Changes since r23: wallet balance projections, payment confirmation and local sound notifications, improved AI routing and diagnostics, NFC session controls, read-only balance preview and optional saved-card refresh. Live NFC, Worker and sound behavior require device verification. The iPhone IPA is unsigned and NFC requires an authorized provisioning profile.
+          
+          Android uses the existing CI debug signing configuration, not a production key. Different signing keys may prevent an in-place update. Back up your data before replacing an existing installation; do not uninstall to bypass signing without a backup. iOS signing, physical device behavior, and live Firebase/Cloud AI connectivity require separate device verification. Brand marks are for non-commercial demo/portfolio use; see docs/BRAND-ASSETS.md.
+          
+          SHA-256 checksums are provided for both files.
+          EOF
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 moneyflow-unsigned.ipa moneyflow-unsigned.ipa.sha256 \
+            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r25 preview)" \
+            --prerelease --notes-file notes.md

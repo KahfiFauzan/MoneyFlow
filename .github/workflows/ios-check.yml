@@ -2,7 +2,7 @@ name: MoneyFlow iOS Build Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -45,16 +45,14 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Generate iOS app icons from MoneyFlow logo
-        run: |
-          dart run flutter_launcher_icons
-          test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+      - name: Verify committed MoneyFlow iOS icon and launch assets
+        run: python3 scripts/verify_ios_assets.py
 
       - name: Analyze Dart
         shell: bash
         run: |
           set -o pipefail
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee flutter-analyze.log
+          flutter analyze 2>&1 | tee flutter-analyze.log
 
       - name: Run Flutter tests
         shell: bash
@@ -102,7 +100,7 @@ jobs:
 
       - name: Upload diagnostic logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moneyflow-ios-ci-logs
           path: |
@@ -114,7 +112,7 @@ jobs:
 
       - name: Upload simulator build for inspection
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moneyflow-ios-simulator
           path: build/ios/iphonesimulator/Runner.app

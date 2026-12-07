@@ -1,0 +1,26 @@
+{
+  "name": "moneyflow-assistant",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "moneyfliow",
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "ALLOWED_ORIGINS": "http://localhost:8083,http://127.0.0.1:8083"
+  },
+  "ratelimits": [
+    {
+      "name": "ASSISTANT_LIMIT",
+      "namespace_id": "842061",
+      "simple": {
+        "limit": 6,
+        "period": 60
+      }
+    }
+  ],
+  "observability": {
+    "enabled": false
+  }
+}
