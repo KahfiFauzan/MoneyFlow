@@ -199,7 +199,7 @@ class _PreviewShellState extends State<PreviewShell> {
   void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}if(value==3)reportScope=null;if(value==4)subscriptionScope=null;page=value;});
 
   Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
-    openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
+    openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),walletCards:wallets,
       initialWallet: wallet?.name, initialDate: date, transfer: transfer,
       entry:entry,recent:entries,
       onSubscription:(name)=>setState((){subscriptionScope=name;page=4;}),

@@ -5,6 +5,8 @@ import 'package:moneyflow/features/finance/domain/finance_entry.dart';
 import 'package:moneyflow/features/finance/domain/quick_entry.dart';
 import 'package:moneyflow/features/finance/presentation/quick_entry_page.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:moneyflow/features/wallets/domain/wallet.dart';
+import 'package:moneyflow/features/wallets/presentation/bank_card_preview.dart';
 
 void main() {
   testWidgets('shared quick entry calculates and saves the selected wallet and date', (tester) async {
@@ -54,4 +56,32 @@ void main() {
     expect(saved?.signedAmount,-30000);
     expect(tester.takeException(),isNull);
   });
+  testWidgets('transfer uses saved visual cards and keeps source and destination distinct',(tester)async{
+    tester.view.physicalSize=const Size(393,852);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    TransactionDraft? saved;
+    await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:Builder(builder:(context)=>Center(child:TextButton(onPressed:()=>openQuickEntry(context,
+        wallets:const ['BCA','Mandiri','Superbank'],walletCards:const [
+          Wallet(id:'a',name:'BCA',type:'Bank',cardPreset:'bca-xpresi'),
+          Wallet(id:'b',name:'Mandiri',type:'Bank',cardPreset:'mandiri-gold'),
+          Wallet(id:'c',name:'Superbank',type:'Bank',cardPreset:'superbank'),
+        ],initialWallet:'BCA',transfer:true,onSave:(draft)async{saved=draft;}),
+        child:const Text('Buka transfer')))))));
+    await tester.tap(find.text('Buka transfer'));await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('entry-source-BCA')),findsOneWidget);
+    expect(find.byKey(const ValueKey('entry-target-BCA')),findsNothing);
+    expect(find.byType(BankCardPreview),findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('entry-target-Mandiri')));await tester.pumpAndSettle();
+    for(final digit in ['1','0','0','0']){
+      final key=find.byKey(ValueKey('amount-$digit'));
+      await tester.ensureVisible(key);await tester.tap(key);await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Simpan transaksi'));await tester.pumpAndSettle();
+    expect(saved?.wallet,'BCA');expect(saved?.target,'Mandiri');expect(saved?.amount,1000);
+    expect(tester.takeException(),isNull);
+  });
+
 }

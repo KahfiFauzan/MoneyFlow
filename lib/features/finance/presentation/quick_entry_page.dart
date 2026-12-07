@@ -2,7 +2,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
-import '../../../shared/horizontal_drag_region.dart';
+import 'wallet_card_selector.dart';
+import '../../wallets/domain/wallet.dart';
+import '../../../shared/flow_glyph.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
@@ -13,11 +15,12 @@ import 'amount_keypad.dart';
 Future<void> openQuickEntry(BuildContext context, {
   required List<String> wallets, required Future<void> Function(TransactionDraft) onSave,
   List<FinanceEntry> recent = const [], FinanceEntry? entry,
+  List<Wallet> walletCards = const [],
   String? initialWallet, DateTime? initialDate, bool transfer = false,
   ValueChanged<String>? onSubscription, VoidCallback? onInstallment,
 }) async {
   final destination=await pushFeature<({String wallet,String kind})>(context, (_) => QuickEntryPage(
-    wallets:wallets,recent:recent,entry:entry,initialWallet:initialWallet,initialDate:initialDate,
+    wallets:wallets,walletCards:walletCards,recent:recent,entry:entry,initialWallet:initialWallet,initialDate:initialDate,
     transfer:transfer,onSave:onSave,canOpenSubscription:onSubscription!=null,canOpenInstallment:onInstallment!=null));
   if(!context.mounted||destination==null)return;
   if(destination.kind=='subscription')onSubscription?.call(destination.wallet);
@@ -27,8 +30,9 @@ Future<void> openQuickEntry(BuildContext context, {
 class QuickEntryPage extends StatefulWidget {
   const QuickEntryPage({super.key, required this.wallets, required this.onSave,
     this.recent = const [], this.entry, this.initialWallet, this.initialDate, this.transfer = false,
-    this.canOpenSubscription=false,this.canOpenInstallment=false});
+    this.canOpenSubscription=false,this.canOpenInstallment=false,this.walletCards=const []});
   final List<String> wallets;
+  final List<Wallet> walletCards;
   final List<FinanceEntry> recent;
   final FinanceEntry? entry;
   final String? initialWallet;
@@ -128,30 +132,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       const SizedBox(height:5),
       Text('Pilih sumber atau penerima dana sebelum mencatat.',style:TextStyle(fontSize:12,color:c.mutedForeground)),
       const SizedBox(height:12),
-      if(names.isEmpty)Text('Belum ada dompet. Tambahkan dompet dari halaman Dompet.',style:TextStyle(color:c.mutedForeground))
-      else HorizontalDragRegion(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-        for(final name in names)Padding(padding:const EdgeInsets.only(right:8),child:Semantics(
-          button:true,selected:wallet==name,child:PressMotion(child:Material(
-            color:wallet==name?c.primary:c.card,borderRadius:BorderRadius.circular(13),
-            child:InkWell(key:ValueKey('entry-wallet-$name'),borderRadius:BorderRadius.circular(13),
-              onTap:()=>setState((){wallet=name;target=null;error=null;}),
-              child:Container(width:126,padding:const EdgeInsets.all(12),
-                decoration:BoxDecoration(border:Border.all(color:wallet==name?c.primary:c.border),borderRadius:BorderRadius.circular(13)),
-                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Row(children:[
-                    Icon(Icons.account_balance_wallet_outlined,size:22,color:wallet==name?c.primaryForeground:c.primary),
-                    const Spacer(),
-                    if(wallet==name)Icon(Icons.check_circle,size:18,color:c.primaryForeground),
-                  ]),
-                  const SizedBox(height:14),
-                  Text(name,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,
-                    color:wallet==name?c.primaryForeground:c.foreground)),
-                ]),
-              ),
-            ),
-          ),
-        ))),
-      ]))),
+      WalletCardSelector(label:'',names:names,wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-wallet',
+        enabled:!busy,onSelect:(name)=>setState((){wallet=name;target=null;error=null;})),
       const SizedBox(height:24),
       Text('Pilih jenis transaksi',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
       const SizedBox(height:5),
@@ -171,7 +153,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                       Row(children:[
                         Container(width:32,height:32,decoration:BoxDecoration(color:c.accent,borderRadius:BorderRadius.circular(9)),
-                          child:Icon(item.icon,size:20,color:c.primary)),
+                          child:FlowGlyph.fromMaterial(item.icon,size:20,color:c.primary)),
                         const Spacer(),Icon(Icons.chevron_right_rounded,size:17,color:c.mutedForeground),
                       ]),
                       const SizedBox(height:8),
@@ -371,18 +353,21 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 const SizedBox(height: 10),
               ],
               AnimatedSize(duration:motionDuration(context,280),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,child:LayoutBuilder(builder: (context, bounds) {
-                final source = select(isTransfer ? 'Dari dompet' : 'Dompet', names, wallet,
-                  (value) => setState(() {
-                    wallet = value;
-                    if (target == wallet) target = null;
+                final source = WalletCardSelector(label:isTransfer?'Dari dompet':'Dompet',names:names,
+                  wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-source',enabled:!busy,
+                  onSelect:(value)=>setState((){
+                    wallet=value;
+                    if(target==wallet)target=null;
+                    error=null;
                   }));
                 final destination = isTransfer
-                  ? select('Ke dompet', names.where((n) => n != wallet).toList(), target,
-                      (value) => setState(() => target = value))
+                  ? WalletCardSelector(label:'Ke dompet',names:names.where((n)=>n!=wallet).toList(),
+                      wallets:widget.walletCards,selected:target,keyPrefix:'entry-target',enabled:!busy,
+                      onSelect:(value)=>setState((){target=value;error=null;}))
                   : select('Kategori', categories, category, (value) => setState(() => category = value));
                 // ShadSelect has an intrinsic minimum; do not force two controls
                 // into narrow mobile columns.
-                return bounds.maxWidth >= 500
+                return !isTransfer && bounds.maxWidth >= 500
                   ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(child: source), const SizedBox(width: 12), Expanded(child: destination)])
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

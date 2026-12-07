@@ -9,7 +9,7 @@ Future<void> openTransactionEditor(BuildContext context, FinanceRepository repos
     List<Wallet> wallets, {FinanceEntry? entry, bool transfer = false,
     String? initialWallet, DateTime? initialDate, List<FinanceEntry> recent = const [],
     ValueChanged<String>? onSubscription, VoidCallback? onInstallment}) =>
-  openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
+  openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),walletCards:wallets,
     entry: entry, transfer: transfer, initialWallet: initialWallet, initialDate: initialDate,
     recent:recent,onSubscription:onSubscription,onInstallment:onInstallment,onSave: (draft) async {
       if (draft.mode == EntryMode.transfer) {
