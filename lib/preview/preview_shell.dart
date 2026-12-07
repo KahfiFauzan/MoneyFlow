@@ -198,7 +198,9 @@ class _PreviewShellState extends State<PreviewShell> {
   Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
     openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
       initialWallet: wallet?.name, initialDate: date, transfer: transfer,
-      entry: entry, recent: entries, onSave: (draft) async {
+      entry:entry,recent:entries,
+      onSubscription:(name)=>setState((){subscriptionScope=name;page=4;}),
+      onInstallment:()=>openFinancingEditor(context,onSave:saveFinancing),onSave: (draft) async {
         if (!mounted) return;
         setState(() {
           if (draft.mode == EntryMode.transfer) {

@@ -188,7 +188,7 @@ class _FeatureTile extends StatelessWidget {
       const [Color(0xFF205C92),Color(0xFF246650),Color(0xFF674A91)])[tone];
     return Semantics(button:true,enabled:onTap!=null,child:PressMotion(enabled:onTap!=null,child:Material(
       color:c.card,borderRadius:BorderRadius.circular(12),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(12),
-        child:Opacity(opacity:onTap==null?.45:1,child:Container(
+        child:Opacity(opacity:onTap == null ? .45 : 1,child:Container(
           decoration:BoxDecoration(border:Border.all(color:c.border),borderRadius:BorderRadius.circular(12)),
           padding:const EdgeInsets.symmetric(vertical:9,horizontal:3),child:Column(children:[
             Container(width:34,height:34,decoration:BoxDecoration(color:ink.withValues(alpha:.11),borderRadius:BorderRadius.circular(9)),
@@ -251,7 +251,7 @@ class _WalletSummary extends StatelessWidget {
               ]),
               const SizedBox(height:6),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
                 child:Text(idr(summary.walletBalance(wallet.name)),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-            ]))))),
+            ])))))),
         IconButton(tooltip:tr(context,'Buka dompet','Open wallets'),onPressed:onOpen,icon:const Icon(Icons.chevron_right_rounded)),
       ])),
     ]);

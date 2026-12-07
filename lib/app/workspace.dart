@@ -120,7 +120,9 @@ class _WorkspaceState extends State<Workspace> {
       await addWalletDialog(context, repository, accountName: widget.user.displayName);
       return;
     }
-    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries);
+    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries,
+      onSubscription:(wallet)=>openSubscriptions(values,initialWallet:wallet),
+      onInstallment:()=>openFinancingEditor(context,onSave:financing.save));
   }
   Future<void> deleteEntry(FinanceEntry entry) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(

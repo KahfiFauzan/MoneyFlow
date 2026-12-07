@@ -24,6 +24,9 @@ void main() {
     await tester.tap(find.text('Buka catat'));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
+    expect(find.byKey(const ValueKey('entry-wallet-GoPay')),findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('entry-type-expense')));
+    await tester.pumpAndSettle();
     for(final digit in ['2','5','0','0','0','+','5','0','0','0']){
       final key=find.byKey(ValueKey('amount-$digit'));
       await tester.ensureVisible(key);

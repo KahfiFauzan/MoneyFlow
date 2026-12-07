@@ -13,18 +13,26 @@ Future<void> openQuickEntry(BuildContext context, {
   required List<String> wallets, required Future<void> Function(TransactionDraft) onSave,
   List<FinanceEntry> recent = const [], FinanceEntry? entry,
   String? initialWallet, DateTime? initialDate, bool transfer = false,
-}) => pushFeature<void>(context, (_) => QuickEntryPage(wallets: wallets, recent: recent, entry: entry,
-    initialWallet: initialWallet, initialDate: initialDate, transfer: transfer, onSave: onSave));
+  ValueChanged<String>? onSubscription, VoidCallback? onInstallment,
+}) async {
+  final destination=await pushFeature<({String wallet,String kind})>(context, (_) => QuickEntryPage(
+    wallets:wallets,recent:recent,entry:entry,initialWallet:initialWallet,initialDate:initialDate,
+    transfer:transfer,onSave:onSave,canOpenSubscription:onSubscription!=null,canOpenInstallment:onInstallment!=null));
+  if(!context.mounted||destination==null)return;
+  if(destination.kind=='subscription')onSubscription?.call(destination.wallet);
+  if(destination.kind=='installment')onInstallment?.call();
+}
 
 class QuickEntryPage extends StatefulWidget {
   const QuickEntryPage({super.key, required this.wallets, required this.onSave,
-    this.recent = const [], this.entry, this.initialWallet, this.initialDate, this.transfer = false});
+    this.recent = const [], this.entry, this.initialWallet, this.initialDate, this.transfer = false,
+    this.canOpenSubscription=false,this.canOpenInstallment=false});
   final List<String> wallets;
   final List<FinanceEntry> recent;
   final FinanceEntry? entry;
   final String? initialWallet;
   final DateTime? initialDate;
-  final bool transfer;
+  final bool transfer,canOpenSubscription,canOpenInstallment;
   final Future<void> Function(TransactionDraft) onSave;
 
   @override
@@ -35,7 +43,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
   late final note = TextEditingController(text: widget.entry?.title ?? '');
   late final names = {...widget.wallets, if (widget.entry != null) widget.entry!.wallet}.toList();
   late String wallet = widget.entry?.wallet ??
-    (names.contains(widget.initialWallet) ? widget.initialWallet! : names.firstOrNull ?? '');
+    (names.contains(widget.initialWallet) ? widget.initialWallet! : '');
+  late bool choosing=widget.entry==null;
   late EntryMode mode = widget.transfer && names.length > 1 ? EntryMode.transfer
     : widget.entry?.isIncome == true ? EntryMode.income : EntryMode.expense;
   late DateTime date = widget.entry?.date ?? widget.initialDate ?? DateTime.now();
@@ -63,6 +72,122 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       target = null;
       error = null;
     });
+  }
+
+  void chooseType(EntryMode value,{String? categoryOverride}) {
+    if(wallet.isEmpty||busy||(value==EntryMode.transfer&&names.length<2))return;
+    setState((){
+      mode=value;
+      category=categoryOverride??defaultCategory();
+      target=null;
+      error=null;
+      choosing=false;
+    });
+  }
+
+  Widget steps(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    return Row(children:[
+      for(final (number,label,active) in [(1,'Dompet & jenis',choosing),(2,'Detail transaksi',!choosing)]) ...[
+        if(number==2) Expanded(child:Container(height:1,margin:const EdgeInsets.symmetric(horizontal:8),color:c.border)),
+        Flexible(flex:2,child:Row(children:[
+          Container(width:24,height:24,decoration:BoxDecoration(
+            color:active?c.primary:c.muted,borderRadius:BorderRadius.circular(12)),
+            alignment:Alignment.center,child:Text('$number',style:TextStyle(fontSize:11,fontWeight:FontWeight.w600,
+              color:active?c.primaryForeground:c.mutedForeground))),
+          const SizedBox(width:5),
+          Flexible(child:Text(label,maxLines:2,style:TextStyle(fontSize:11,fontWeight:active?FontWeight.w600:FontWeight.w400,
+            color:active?c.foreground:c.mutedForeground))),
+        ])),
+      ],
+    ]);
+  }
+
+  Widget choosePage(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    final choices=<({String id,String title,String detail,IconData icon,VoidCallback? action})>[
+      (id:'expense',title:'Pengeluaran',detail:'Belanja, makan, transportasi',icon:Icons.shopping_bag_outlined,action:()=>chooseType(EntryMode.expense)),
+      (id:'income',title:'Pemasukan',detail:'Gaji, bonus, freelance',icon:Icons.south_west_rounded,action:()=>chooseType(EntryMode.income)),
+      (id:'transfer',title:'Transfer',detail:'Pindah saldo antar dompet',icon:Icons.swap_horiz_rounded,
+        action:names.length>1?()=>chooseType(EntryMode.transfer):null),
+      (id:'bill',title:'Tagihan',detail:'Listrik, pulsa, internet',icon:Icons.receipt_long_outlined,action:()=>chooseType(EntryMode.expense,categoryOverride:'Tagihan')),
+      if(widget.canOpenSubscription)
+        (id:'subscription',title:'Langganan',detail:'Atur pembayaran rutin',icon:Icons.repeat_rounded,
+          action:()=>Navigator.pop(context,(wallet:wallet,kind:'subscription'))),
+      if(widget.canOpenInstallment)
+        (id:'installment',title:'Cicilan',detail:'PayLater, emas, pinjaman',icon:Icons.calendar_month_outlined,
+          action:()=>Navigator.pop(context,(wallet:wallet,kind:'installment'))),
+      (id:'other',title:'Lainnya',detail:'Catatan pengeluaran lain',icon:Icons.more_horiz_rounded,
+        action:()=>chooseType(EntryMode.expense,categoryOverride:'Lainnya')),
+    ];
+    return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
+      steps(context),
+      const SizedBox(height:22),
+      Text('Pilih dompet / kartu',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
+      const SizedBox(height:5),
+      Text('Pilih sumber atau penerima dana sebelum mencatat.',style:TextStyle(fontSize:12,color:c.mutedForeground)),
+      const SizedBox(height:12),
+      if(names.isEmpty)Text('Belum ada dompet. Tambahkan dompet dari halaman Dompet.',style:TextStyle(color:c.mutedForeground))
+      else SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+        for(final name in names)Padding(padding:const EdgeInsets.only(right:8),child:Semantics(
+          button:true,selected:wallet==name,child:PressMotion(child:Material(
+            color:wallet==name?c.primary:c.card,borderRadius:BorderRadius.circular(13),
+            child:InkWell(key:ValueKey('entry-wallet-$name'),borderRadius:BorderRadius.circular(13),
+              onTap:()=>setState((){wallet=name;target=null;error=null;}),
+              child:Container(width:126,padding:const EdgeInsets.all(12),
+                decoration:BoxDecoration(border:Border.all(color:wallet==name?c.primary:c.border),borderRadius:BorderRadius.circular(13)),
+                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Row(children:[
+                    Icon(Icons.account_balance_wallet_outlined,size:22,color:wallet==name?c.primaryForeground:c.primary),
+                    const Spacer(),
+                    if(wallet==name)Icon(Icons.check_circle,size:18,color:c.primaryForeground),
+                  ]),
+                  const SizedBox(height:14),
+                  Text(name,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,
+                    color:wallet==name?c.primaryForeground:c.foreground)),
+                ]),
+              ),
+            ),
+          ),
+        ))),
+      ])),
+      const SizedBox(height:24),
+      Text('Pilih jenis transaksi',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
+      const SizedBox(height:5),
+      Text(wallet.isEmpty?'Pilih dompet dahulu.':'Dompet terpilih: $wallet',style:TextStyle(fontSize:12,color:c.mutedForeground)),
+      const SizedBox(height:12),
+      LayoutBuilder(builder:(context,b){
+        final width=(b.maxWidth-8)/2;
+        return Wrap(spacing:8,runSpacing:8,children:[
+          for(final item in choices)SizedBox(width:width,child:Semantics(button:true,
+            enabled:wallet.isNotEmpty&&item.action!=null,child:PressMotion(enabled:wallet.isNotEmpty&&item.action!=null,
+              child:Material(color:c.card,borderRadius:BorderRadius.circular(13),child:InkWell(
+                key:ValueKey('entry-type-${item.id}'),borderRadius:BorderRadius.circular(13),
+                onTap:wallet.isEmpty?null:item.action,
+                child:Opacity(opacity:wallet.isEmpty||item.action==null ? .48 : 1,
+                  child:Container(padding:const EdgeInsets.all(11),
+                    decoration:BoxDecoration(border:Border.all(color:c.border),borderRadius:BorderRadius.circular(13)),
+                    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Row(children:[
+                        Container(width:32,height:32,decoration:BoxDecoration(color:c.accent,borderRadius:BorderRadius.circular(9)),
+                          child:Icon(item.icon,size:20,color:c.primary)),
+                        const Spacer(),Icon(Icons.chevron_right_rounded,size:17,color:c.mutedForeground),
+                      ]),
+                      const SizedBox(height:8),
+                      Text(item.title,style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:c.foreground)),
+                      const SizedBox(height:3),
+                      Text(item.detail,style:TextStyle(fontSize:11,height:1.25,color:c.mutedForeground),maxLines:2,overflow:TextOverflow.ellipsis),
+                    ]),
+                  ),
+                ),
+              )),
+            ),
+          )),
+        ]);
+      }),
+      const SizedBox(height:15),
+      Text('Langganan dan cicilan membuka pengelolaan jadwal, bukan langsung mengurangi saldo.',style:TextStyle(fontSize:11,color:c.mutedForeground,height:1.4)),
+    ]);
   }
 
   void keyPressed(String key) {
@@ -178,17 +303,21 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       m != EntryMode.transfer || (widget.entry == null && names.length > 1)).toList();
     return PopScope(canPop: !busy, child: Scaffold(
       appBar: AppBar(title: Text(widget.entry == null ? 'Catat transaksi' : 'Ubah transaksi'),
-        leading: IconButton(tooltip: 'Batal', onPressed: busy ? null : () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded))),
+        leading: IconButton(tooltip: !choosing&&widget.entry==null?'Kembali':'Batal', onPressed:busy?null:(){
+          if(!choosing&&widget.entry==null){setState(()=>choosing=true);}else{Navigator.pop(context);}
+        },icon:Icon(!choosing&&widget.entry==null?Icons.arrow_back_rounded:Icons.close_rounded))),
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(children: [
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: choosing?EntranceMotion(child:choosePage(context)):Column(children: [
           Expanded(child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
-              // One moving indicator, not two button styles that jump on tap.
-              Container(height:48,padding:const EdgeInsets.all(4),
+              if(widget.entry==null)...[steps(context),const SizedBox(height:15),
+                Row(children:[Expanded(child:Text('$wallet · ${mode.label}',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600,color:colors.foreground))),
+                  TextButton(onPressed:busy?null:()=>setState(()=>choosing=true),child:const Text('Ubah'))]),
+              ],
+              if(widget.entry!=null) Container(height:48,padding:const EdgeInsets.all(4),
                 decoration:BoxDecoration(color:colors.muted,borderRadius:BorderRadius.circular(15)),
                 child:LayoutBuilder(builder:(context,bounds){
                   final slot=bounds.maxWidth/modes.length;
