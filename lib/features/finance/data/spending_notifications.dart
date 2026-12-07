@@ -89,7 +89,7 @@ class SpendingNotifications {
         final prefs=await SharedPreferences.getInstance();
         final desired=<String,({tz.TZDateTime when,String body})>{};
         final locale=english?'en':'id';
-        final suffix=':$locale:${zone.name}';
+        final suffix=':$locale:${zone.name}:sound-v2';
         final reviews=spendingReviews(entries,now,monthlyBudget:budget);
         final bucket=reviewBucket(now);
         final alertPayload='${_owner}alert:$bucket$suffix';
@@ -100,7 +100,7 @@ class SpendingNotifications {
           (prefs.getInt(_alertKey)!=bucket||own.values.any((i)=>i.payload==alertPayload))){
           desired[alertPayload]=(when:now.add(const Duration(minutes:1)),
             body:english?'Your last recorded spending is higher than usual or exceeds budget. Review your records.'
-              :'Catatan terakhir menunjukkan pengeluaran meningkat atau melebihi anggaran. Cek ringkasan MoneyFlow.');
+              :'Pengeluaranmu perlu perhatian. Yuk, tinjau catatan dan anggaran sebelum berbelanja lagi.');
         }
         for(final entry in spendingReviewSchedule(now).entries){
           if(desired.length>=available)break;
@@ -116,7 +116,7 @@ class SpendingNotifications {
           final date='${day.year}-${day.month}-${day.day}';
           final key='${_owner}review:$date:${periods.map((p)=>p.name).join(',')}$suffix';
           desired[key]=(when:when,body:english?'Time for your $names spending review. Open MoneyFlow to see recorded activity.'
-            :'Saatnya evaluasi pengeluaran $names. Buka MoneyFlow untuk melihat catatanmu.');
+            :'Waktunya cek keuangan $names! Lihat pengeluaran dan rencanakan langkah berikutnya di MoneyFlow.');
         }
         final occupied=pending.where((i)=>!own.containsKey(i.id)).map((i)=>i.id).toSet();
         for(final item in own.values){
@@ -130,12 +130,12 @@ class SpendingNotifications {
           if(_closed||!enabled.value)return;
           while(occupied.contains(id)){id++;}
           if(id>=baseId+maxSlots)break;
-          await plugin.zonedSchedule(id,'MoneyFlow',entry.value.body,entry.value.when,
+          await plugin.zonedSchedule(id,english?'MoneyFlow · Spending review':'MoneyFlow · Evaluasi keuangan',entry.value.body,entry.value.when,
             const NotificationDetails(
-              android:AndroidNotificationDetails('moneyflow_spending_review','Spending reviews',
-                channelDescription:'Periodic spending and budget reviews',importance:Importance.defaultImportance,
+              android:AndroidNotificationDetails('moneyflow_spending_review_sound_v2','Evaluasi keuangan / Spending reviews',
+                channelDescription:'Periodic spending and budget reviews',importance:Importance.high,priority:Priority.high,playSound:true,
                 visibility:NotificationVisibility.private),
-              iOS:DarwinNotificationDetails()),
+              iOS:DarwinNotificationDetails(presentAlert:true,presentSound:true,presentBanner:true,presentList:true)),
             androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,payload:entry.key);
           occupied.add(id++);
           if(entry.key==alertPayload)await prefs.setInt(_alertKey,bucket);

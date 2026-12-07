@@ -66,7 +66,7 @@ class AssistantClient {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw const AssistantFailure('Masuk dengan akun Firebase untuk menggunakan Cloudflare AI.');
     Future<http.Response> request(bool refresh) async {
-      final token = await user.getIdToken(refresh);
+      final token = await _network(() => user.getIdToken(refresh).timeout(const Duration(seconds:12)));
       if (token == null) throw const AssistantFailure('Sesi sudah berakhir. Masuk kembali.');
       return _network(() => http.post(Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},

@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../features/finance/data/transaction_notifications.dart';
+import '../features/finance/domain/quick_entry.dart';
+import '../features/subscriptions/domain/subscription.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -64,8 +68,26 @@ class _WorkspaceState extends State<Workspace> {
   late final financingStream = financing.watch();
   late final reminders=FinancingNotifications(widget.user.uid);
   late final spending=SpendingNotifications(widget.user.uid);
+  late final transactionNotices=TransactionNotifications(widget.user.uid);
+  bool get english=>MoneyFlowLanguage.maybeOf(context)?.english??false;
+  void transactionRecorded(TransactionDraft draft){
+    if(!mounted)return;
+    unawaited(transactionNotices.record(draft.id!=null?RecordedNotice.edited:switch(draft.mode){
+      EntryMode.income=>RecordedNotice.income,EntryMode.expense=>RecordedNotice.expense,EntryMode.transfer=>RecordedNotice.transfer,
+    },english:english));
+  }
+  Future<void> subscriptionPaid(Subscription row)async{
+    final en=english;
+    await subscriptions.confirmPayment(row);
+    if(mounted)unawaited(transactionNotices.record(RecordedNotice.subscription,english:en));
+  }
+  Future<void> installmentPaid(FinancingPlan row)async{
+    final en=english;
+    await financing.confirmPaid(row);
+    if(mounted)unawaited(transactionNotices.record(RecordedNotice.installment,english:en));
+  }
   int? activeBudget;
-  void openReview()=>openSpendingReview(context,recentEntries,budget:activeBudget,service:spending);
+  void openReview()=>openSpendingReview(context,recentEntries,budget:activeBudget,service:spending,transactionNotices:transactionNotices);
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
@@ -130,7 +152,7 @@ class _WorkspaceState extends State<Workspace> {
       await addWalletDialog(context, repository, accountName: widget.user.displayName);
       return;
     }
-    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries,
+    await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries,onRecorded:transactionRecorded,
       onSubscription:(wallet)=>showObligations(tab:0,wallet:wallet),
       onInstallment:()=>openFinancingEditor(context,onSave:financing.save));
   }
@@ -147,7 +169,7 @@ class _WorkspaceState extends State<Workspace> {
   }
   Future<void> openSubscriptions(List<Wallet> values, {String? initialWallet}) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
-      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet,
+      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet,onPaid:subscriptionPaid,
       balances:{for(final w in values)w.name:FinanceSummary(recentEntries).walletBalance(w.name)})));
 
   Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(
@@ -201,11 +223,11 @@ class _WorkspaceState extends State<Workspace> {
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
           onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,onExplore:openExplore,
           onNfc:()=>openEmoneyCards(context,cards),
-          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries))),
+          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries,onRecorded:transactionRecorded))),
         TransactionsPage(entries:summary.sorted,walletNames:values.map((w)=>w.name).toList(),onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values,archived:archived,onArchive:repository.archiveWallet,onRestore:repository.restoreWallet,onDeletePermanently:repository.deleteArchivedWallet, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
-          onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
+          onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries,onRecorded:transactionRecorded),
           onRecurring: () => showObligations(tab:0), onAnalytics: () => setState(() => selected = 3),
           onRecurringFor:(wallet)=>showObligations(tab:0,wallet:wallet.name),
           onAnalyticsFor:(wallet)=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>Scaffold(
@@ -226,11 +248,11 @@ class _WorkspaceState extends State<Workspace> {
           return SubscriptionsPage(key:ValueKey('scope-$obligationWallet'),rows:snapshot.data!,
             wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,balances:{for(final w in values)w.name:summary.walletBalance(w.name)},
             onSave:subscriptions.save,onActive:subscriptions.setActive,onDelete:subscriptions.delete,
-            onPaid:subscriptions.confirmPayment);
+            onPaid:subscriptionPaid);
         }),
         if(billSnapshot.hasError) const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Cicilan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')))
         else if(bills==null) const Center(child:CircularProgressIndicator())
-        else FinancingPage(plans:bills,onSave:financing.save,onPaid:financing.confirmPaid,
+        else FinancingPage(plans:bills,onSave:financing.save,onPaid:installmentPaid,
           onRemove:financing.remove,onAssistant:openAssistant,onRecurring:()=>showObligations(tab:0),
           reminderSettings:ReminderSettings(service:reminders),embedded:true),
       ]);

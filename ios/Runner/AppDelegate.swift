@@ -84,6 +84,7 @@ private final class MoneyFlowNfcReader: NSObject, NFCTagReaderSessionDelegate {
     let code: String
     if let nfcError = error as? NFCReaderError {
       switch nfcError.code {
+      case .readerErrorSecurityViolation: code = "NFC_PERMISSION"
       case .readerSessionInvalidationErrorUserCanceled: code = "CANCELLED"
       case .readerSessionInvalidationErrorSessionTimeout: code = "TIMEOUT"
       default: code = "SCAN_FAILED"

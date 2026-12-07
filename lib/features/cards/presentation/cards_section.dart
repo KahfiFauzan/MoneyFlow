@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/layout.dart';
@@ -111,9 +112,12 @@ class _CardEditorState extends State<_CardEditor> {
       final status = await nfc.availability();
       if (!mounted || generation != scanGeneration) { return; }
       if (status != NfcAvailability.available) {
-        setState(() => error = status == NfcAvailability.disabled
-          ? tr(context,'Aktifkan NFC di pengaturan Android.','Enable NFC in Android settings.')
-          : tr(context,'NFC tidak tersedia pada perangkat ini.','NFC is unavailable on this device.'));
+        setState(() => error = switch(status){
+          NfcAvailability.disabled=>tr(context,'Aktifkan NFC di pengaturan Android.','Enable NFC in Android settings.'),
+          NfcAvailability.bridgeUnavailable=>tr(context,'Komponen NFC native tidak terhubung. Pasang build perangkat yang terbaru.','Native NFC bridge unavailable. Install the latest device build.'),
+          _ when defaultTargetPlatform==TargetPlatform.iOS=>tr(context,'Core NFC belum tersedia untuk aplikasi ini. IPA yang di-sign ulang perlu izin NFC dari provisioning Apple. Kamu masih bisa mencatat saldo manual.','Core NFC unavailable for this app. Re-signed IPAs need Apple NFC provisioning. Manual balance entry is available.'),
+          _=>tr(context,'NFC tidak tersedia. Periksa dukungan perangkat.','NFC unavailable. Check device support.'),
+        });
         return;
       }
       final result = checkBalance ? await nfc.readBalance(issuer: issuer, english: english) : null;
@@ -134,6 +138,8 @@ class _CardEditorState extends State<_CardEditor> {
       if (mounted && generation == scanGeneration && e.code != 'CANCELLED') {
         setState(() => error = e.code == 'TIMEOUT'
           ? tr(context,'Waktu pemindaian habis. Coba lagi.','Scan timed out. Try again.')
+          : e.code == 'NFC_PERMISSION'
+            ? tr(context,'Izin NFC tidak disetujui profil signing Apple. Gunakan build dengan capability NFC yang valid.','Apple signing profile does not authorize NFC. Use a build with valid NFC capability.')
           : e.code == 'BALANCE_UNSUPPORTED'
             ? tr(context,'Saldo tidak dapat dibaca pada kartu ini. Tidak ada saldo yang diubah.','Balance could not be read. No balance was changed.')
             : tr(context,'Tag tidak dapat dibaca. Coba kartu yang kompatibel.','Could not read tag. Try a compatible card.'));

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-enum NfcAvailability { available, disabled, unsupported, unavailable }
+enum NfcAvailability { available, disabled, unsupported, unavailable, bridgeUnavailable }
 
 /// Read-only card interface. A UID alone is not a balance or credential.
 class NfcService {
@@ -22,7 +22,7 @@ class NfcService {
     } on PlatformException {
       return NfcAvailability.unavailable;
     } on MissingPluginException {
-      return NfcAvailability.unavailable;
+      return NfcAvailability.bridgeUnavailable;
     }
   }
 

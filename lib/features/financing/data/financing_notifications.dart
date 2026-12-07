@@ -31,7 +31,8 @@ class FinancingNotifications {
       await plugin.initialize(const InitializationSettings(
         android: AndroidInitializationSettings('ic_moneyflow_reminder'),
         iOS: DarwinInitializationSettings(requestAlertPermission: false,
-          requestBadgePermission: false, requestSoundPermission: false),
+          requestBadgePermission: false, requestSoundPermission: false,
+          defaultPresentAlert:true,defaultPresentSound:true,defaultPresentBanner:true,defaultPresentList:true),
       ));
     }());
   }
@@ -101,7 +102,7 @@ class FinancingNotifications {
         liveKeys.add(key);
         if (desired.length >= available) continue;
         var when = tz.TZDateTime(zone,day.year,day.month,day.day,9);
-        final payload='$_prefix$uid:$key:${english ? 'en' : 'id'}:${zone.name}';
+        final payload='$_prefix$uid:$key:${english ? 'en' : 'id'}:${zone.name}:sound-v2';
         if (!when.isAfter(now)) {
           if (seen.contains(key) && !own.values.any((item) => item.payload == payload)) continue;
           when = now.add(const Duration(minutes: 1));
@@ -121,13 +122,13 @@ class FinancingNotifications {
       var id = _baseId;
       for (final entry in desired.entries) {
         while (occupied.contains(id)) { id++; }
-        await plugin.zonedSchedule(id, 'MoneyFlow',
-          english ? 'An installment is due soon. Open MoneyFlow to check your payment schedule.' :
-            'Cicilan segera jatuh tempo. Buka MoneyFlow untuk melihat jadwal pembayaran.',
+        await plugin.zonedSchedule(id, english?'MoneyFlow · Payment reminder':'MoneyFlow · Pengingat cicilan',
+          english ? 'A payment is coming up. Check your schedule and prepare the recorded balance.' :
+            'Ada cicilan yang perlu disiapkan. Yuk, cek jadwal pembayaran dan saldo catatanmu.',
           entry.value, const NotificationDetails(
-            android: AndroidNotificationDetails('moneyflow_installments','Installment reminders',
-              channelDescription: 'Upcoming installment due dates',importance: Importance.defaultImportance),
-            iOS: DarwinNotificationDetails()),
+            android: AndroidNotificationDetails('moneyflow_installments_sound_v2','Pengingat cicilan / Installment reminders',
+              channelDescription: 'Upcoming installment due dates',importance: Importance.high,priority:Priority.high,playSound:true,visibility:NotificationVisibility.private),
+            iOS: DarwinNotificationDetails(presentAlert:true,presentSound:true,presentBanner:true,presentList:true)),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: entry.key);
         occupied.add(id++);
         final key=payloadKeys[entry.key];if(key!=null)seen.add(key);

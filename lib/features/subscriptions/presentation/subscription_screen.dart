@@ -5,11 +5,12 @@ import '../domain/subscription.dart';
 import 'subscriptions_page.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key, required this.repository, required this.wallets, this.initialWallet,this.balances});
+  const SubscriptionScreen({super.key, required this.repository, required this.wallets, this.initialWallet,this.balances,this.onPaid});
   final SubscriptionRepository repository;
   final List<String> wallets;
   final String? initialWallet;
   final Map<String,double>? balances;
+  final Future<void> Function(Subscription)? onPaid;
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
@@ -29,7 +30,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         return SubscriptionsPage(rows: snapshot.data!, wallets: widget.wallets, initialWallet:widget.initialWallet,balances:widget.balances,
           onSave: widget.repository.save, onActive: widget.repository.setActive,
-          onPaid: widget.repository.confirmPayment, onDelete: widget.repository.delete);
+          onPaid: widget.onPaid??widget.repository.confirmPayment, onDelete: widget.repository.delete);
       },
     )),
   );

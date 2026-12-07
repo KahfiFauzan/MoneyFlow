@@ -5,18 +5,20 @@ import '../../../shared/fintech_surface.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../financing/data/financing_notifications.dart';
 import '../data/spending_notifications.dart';
+import '../data/transaction_notifications.dart';
 import '../domain/finance_entry.dart';
 import '../domain/spending_review.dart';
 
 Future<void> openSpendingReview(BuildContext context,List<FinanceEntry> entries,
-    {int? budget,SpendingNotifications? service})=>Navigator.of(context).push<void>(
-  MaterialPageRoute(builder:(_)=>SpendingReviewPage(entries:entries,budget:budget,service:service)));
+    {int? budget,SpendingNotifications? service,TransactionNotifications? transactionNotices})=>Navigator.of(context).push<void>(
+  MaterialPageRoute(builder:(_)=>SpendingReviewPage(entries:entries,budget:budget,service:service,transactionNotices:transactionNotices)));
 
 class SpendingReviewPage extends StatelessWidget {
-  const SpendingReviewPage({super.key,required this.entries,this.budget,this.service});
+  const SpendingReviewPage({super.key,required this.entries,this.budget,this.service,this.transactionNotices});
   final List<FinanceEntry> entries;
   final int? budget;
   final SpendingNotifications? service;
+  final TransactionNotifications? transactionNotices;
   @override Widget build(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
     final now=DateTime.now();
@@ -40,6 +42,7 @@ class SpendingReviewPage extends StatelessWidget {
                 style:const TextStyle(color:Color(0xFFCDD9EC),fontSize:11)),
             ])),
             const SizedBox(height:18),
+            if(transactionNotices!=null)...[TransactionNoticeSettings(service:transactionNotices!),const SizedBox(height:12)],
             if(service!=null)_ReviewToggle(service:service!)
             else GlassPanel(child:Text(tr(context,'Preview · notifikasi perangkat hanya tersedia pada aplikasi asli.','Preview · device notifications require the installed app.'),
               style:TextStyle(color:c.mutedForeground,fontSize:13))),

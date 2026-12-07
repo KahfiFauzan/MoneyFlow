@@ -44,6 +44,7 @@ class _AssistantPageState extends State<AssistantPage> {
   bool online = false, busy = false;
   String? pending, inputError, connectionError;
   bool checking = false;
+  int connectionAttempt=0;
   bool voiceOpen=false;
   Future<void> dictate() async {
     if(busy||checking||voiceOpen) { return; }
@@ -82,8 +83,9 @@ class _AssistantPageState extends State<AssistantPage> {
   }
 
   void chooseLocal() {
-    if (busy || checking) return;
-    setState(() { online = false; connectionError = null; });
+    if (busy) return;
+    connectionAttempt++;
+    setState(() { online = false; checking=false; connectionError = null; });
   }
 
   Future<void> chooseCloud() async {
@@ -98,14 +100,15 @@ class _AssistantPageState extends State<AssistantPage> {
     }
     // The inline disclosure is visible before this explicit opt-in.
     // Nothing is transmitted until the user activates the online mode.
+    final attempt=++connectionAttempt;
     setState(() { checking = true; connectionError = null; });
     try {
-      await client.checkHealth();
-      if (mounted) setState(() => online = true);
+      await client.checkHealth().timeout(const Duration(seconds:15));
+      if (mounted&&attempt==connectionAttempt) setState(() => online = true);
     } catch (e) {
-      if (mounted) setState(() => connectionError = e is AssistantFailure ? e.message : 'Worker tidak dapat dijangkau.');
+      if (mounted&&attempt==connectionAttempt) setState(() => connectionError = e is AssistantFailure ? e.message : tr(context,'AI online belum dapat tersambung. Mode lokal tetap bisa digunakan.','Online AI could not connect. Local mode is still available.'));
     } finally {
-      if (mounted) setState(() => checking = false);
+      if (mounted&&attempt==connectionAttempt) setState(() => checking = false);
     }
   }
 
@@ -201,10 +204,16 @@ class _AssistantPageState extends State<AssistantPage> {
           Container(padding:const EdgeInsets.all(3),decoration:BoxDecoration(
             color:colors.muted.withValues(alpha:.8),borderRadius:BorderRadius.circular(12)),
             child:Row(children:[
-              Expanded(child:_ModeChoice(label:tr(context,'Lokal','Local'),selected:!online,enabled:!busy&&!checking,onTap:chooseLocal)),
+              Expanded(child:_ModeChoice(label:tr(context,'Lokal','Local'),selected:!online,enabled:!busy,onTap:chooseLocal)),
               const SizedBox(width:4),
               Expanded(child:_ModeChoice(label:checking?tr(context,'Memeriksa…','Checking…'):'Cloudflare AI',selected:online,enabled:!busy&&!checking,onTap:chooseCloud)),
             ])),
+          if(checking)...[
+            const SizedBox(height:8),
+            Row(children:[const SizedBox(width:14,height:14,child:CircularProgressIndicator(strokeWidth:2)),const SizedBox(width:8),
+              Expanded(child:Text(tr(context,'Menghubungi AI online…','Connecting to online AI…'),style:const TextStyle(fontSize:11))),
+              TextButton(onPressed:chooseLocal,child:Text(tr(context,'Batal','Cancel')))]),
+          ],
           const SizedBox(height:8),
           Text(widget.previewMode
             ?tr(context,'Cloudflare AI memerlukan login di aplikasi asli. Preview memakai data contoh.','Cloudflare AI requires sign-in in the full app. Preview uses demo data.')
