@@ -47,7 +47,7 @@ void main() {
         summary: FinanceSummary([]), budget: 1000000, previewMode: true))));
     await tester.pumpAndSettle();
     expect(find.text('Konteks keuangan'), findsOneWidget);
-    expect(find.text('Cloudflare AI'), findsOneWidget);
+    expect(find.text('AI Online'), findsOneWidget);
     await tester.tap(find.text('Arus kas bulan ini'));
     await tester.pumpAndSettle();
     expect(find.textContaining('arus kas bersih Rp 0'), findsOneWidget);
