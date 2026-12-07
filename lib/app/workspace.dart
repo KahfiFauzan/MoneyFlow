@@ -202,7 +202,7 @@ class _WorkspaceState extends State<Workspace> {
           onNfc:()=>openEmoneyCards(context,cards),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries))),
         TransactionsPage(entries:summary.sorted,walletNames:values.map((w)=>w.name).toList(),onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
-        WalletsPage(wallets: values,archived:archived,onArchive:repository.archiveWallet,onRestore:repository.restoreWallet, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
+        WalletsPage(wallets: values,archived:archived,onArchive:repository.archiveWallet,onRestore:repository.restoreWallet,onDeletePermanently:repository.deleteArchivedWallet, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
           onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
           onRecurring: () => showObligations(tab:0), onAnalytics: () => setState(() => selected = 3),

@@ -18,6 +18,9 @@ void main(){
   ];
   test('archive rejects nonzero balance and all linked subscriptions',(){
     expect(WalletRemovalCheck.fromEntries('BCA',history,0).allowed,isTrue);
+    expect(WalletRemovalCheck.fromEntries('BCA',history,0).canDeletePermanently,isFalse);
+    expect(WalletRemovalCheck.fromEntries('Unused',history,0).canDeletePermanently,isTrue);
+    expect(WalletRemovalCheck.fromEntries('Unused',history,1).canDeletePermanently,isFalse);
     expect(()=>WalletRemovalCheck.fromEntries('Mandiri',history,0).requireAllowed(),throwsA(isA<WalletRemovalBlocked>()));
     expect(()=>WalletRemovalCheck.fromEntries('BCA',history,1).requireAllowed(),throwsA(isA<WalletRemovalBlocked>()));
     expect(a.withArchived(true).id,a.id);
@@ -41,11 +44,11 @@ void main(){
       )))));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('manage-wallet-a')));await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus dompet'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Arsipkan dompet'));await tester.pumpAndSettle();
     await tester.tap(find.text('Batal'));await tester.pumpAndSettle();
     expect(wallets.first.archived,isFalse);
     await tester.tap(find.byKey(const ValueKey('manage-wallet-a')));await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus dompet'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Arsipkan dompet'));await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-archive-wallet')));await tester.pumpAndSettle();
     expect(wallets.first.archived,isTrue);
     expect(find.byKey(const ValueKey('wallet-card-a')),findsNothing);

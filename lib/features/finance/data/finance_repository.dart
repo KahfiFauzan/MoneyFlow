@@ -73,6 +73,29 @@ class FinanceRepository {
     });
   }
 
+  Future<void> deleteArchivedWallet(Wallet wallet)async{
+    const server=GetOptions(source:Source.server);
+    final ref=_wallets.doc(wallet.id);
+    final current=await ref.get(server);
+    final data=current.data();
+    if(data==null||data['archived']!=true||data['name']!=wallet.name){
+      throw StateError('Hanya dompet di arsip yang dapat dihapus permanen.');
+    }
+    final duplicates=await _wallets.where('name',isEqualTo:wallet.name).get(server);
+    if(duplicates.docs.length!=1)throw StateError('Nama dompet ganda.');
+    final entries=await _transactions.where('wallet',isEqualTo:wallet.name).limit(1).get(server);
+    final linked=await _user.collection('subscriptions').where('wallet',isEqualTo:wallet.name).limit(1).get(server);
+    WalletRemovalCheck.fromEntries(wallet.name,entries.docs.map(FinanceEntry.fromDoc),linked.docs.length).requirePermanentDeletion();
+    await _user.firestore.runTransaction((tx)async{
+      final latest=await tx.get(ref);
+      final value=latest.data();
+      if(value==null||value['archived']!=true||value['name']!=wallet.name||value['updatedAt']!=data['updatedAt']){
+        throw StateError('Dompet telah berubah.');
+      }
+      tx.delete(ref);
+    });
+  }
+
   void validateCardStyle(String type, String? preset, String? style) {
     final normalizedType = CardCatalog.types.contains(type) ? type : 'Lainnya';
     if ((preset != null && CardCatalog.byId(preset)?.walletType != normalizedType) ||

@@ -12,14 +12,14 @@ import '../domain/wallet_removal.dart';
 Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
     Future<void> Function(Wallet) onArchive) async {
   final yes=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
-    title:Text(tr(dialog,'Hapus dompet?','Remove wallet?')),
+    title:Text(tr(dialog,'Arsipkan dompet?','Archive wallet?')),
     content:Text(tr(dialog,
       '${wallet.name} akan dipindahkan ke arsip. Riwayat transaksi tetap tersimpan dan dompet dapat dipulihkan.',
       '${wallet.name} will be archived. Transaction history is preserved and you can restore the wallet.')),
     actions:[
       TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(tr(dialog,'Batal','Cancel'))),
       TextButton(key:const ValueKey('confirm-archive-wallet'),onPressed:()=>Navigator.pop(dialog,true),
-        child:Text(tr(dialog,'Hapus dari daftar','Remove from list'),style:TextStyle(color:Theme.of(dialog).colorScheme.error))),
+        child:Text(tr(dialog,'Arsipkan','Archive'),style:TextStyle(color:Theme.of(dialog).colorScheme.error))),
     ]));
   if(yes!=true||!context.mounted)return false;
   try{
@@ -57,7 +57,7 @@ Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
 /// A compact archived-wallet manager. Close after a successful restore so
 /// the live parent stream or demo state can refresh the active carousel.
 Future<void> showArchivedWallets(BuildContext context,List<Wallet> archived,
-    FinanceSummary summary,{required Future<void> Function(Wallet) onRestore,bool hidden=false}) async {
+    FinanceSummary summary,{required Future<void> Function(Wallet) onRestore,Future<void> Function(Wallet)? onDeletePermanently,bool hidden=false}) async {
   await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,
     showDragHandle:true,constraints:const BoxConstraints(maxWidth:440),
     backgroundColor:ShadTheme.of(context).colorScheme.card,
@@ -83,6 +83,34 @@ Future<void> showArchivedWallets(BuildContext context,List<Wallet> archived,
                     try{await onRestore(wallet);if(sheet.mounted)Navigator.pop(sheet);}
                     catch(_){if(sheet.mounted)update((){busy=false;error=tr(sheet,'Gagal memulihkan. Coba lagi.','Unable to restore. Try again.');});}
                   },child:Text(tr(sheet,'Pulihkan','Restore')))),
+                if(onDeletePermanently!=null)...[
+                  if(summary.entries.any((e)=>e.wallet==wallet.name))
+                    Text(tr(sheet,'Riwayat transaksi ada. Dompet hanya dapat dipulihkan.','Transaction history exists. This wallet can only be restored.'),
+                      style:TextStyle(fontSize:11,color:ShadTheme.of(sheet).colorScheme.mutedForeground))
+                  else
+                    Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+                      key:ValueKey('permanent-delete-wallet-${wallet.id}'),
+                      onPressed:busy?null:()async{
+                        final confirmed=await showDialog<bool>(context:sheet,builder:(dialog)=>AlertDialog(
+                          title:Text(tr(dialog,'Hapus permanen?','Delete permanently?')),
+                          content:Text(tr(dialog,'${wallet.name} akan dihapus dan tidak dapat dipulihkan. Tidak ada transaksi yang ikut dihapus.',
+                            '${wallet.name} will be permanently removed and cannot be restored. No transactions will be deleted.')),
+                          actions:[
+                            TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(tr(dialog,'Batal','Cancel'))),
+                            TextButton(key:const ValueKey('confirm-permanent-wallet-delete'),onPressed:()=>Navigator.pop(dialog,true),
+                              child:Text(tr(dialog,'Hapus permanen','Delete permanently'),style:TextStyle(color:Theme.of(dialog).colorScheme.error))),
+                          ]));
+                        if(confirmed!=true||!sheet.mounted)return;
+                        update((){busy=true;error=null;});
+                        try{await onDeletePermanently(wallet);if(sheet.mounted)Navigator.pop(sheet);}
+                        on WalletRemovalBlocked catch(_){
+                          if(sheet.mounted)update((){busy=false;error=tr(sheet,'Masih ada transaksi atau langganan terkait. Dompet tidak dihapus.','Transactions or linked subscriptions remain. Wallet was not deleted.');});
+                        }catch(_){
+                          if(sheet.mounted)update((){busy=false;error=tr(sheet,'Gagal menghapus. Periksa koneksi dan coba lagi.','Unable to delete. Check your connection and try again.');});
+                        }
+                      },icon:Icon(CupertinoIcons.trash,size:16,color:Theme.of(sheet).colorScheme.error),
+                      label:Text(tr(sheet,'Hapus permanen','Delete permanently'),style:TextStyle(fontSize:12,color:Theme.of(sheet).colorScheme.error)))),
+                ],
                 const Divider(height:1),
               ],
               if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,

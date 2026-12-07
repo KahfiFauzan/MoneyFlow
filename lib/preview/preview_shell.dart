@@ -264,6 +264,12 @@ class _PreviewShellState extends State<PreviewShell> {
     if(mounted)setState(()=>allWallets=allWallets.map((w)=>w.id==wallet.id?w.withArchived(false):w).toList());
   }
 
+  Future<void> deleteArchivedWallet(Wallet wallet)async{
+    if(!archivedWallets.any((w)=>w.id==wallet.id))throw StateError('Dompet belum diarsipkan.');
+    WalletRemovalCheck.fromEntries(wallet.name,entries,subscriptions.where((s)=>s.wallet==wallet.name).length).requirePermanentDeletion();
+    if(mounted)setState(()=>allWallets.removeWhere((w)=>w.id==wallet.id));
+  }
+
   Future<void> saveSubscription(Subscription row) async {
     row.validate();
     setState(() {
@@ -322,7 +328,7 @@ class _PreviewShellState extends State<PreviewShell> {
             TextButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Hapus'))]));
         if(mounted&&confirmed==true)setState(()=>entries.removeWhere((e)=>e.id==entry.id||(entry.isTransfer&&e.transferId==entry.transferId)));
       }),
-      WalletShowcase(wallets:wallets,archived:archivedWallets,onArchive:archiveWallet,onRestore:restoreWallet,summary:summary,accountName:profileName,
+      WalletShowcase(wallets:wallets,archived:archivedWallets,onArchive:archiveWallet,onRestore:restoreWallet,onDeletePermanently:deleteArchivedWallet,summary:summary,accountName:profileName,
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
@@ -350,7 +356,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text(tr(context,'Mode demo · UI r18','Demo mode · UI r18'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r19','Demo mode · UI r19'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(CupertinoIcons.chevron_left)),

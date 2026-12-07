@@ -22,9 +22,9 @@ class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.onDetail,
-    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.onRecurringFor, this.onAnalyticsFor, this.showPickerOnStart=false,this.archived=const [],this.onArchive,this.onRestore});
+    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.onRecurringFor, this.onAnalyticsFor, this.showPickerOnStart=false,this.archived=const [],this.onArchive,this.onRestore,this.onDeletePermanently});
   final List<Wallet> wallets,archived;
-  final Future<void> Function(Wallet)? onArchive,onRestore;
+  final Future<void> Function(Wallet)? onArchive,onRestore,onDeletePermanently;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
   final ValueChanged<Wallet> onRecord, onDetail;
@@ -125,7 +125,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         key:const ValueKey('wallet-archive-list'),
         tooltip:tr(context,'Arsip dompet','Archived wallets'),
         onPressed:widget.onRestore==null?null:()=>showArchivedWallets(context,widget.archived,widget.summary,
-          onRestore:widget.onRestore!,hidden:hidden),
+          onRestore:widget.onRestore!,onDeletePermanently:widget.onDeletePermanently,hidden:hidden),
         icon:const Icon(CupertinoIcons.archivebox,size:20));
       Widget manage(Wallet wallet)=>PopupMenuButton<String>(
         key:ValueKey('manage-wallet-${wallet.id}'),tooltip:tr(context,'Kelola dompet','Manage wallet'),
@@ -139,7 +139,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           if(widget.onStyle!=null)PopupMenuItem(value:'style',child:Text(tr(menu,'Ubah desain kartu','Edit card design'))),
           if(widget.onArchive!=null)PopupMenuItem(value:'archive',child:Row(children:[
             Icon(CupertinoIcons.trash,size:18,color:Theme.of(menu).colorScheme.error),
-            const SizedBox(width:10),Text(tr(menu,'Hapus dompet','Remove wallet'),style:TextStyle(color:Theme.of(menu).colorScheme.error)),
+            const SizedBox(width:10),Text(tr(menu,'Arsipkan dompet','Archive wallet'),style:TextStyle(color:Theme.of(menu).colorScheme.error)),
           ])),
         ]);
       final header=Row(children:[

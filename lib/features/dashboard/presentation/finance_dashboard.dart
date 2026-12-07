@@ -56,7 +56,8 @@ class FinanceDashboard extends StatelessWidget {
       (tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,onCalendar),
     ];
     final overview = _Overview(summary:summary,hidden:hidden,onToggle:onToggle);
-    HomeWalletDeck accounts({bool compact=false}) => HomeWalletDeck(wallets:wallets,summary:summary,accountName:accountName,compact:compact,
+    HomeWalletDeck accounts({bool compact=false,bool singleHero=false}) => HomeWalletDeck(wallets:wallets,summary:summary,accountName:accountName,compact:compact,
+      singleHero:singleHero,hidden:hidden,onTogglePrivacy:onToggle,
       onOpenAll:onWallets,onOpen:(wallet){if(onWalletDetail!=null){onWalletDetail!(wallet);}else{onWallets();}});
     final chart = BalanceTrend(summary:summary,onAnalytics:onAnalytics);
     final spending = _SpendingBreakdown(summary:summary,onAnalytics:onAnalytics);
@@ -79,14 +80,21 @@ class FinanceDashboard extends StatelessWidget {
       final privateNote=Padding(padding:const EdgeInsets.symmetric(vertical:24),
         child:Text(tr(context,'Nominal dan grafik disembunyikan.','Amounts and charts are hidden.'),
           style:TextStyle(color:c.mutedForeground,fontSize:13)));
+      final singleWallet=wallets.length==1&&summary.walletBalance(wallets.single.name)==summary.balance;
       if(mobile) {
         return SingleChildScrollView(
         key:const ValueKey('moneyflow-dashboard-v5'),
         padding:const EdgeInsets.fromLTRB(16,8,16,12),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           greeting,const SizedBox(height:12),
-          _CompactBalance(summary:summary,hidden:hidden,onToggle:onToggle,onAnalytics:onAnalytics),
-          if(!hidden)...[const SizedBox(height:10),accounts(compact:true)],
+          if(singleWallet)...[
+            accounts(compact:true,singleHero:true),
+            const SizedBox(height:9),
+            _CompactBalance(summary:summary,hidden:hidden,onToggle:onToggle,onAnalytics:onAnalytics,cashFlowOnly:true),
+          ]else...[
+            _CompactBalance(summary:summary,hidden:hidden,onToggle:onToggle,onAnalytics:onAnalytics),
+            if(!hidden)...[const SizedBox(height:10),accounts(compact:true)],
+          ],
           const SizedBox(height:8),
           Row(children:[
             for(var i=0;i<4;i++) Expanded(child:_Action(label:actions[i].$1,icon:actions[i].$2,
@@ -328,7 +336,8 @@ class _SpendingBreakdown extends StatelessWidget{
 
 /// One compact balance group for the phone, with detailed reporting one tap away.
 class _CompactBalance extends StatelessWidget{
-  const _CompactBalance({required this.summary,required this.hidden,required this.onToggle,required this.onAnalytics});
+  const _CompactBalance({required this.summary,required this.hidden,required this.onToggle,required this.onAnalytics,this.cashFlowOnly=false});
+  final bool cashFlowOnly;
   final FinanceSummary summary;
   final bool hidden;
   final VoidCallback onToggle,onAnalytics;
@@ -350,6 +359,10 @@ class _CompactBalance extends StatelessWidget{
       ])),
     ]));
     final content=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        if(cashFlowOnly)...[
+          Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:c.foreground)),
+          const SizedBox(height:10),
+        ]else...[
         Row(children:[
           Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:13,color:c.mutedForeground))),
           Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),color:dark?Colors.white.withValues(alpha:.08):Colors.transparent),
@@ -360,6 +373,7 @@ class _CompactBalance extends StatelessWidget{
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(summary.balance),
           style:TextStyle(fontSize:42,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
         const SizedBox(height:16),
+        ],
         Row(children:[
           metric(tr(context,'Pemasukan','Income'),summary.monthIncome,Icons.south_west_rounded,AppTheme.incomeColor(context)),
           Container(width:1,height:32,margin:const EdgeInsets.symmetric(horizontal:8),color:c.border),
@@ -367,13 +381,14 @@ class _CompactBalance extends StatelessWidget{
         ]),
         const SizedBox(height:15),Divider(height:1,color:c.border),
         InkWell(onTap:onAnalytics,child:Padding(padding:const EdgeInsets.only(top:8,bottom:2),child:Row(children:[
-          Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
+          Expanded(child:Text(cashFlowOnly?tr(context,'Arus kas bersih','Net cash flow'):tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
           Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:15,fontFeatures:_figures)))),
           const SizedBox(width:6),Icon(CupertinoIcons.chevron_right,size:17,color:c.primary),
         ]))),
       ]);
     const padding=EdgeInsets.fromLTRB(17,12,17,15);
-    return GlassHero(key:const ValueKey('home-overview-stage'),radius:24,padding:padding,child:content);
+    return cashFlowOnly?GlassPanel(key:const ValueKey('home-monthly-flow'),padding:const EdgeInsets.fromLTRB(13,12,13,9),child:content):
+      GlassHero(key:const ValueKey('home-overview-stage'),radius:24,padding:padding,child:content);
   }
 }
 

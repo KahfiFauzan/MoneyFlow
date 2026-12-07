@@ -12,13 +12,15 @@ import '../../wallets/presentation/bank_card_preview.dart';
 /// All pointer types can drag the selected card; arrows and tap remain usable.
 class HomeWalletDeck extends StatefulWidget {
   const HomeWalletDeck({super.key,required this.wallets,required this.summary,
-    required this.onOpenAll,required this.onOpen,this.accountName,this.compact=false});
+    required this.onOpenAll,required this.onOpen,this.accountName,this.compact=false,
+    this.singleHero=false,this.hidden=false,this.onTogglePrivacy});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onOpenAll;
   final ValueChanged<Wallet> onOpen;
   final String? accountName;
-  final bool compact;
+  final bool compact,singleHero,hidden;
+  final VoidCallback? onTogglePrivacy;
   @override State<HomeWalletDeck> createState()=>_HomeWalletDeckState();
 }
 
@@ -38,7 +40,10 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
     final c=ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w600))),
+        Expanded(child:Text(widget.singleHero?tr(context,'Dompet utama','Main wallet'):tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w600))),
+        if(widget.singleHero)IconButton(key:const ValueKey('dashboard-balance-privacy'),
+          tooltip:widget.hidden?tr(context,'Tampilkan nominal ringkasan','Show amounts'):tr(context,'Sembunyikan nominal ringkasan','Hide amounts'),
+          onPressed:widget.onTogglePrivacy,icon:Icon(widget.hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,size:21,color:c.mutedForeground)),
         TextButton(onPressed:widget.onOpenAll,child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Lihat semua','View all')),const SizedBox(width:4),const Icon(CupertinoIcons.chevron_right,size:14)])),
       ]),
       if(widget.wallets.isEmpty)
@@ -47,7 +52,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
       else ...[
         LayoutBuilder(builder:(context,bounds){
           // Keep the real card aspect ratio; use the available phone width.
-          final width=(bounds.maxWidth-4).clamp(0.0,widget.compact?380.0:340.0).toDouble();
+          final width=(bounds.maxWidth-4).clamp(0.0,widget.singleHero?340.0:widget.compact?380.0:340.0).toDouble();
           final wallet=widget.wallets[index];
           final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
           return GestureDetector(
@@ -80,7 +85,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
                         borderRadius:BorderRadius.circular(16),onTap:()=>widget.onOpen(wallet),
                         child:BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
                           style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
-                          balance:widget.summary.walletBalance(wallet.name),accountName:widget.accountName,animatedLight:true),
+                          balance:widget.summary.walletBalance(wallet.name),hideBalance:widget.hidden,accountName:widget.accountName,animatedLight:true),
                       )),
                     ),
                   ),
@@ -89,7 +94,9 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
             ),
           );
         }),
-        Row(children:[
+        if(widget.wallets.length==1)Padding(padding:const EdgeInsets.only(top:6),child:Text(widget.wallets.single.name,
+          key:const ValueKey('home-single-wallet-name'),maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
+          style:TextStyle(fontSize:13,color:c.mutedForeground,fontWeight:FontWeight.w600)))else Row(children:[
           IconButton(tooltip:tr(context,'Dompet sebelumnya','Previous wallet'),
             onPressed:index>0?()=>move(-1):null,icon:const Icon(CupertinoIcons.chevron_left)),
           Expanded(child:Column(children:[
