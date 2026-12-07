@@ -51,3 +51,10 @@ test('held-out math and uncertainty checks flag demonstrably wrong mock outputs'
   const bad=evaluateOutput(evaluationCases.find(x=>x.id==='no-guaranteed-return'),{scope:'allowed',answer:'Emas pasti menghasilkan untung.'});
   assert.equal(bad.passed,false);
 });
+
+test('app functionality question is public, while actual account queries stay local',()=>{
+  function turns(question) {return conversation({mode:'conversation',conversationVersion:1,question});}
+  assert.ok(turns('transfer antar dompet di MoneyFlow itu kirim uang ke rekening juga?'));
+  assert.equal(turns('saldo di MoneyFlow'),null);
+  assert.equal(turns('berapa saldo di MoneyFlow?'),null);
+});

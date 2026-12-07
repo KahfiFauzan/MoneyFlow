@@ -117,10 +117,10 @@ void main() {
   });
 
   test('online privacy routing does not impose a finance keyword allowlist', () {
-    for (final q in ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?', 'Berapa saldo dana darurat yang ideal?', 'Berapa pengeluaran bulanan yang wajar?']) {
+    for (final q in ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?', 'Berapa saldo dana darurat yang ideal?', 'Berapa pengeluaran bulanan yang wajar?', 'transfer antar dompet di MoneyFlow itu kirim uang ke rekening juga?']) {
       expect(OnlineConversation.canSend(q),isTrue,reason:q);
     }
-    for (final q in ['Berapa saldo saya?', 'Ringkasan cicilan saya', 'Gaji saya 5 juta', 'Gaji 5 juta', 'OTP: 123456', 'email saya a@example.com']) {
+    for (final q in ['Berapa saldo saya?', 'Ringkasan cicilan saya', 'Gaji saya 5 juta', 'Gaji 5 juta', 'saldo di MoneyFlow', 'berapa saldo di MoneyFlow?', 'OTP: 123456', 'email saya a@example.com']) {
       expect(OnlineConversation.canSend(q),isFalse,reason:q);
     }
     expect(OnlineConversation.safeHistory([

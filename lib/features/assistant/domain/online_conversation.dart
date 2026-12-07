@@ -8,7 +8,7 @@ class OnlineConversation {
   static final _records = RegExp(r'\b(?:saldo|saldoku|dompet|wallet|pemasukan|pendapatan|pengeluaran|belanja|arus kas|cashflow|cash flow|anggaran|budget|transaksi|kategori|tagihan|langganan|jatuh tempo|cicilan|angsuran|paylater|tabungan|utang|hutang|gaji|rekening|boros)\b', caseSensitive: false);
   static final _guidance = RegExp(r'^(?:bagaimana|gimana|cara|tips|strategi|saran|jelaskan|kenapa|mengapa|apa itu|apa bedanya|apa perbedaan|how|why|explain|what is|what are)\b', caseSensitive: false);
   static final _lookup = RegExp(r'^(?:cek|lihat|tampilkan|ringkasan|rekap|daftar|catatan|show|check|list)\s+(?:saldo|saldoku|dompet|pemasukan|pengeluaran|arus kas|anggaran|transaksi|kategori|tagihan|langganan|cicilan|angsuran|paylater|utang|hutang)\b|^(?:berapa|hitung|total|sisa)\s+(?:saldo|saldoku|pemasukan|pengeluaran|anggaran|tagihan|tabungan)\b', caseSensitive: false);
-  static final _recorded = RegExp(r'\b(?:tercatat|catatanku|di moneyflow|bulan ini|bulan lalu|hari ini|minggu ini|per dompet|semua dompet|terbesar|jatuh tempo|belum dibayar|sudah dibayar)\b', caseSensitive: false);
+  static final _recorded = RegExp(r'\b(?:tercatat|catatanku|bulan ini|bulan lalu|hari ini|minggu ini|per dompet|semua dompet|terbesar|jatuh tempo|belum dibayar|sudah dibayar)\b', caseSensitive: false);
   static final _bare = RegExp(r'^(?:saldo|saldoku|saldo saya|dompet saya|semua dompet|tagihan|cicilan|angsuran|langganan|ringkasan|arus kas|pemasukan|pengeluaran|anggaran|transaksi|kategori pengeluaran)[!.?\s]*$', caseSensitive: false);
   static final _recordPersonal = RegExp(r'\b(?:arus kas|saldo|saldoku|tagihan|tagihanku|cicilan|cicilanku|pengeluaran|pengeluaranku|pemasukan|anggaran|kategori|boros)\b', caseSensitive: false);
   static final _advice = RegExp(r'\b(?:cara|tips|strategi|belajar|mulai|agar|supaya)\b', caseSensitive: false);
@@ -21,7 +21,9 @@ class OnlineConversation {
   static bool requiresLocalRecord(String text) {
     final q = text.trim();
     if (!_records.hasMatch(q) || _hypothetical.hasMatch(q)) return false;
-    if (_bare.hasMatch(q)) return true;
+    if (_bare.hasMatch(q) || RegExp(r'^(?:saldo|saldoku|dompet|pengeluaran|pemasukan|anggaran|tagihan|cicilan|langganan|arus kas|transaksi|tabungan)(?:\s+(?:saya|aku|gue|gw))?\s+di moneyflow[!.?\s]*$', caseSensitive:false).hasMatch(q)) {
+      return true;
+    }
     if (_personal.hasMatch(q) && (_recorded.hasMatch(q) || _lookup.hasMatch(q) ||
         _recordPersonal.hasMatch(q)) && !_advice.hasMatch(q)) {
       return true;
