@@ -45,15 +45,16 @@ class AssistantClient {
       }
       if (data is Map && data['attempts'] is List) {
         final codes = <String>[];
-        for (final attempt in (data['attempts'] as List).take(2)) {
+        for (final attempt in (data['attempts'] as List).take(4)) {
           if (attempt is! Map) { continue; }
           final provider = attempt['provider'];
           final code = attempt['code'];
           if (!['gemini','openrouter'].contains(provider) || code is! String ||
               !RegExp(r'^(HTTP_[1-5][0-9]{2}|TIMEOUT|INVALID_MODEL|PAID_MODEL_DISABLED|INCOMPLETE_MODEL_RESPONSE|INVALID_MODEL_RESPONSE|NETWORK_OR_RESPONSE_ERROR)$').hasMatch(code)) { continue; }
-          codes.add('${provider == 'gemini' ? 'Gemini' : 'OpenRouter'}: $code');
+          final label = '${provider == 'gemini' ? 'Gemini' : 'OpenRouter'}: $code';
+          if (!codes.contains(label)) { codes.add(label); }
         }
-        if (codes.isNotEmpty) return AssistantFailure('AI online belum tersedia. ${codes.join(' • ')}. Periksa key, kuota, model atau jaringan.');
+        if (codes.isNotEmpty) return AssistantFailure('Layanan AI belum merespons. ${codes.join(' • ')}. Coba kirim ulang; mode online tetap dipilih.');
       }
     } on FormatException { /* Older gateways still receive a generic error. */ }
     return statusFailure(response.statusCode);
@@ -114,7 +115,7 @@ class AssistantClient {
         // Never serialize the account summary, local answers or ledger.
         body: jsonEncode({'mode':'conversation','conversationVersion':1,
           'question':question.trim(),'history':publicHistory,'language':english ? 'en' : 'id'}),
-      ).timeout(const Duration(seconds: 45)));
+      ).timeout(const Duration(seconds: 55)));
     }
     var response = await request(false);
     if (response.statusCode == 401) {

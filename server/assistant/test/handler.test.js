@@ -5,7 +5,8 @@ import {makeHandler} from '../src/index.js';
 const request=body=>new Request('https://worker.example/assistant',{method:'POST',body:JSON.stringify(body)});
 const sample={topic:'emergency',language:'id'};
 const responseText=JSON.stringify({scope:'allowed',answer:'Bangun dana darurat secara bertahap.'});
-function mock({geminiStatus=200,openrouterStatus=200,scope='allowed',invalid=false}={}) {
+function mock({geminiStatus=200,openrouterStatus=200,scope='allowed',invalid=false,geminiStatuses=[]}={}) {
+  let geminiCalls=0;
   const calls=[];
   const env={FIREBASE_PROJECT_ID:'test-project',GEMINI_API_KEY:'gemini-test-secret',
     OPENROUTER_API_KEY:'router-test-secret',ASSISTANT_LIMIT:{limit:async()=>({success:true})}};
@@ -14,9 +15,11 @@ function mock({geminiStatus=200,openrouterStatus=200,scope='allowed',invalid=fal
     const body=JSON.parse(init.body);
     calls.push({url,headers:init.headers,body});
     if(url.includes('generativelanguage.googleapis.com')){
-      return Response.json({modelVersion:'gemini-3.5-flash-lite',candidates:[
+      const status=geminiStatuses[geminiCalls++] ?? geminiStatus;
+      const model=url.split('/models/')[1].split(':')[0];
+      return Response.json({modelVersion:model,candidates:[
         {finishReason:'STOP',content:{parts:[{text:invalid?'bad-json':output}]}}
-      ]},{status:geminiStatus});
+      ]},{status});
     }
     return Response.json({model:'example/free:free',choices:[
       {finish_reason:'stop',message:{content:output}}
@@ -209,4 +212,41 @@ test('history is capped and not accepted as arbitrary system messages',async()=>
   assert.equal(m.calls[0].body.contents.length,9);
   assert.equal(m.calls[0].body.contents[1].parts[0].text,'Penjelasan 2');
   assert.ok(m.calls[0].body.contents.every(t=>['user','model'].includes(t.role)));
+});
+
+test('a temporary Gemini 503 gets one bounded retry without disconnecting chat',async()=>{
+  const m=mock({geminiStatuses:[503,200]});
+  const data=await (await m.handler(chatRequest('emang iya?'),m.env)).json();
+  assert.equal(data.provider,'gemini');
+  assert.equal(m.calls.length,2);
+  assert.ok(m.calls.every(c=>c.url.includes('gemini-3.5-flash-lite')));
+});
+test('alternate Gemini model succeeds after primary outage, same conversation',async()=>{
+  const m=mock({geminiStatuses:[503,503,200]});
+  m.env.GEMINI_FALLBACK_MODEL='gemini-3.8-flash';
+  const history=[{question:'Bagaimana cara hemat?',answer:'Pisahkan kebutuhan.'}];
+  const data=await (await m.handler(chatRequest('emang iya?',history),m.env)).json();
+  assert.equal(data.model,'Gemini / gemini-3.8-flash');
+  assert.equal(m.calls.length,3);
+  assert.match(m.calls[2].url,/gemini-3.8-flash/);
+  assert.deepEqual(m.calls[0].body.contents,m.calls[2].body.contents);
+});
+test('free router uses JSON validation without native schema routing requirement',async()=>{
+  const m=mock({geminiStatus:429});
+  m.env.GEMINI_FALLBACK_MODEL='gemini-3.8-flash';
+  const data=await (await m.handler(chatRequest('halo'),m.env)).json();
+  assert.equal(data.provider,'openrouter');
+  assert.equal(m.calls.length,3);
+  const body=m.calls[2].body;
+  assert.equal(body.provider.zdr,true);
+  assert.equal(body.provider.data_collection,'deny');
+  assert.equal('response_format' in body,false);
+  assert.equal('require_parameters' in body.provider,false);
+  assert.match(body.messages[0].content,/exactly one JSON object/);
+});
+test('rejected Gemini credentials skip the alternate model',async()=>{
+  const m=mock({geminiStatus:403});
+  m.env.GEMINI_FALLBACK_MODEL='gemini-3.8-flash';
+  assert.equal((await (await m.handler(chatRequest('halo'),m.env)).json()).provider,'openrouter');
+  assert.equal(m.calls.length,2);
 });

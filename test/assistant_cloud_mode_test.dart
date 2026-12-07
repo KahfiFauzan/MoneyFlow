@@ -13,6 +13,7 @@ class _FakeWorker extends AssistantClient {
   int checks = 0, requests = 0;
   final histories = <List<Map<String,String>>>[];
   final questions = <String>[];
+  bool failNext = false;
   @override
   Future<void> checkHealth() async { checks++; }
   @override
@@ -23,6 +24,10 @@ class _FakeWorker extends AssistantClient {
     histories.add(history.map((turn)=>Map<String,String>.from(turn)).toList());
     questions.add(question);
     requests++;
+    if (failNext) {
+      failNext=false;
+      throw const AssistantFailure('AI provider tidak tersedia (503).');
+    }
     return const AssistantReply('Jawaban dari Worker uji.', 'generative', 'test-model');
   }
 }
@@ -147,6 +152,30 @@ void main() {
     await send('coba kamu tanya');
     expect(worker.requests,3);
     expect(worker.histories.last,isEmpty);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('transient online error keeps selection and previous successful context',(tester)async{
+    final worker=_FakeWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Online'));
+    await tester.pumpAndSettle();
+    Future<void> send(String q) async {
+      await tester.enterText(find.byKey(const ValueKey('assistant-message-input')),q);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Kirim pesan'));
+      await tester.pumpAndSettle();
+    }
+    await send('Bagaimana cara lebih hemat?');
+    worker.failNext=true;
+    await send('emang iya?');
+    expect(find.text('Cloud terganggu'),findsOneWidget);
+    expect(find.textContaining('Mode AI Online tetap aktif'),findsOneWidget);
+    await send('coba jelaskan lagi');
+    expect(worker.requests,3);
+    expect(worker.histories.last,[{'question':'Bagaimana cara lebih hemat?','answer':'Jawaban dari Worker uji.'}]);
+    expect(find.text('AI online aktif'),findsOneWidget);
     expect(tester.takeException(),isNull);
   });
 

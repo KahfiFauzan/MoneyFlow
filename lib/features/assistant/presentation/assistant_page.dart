@@ -159,7 +159,8 @@ class _AssistantPageState extends State<AssistantPage> {
         !privateInput && !localRecord && OnlineConversation.canSend(question);
     final localAnswer = scenarioAnswer ?? (!cloudTopic && (!wantsOnline || !privateInput) ? recordAnswer : null);
     // Only consecutive actual online exchanges. Never include local data.
-    final priorOnline = messages.reversed.takeWhile((turn) => turn.source == 'AI online')
+    final priorOnline = messages.reversed.skipWhile((turn) => turn.source == 'Koneksi AI')
+        .takeWhile((turn) => turn.source == 'AI online')
         .take(4).toList().reversed;
     final publicHistory = OnlineConversation.safeHistory(priorOnline.map((turn) =>
         {'question':turn.question,'answer':turn.answer}).toList());
@@ -176,7 +177,7 @@ class _AssistantPageState extends State<AssistantPage> {
       source = 'Privasi lokal';
     } else if (cloudTopic) {
       try {
-        final reply = await client.ask(question, const {}, history: publicHistory).timeout(const Duration(seconds:40));
+        final reply = await client.ask(question, const {}, history: publicHistory).timeout(const Duration(seconds:70));
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : reply.source == 'privacy' ? 'Privasi lokal' : 'AI online';
         if (mounted) {
@@ -189,9 +190,9 @@ class _AssistantPageState extends State<AssistantPage> {
           model = reply.model;
         }
       } catch (e) {
-        final reason = e is AssistantFailure ? e.message : e is TimeoutException ? 'AI online tidak merespons dalam 40 detik.' : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
-        if (mounted) setState(() { connectionError = reason; cloudAnswered = false; online = false; });
-        answer = '$reason\n\nBelum ada jawaban dari model. Sambungkan ulang AI Online untuk melanjutkan percakapan, atau gunakan mode lokal untuk melihat catatan keuangan.';
+        final reason = e is AssistantFailure ? e.message : e is TimeoutException ? 'AI online tidak merespons dalam 70 detik.' : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
+        if (mounted) setState(() { connectionError = reason; cloudAnswered = false; });
+        answer = '$reason\n\nBelum ada jawaban dari model. Mode AI Online tetap aktif. Gunakan tombol coba lagi pada pesan ini atau kirim pesan berikutnya.';
         source = 'Koneksi AI';
       }
     } else {

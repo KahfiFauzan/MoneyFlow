@@ -26,9 +26,9 @@ function safeCode(error) {
   if (['INVALID_MODEL','PAID_MODEL_DISABLED','INCOMPLETE_MODEL_RESPONSE','INVALID_MODEL_RESPONSE'].includes(error?.message)) return error.message;
   return 'NETWORK_OR_RESPONSE_ERROR';
 }
-async function postJson(fetcher,url,headers,body) {
+async function postJson(fetcher,url,headers,body,timeoutMs) {
   const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 15000);
+  const timer = setTimeout(()=>controller.abort(), timeoutMs);
   try {
     const response = await fetcher(url,{
       method:'POST', headers:{'Content-Type':'application/json',...headers},
@@ -44,8 +44,7 @@ async function postJson(fetcher,url,headers,body) {
 function conversationTurns(prompt) {
   return typeof prompt === 'string' ? [{role:'user',content:prompt}] : prompt;
 }
-async function gemini(env,fetcher,system,prompt) {
-  const model=env.GEMINI_MODEL || GEMINI_MODEL;
+async function gemini(env,fetcher,system,prompt,model,timeoutMs) {
   if (!/^gemini-[a-z0-9.-]+$/.test(model)) throw Error('INVALID_MODEL');
   const data=await postJson(fetcher,
     'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
@@ -55,38 +54,69 @@ async function gemini(env,fetcher,system,prompt) {
       generationConfig:{maxOutputTokens:1536,responseMimeType:'application/json',
         ...(model==='gemini-3.5-flash-lite' ? {thinkingConfig:{thinkingLevel:'MINIMAL'}} : {}),
         responseJsonSchema:schema},
-    });
+    },timeoutMs);
   const candidate=data?.candidates?.[0];
   if (candidate?.finishReason!=='STOP') throw Error('INCOMPLETE_MODEL_RESPONSE');
   const text=candidate.content?.parts?.filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
   return {output:parseModelResult({response:text}),model:'Gemini / '+(data.modelVersion || model)};
 }
-async function openrouter(env,fetcher,system,prompt) {
+async function openrouter(env,fetcher,system,prompt,timeoutMs) {
   const model=env.OPENROUTER_MODEL || OPENROUTER_MODEL;
   // Refuse a paid fallback or silently changing the allowed model class.
   if (model!==OPENROUTER_MODEL && !model.endsWith(':free')) throw Error('PAID_MODEL_DISABLED');
   const data=await postJson(fetcher,'https://openrouter.ai/api/v1/chat/completions',
     {Authorization:'Bearer '+env.OPENROUTER_API_KEY,'X-Title':'MoneyFlow'},{
-      model,messages:[{role:'system',content:system},...conversationTurns(prompt)],
-      temperature:0.2,max_tokens:1200,
-      provider:{require_parameters:true,data_collection:'deny',zdr:true},
-      response_format:{type:'json_schema',json_schema:{name:'moneyflow_answer',strict:true,schema}},
-    });
+      model,messages:[{role:'system',content:system+'\nReturn exactly one JSON object with keys scope ("allowed", "outside" or "unsafe") and answer (a string). No surrounding prose or code fences.'},...conversationTurns(prompt)],
+      max_tokens:1536,
+      // Keep privacy requirements. Avoid demanding native JSON-schema support
+      // from the free router; locally validate the returned JSON instead.
+      provider:{data_collection:'deny',zdr:true},
+    },timeoutMs);
   const choice=data?.choices?.[0];
   if (choice?.finish_reason!=='stop') throw Error('INCOMPLETE_MODEL_RESPONSE');
   return {output:parseModelResult({response:choice.message?.content}),model:'OpenRouter / '+(data.model || model)};
 }
+// A single user message may use at most four provider attempts, under a
+// shared wall-clock budget. Never retry a quota/auth error on the same model.
+const transient = code => ['HTTP_502','HTTP_503','HTTP_504'].includes(code);
+const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 export async function generatePublicAnswer(env,fetcher,system,prompt) {
   const attempts=[];
-  for (const provider of configuredProviders(env)) {
+  const deadline=Date.now()+44000;
+  const primary=env.GEMINI_MODEL || GEMINI_MODEL;
+  const fallback=env.GEMINI_FALLBACK_MODEL;
+  const plan=[];
+  if (available(env.GEMINI_API_KEY)) {
+    plan.push({provider:'gemini',model:primary,primary:true});
+    if (available(fallback) && fallback!==primary) plan.push({provider:'gemini',model:fallback});
+  }
+  if (available(env.OPENROUTER_API_KEY)) plan.push({provider:'openrouter',model:env.OPENROUTER_MODEL || OPENROUTER_MODEL});
+  for (let i=0;i<plan.length && i<4;i++) {
+    const entry=plan[i];
+    const remaining=deadline-Date.now();
+    if (remaining<3000) break;
+    const started=Date.now();
     try {
-      const result = provider==='gemini'
-        ? await gemini(env,fetcher,system,prompt)
-        : await openrouter(env,fetcher,system,prompt);
-      return {...result,provider};
+      const result=entry.provider==='gemini'
+        ? await gemini(env,fetcher,system,prompt,entry.model,Math.min(14000,remaining))
+        : await openrouter(env,fetcher,system,prompt,Math.min(14000,remaining));
+      return {...result,provider:entry.provider};
     } catch (error) {
-      // Only fixed error codes, never keys, upstream payloads, prompts or user data.
-      attempts.push({provider,code:safeCode(error)});
+      const code=safeCode(error);
+      // Only fixed codes and known model labels. Never log keys or payloads.
+      attempts.push({provider:entry.provider,code});
+      // Fast temporary failure: one short backoff retry before changing models.
+      // No repeated retry loop and no retry for 429, 401, or 403.
+      if (entry.primary && transient(code) && Date.now()-started<2500 &&
+          deadline-Date.now()>30000) {
+        await delay(700);
+        plan.splice(i+1,0,{provider:'gemini',model:entry.model});
+      }
+      // A shared Gemini key rejected by authentication need not be tried on
+      // a second model. OpenRouter remains independently available.
+      if (entry.provider==='gemini' && ['HTTP_401','HTTP_403'].includes(code)) {
+        while (plan[i+1]?.provider==='gemini') plan.splice(i+1,1);
+      }
     }
   }
   throw new ProvidersUnavailable(attempts);
