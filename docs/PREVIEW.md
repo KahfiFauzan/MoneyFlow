@@ -1,4 +1,4 @@
-# MoneyFlow interactive preview — UI r5
+# MoneyFlow interactive preview — UI r6
 
 The redesign is maintained on **moneyflow-v3-financing-review**. Do not start an old checkout or an older downloaded APK. Check the active branch and stop any old Flutter run before starting.
 
@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d chrome -t lib/preview_main.dart --web-port=8084
 ```
 
-The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r5** and **Langganan & cicilan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
+The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r6** and **Langganan & cicilan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
 
 ## Actual interactive screens
 - Home: `?page=home`
@@ -31,3 +31,14 @@ The preview uses isolated in-memory examples, not Firebase account data. For the
 
 ## CI
 GitHub Actions builds the real Flutter preview and captures actual screenshots and video. The artifact `moneyflow-mobile-preview` includes `moneyflow-revision.txt` containing the exact build commit. The current Chrome screenshot artifact is `moneyflow-chrome-screenshots`. Use the newest successful run for this branch, not older artifacts. Visual approval still requires inspecting the rendered UI.
+
+## Chrome debug connection fallback (Windows)
+If Flutter reports AppConnectionException or a failed websocket connection, stop the old run with Ctrl+C. To review the same Flutter app without Chrome's managed debug connection, run:
+
+```powershell
+flutter run -d web-server -t lib/preview_main.dart --web-hostname=127.0.0.1 --web-port=8085
+```
+Open http://localhost:8085/?page=home&layout=mobile&theme=light&guide=off manually in Chrome. This is an alternative development server, not a separate design. Chrome debugger features may be unavailable. For a static release preview, build with `flutter build web --release --target=lib/preview_main.dart`, then run `python -m http.server 8085 --bind 127.0.0.1 --directory build/web` from the project root after stopping the other server. Reload after rebuilding. Never disable the firewall as a blanket workaround.
+
+## Dashboard wallet artwork
+The dashboard reuses the actual BankCardPreview, CardCatalog and saved wallet finishes. Swipe the card or use its previous/next controls; tap it to open the matching wallet details. The balance and cardholder name use the selected account and saved records. The artwork is illustrative and is not a bank-issued card image. Dashboard privacy removes the card deck and amounts.

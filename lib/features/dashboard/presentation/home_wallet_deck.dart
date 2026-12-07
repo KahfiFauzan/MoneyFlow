@@ -1,0 +1,103 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
+import '../../finance/domain/finance_summary.dart';
+import '../../wallets/domain/wallet.dart';
+import '../../wallets/domain/card_catalog.dart';
+import '../../wallets/presentation/bank_card_preview.dart';
+
+/// Uses saved wallet artwork, rather than generic balance tiles.
+/// All pointer types can drag the selected card; arrows and tap remain usable.
+class HomeWalletDeck extends StatefulWidget {
+  const HomeWalletDeck({super.key,required this.wallets,required this.summary,
+    required this.onOpenAll,required this.onOpen,this.accountName});
+  final List<Wallet> wallets;
+  final FinanceSummary summary;
+  final VoidCallback onOpenAll;
+  final ValueChanged<Wallet> onOpen;
+  final String? accountName;
+  @override State<HomeWalletDeck> createState()=>_HomeWalletDeckState();
+}
+
+class _HomeWalletDeckState extends State<HomeWalletDeck>{
+  String? selectedId;
+  double drag=0;
+  int get index {
+    final found=widget.wallets.indexWhere((wallet)=>wallet.id==selectedId);
+    return found<0?0:found;
+  }
+  void move(int delta){
+    final next=index+delta;
+    if(next<0||next>=widget.wallets.length)return;
+    setState(()=>selectedId=widget.wallets[next].id);
+  }
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Row(children:[
+        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600))),
+        TextButton(onPressed:widget.onOpenAll,child:Text(tr(context,'Lihat semua','View all'))),
+      ]),
+      if(widget.wallets.isEmpty)
+        Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(
+          tr(context,'Belum ada dompet.','No wallets yet.'),style:TextStyle(color:c.mutedForeground)))
+      else ...[
+        LayoutBuilder(builder:(context,bounds){
+          final width=(bounds.maxWidth-8).clamp(0.0,300.0).toDouble();
+          final wallet=widget.wallets[index];
+          final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
+          return GestureDetector(
+            key:const ValueKey('home-wallet-swipe'),
+            behavior:HitTestBehavior.opaque,
+            onHorizontalDragStart:(_)=>setState(()=>drag=0),
+            onHorizontalDragUpdate:(event)=>setState(()=>drag+=event.delta.dx),
+            onHorizontalDragCancel:()=>setState(()=>drag=0),
+            onHorizontalDragEnd:(event){
+              final velocity=event.primaryVelocity??0;
+              final direction=drag.abs()>=36?drag:velocity.abs()>=250?velocity:0;
+              setState(()=>drag=0);
+              if(direction!=0)move(direction<0?1:-1);
+            },
+            child:Padding(
+              padding:const EdgeInsets.symmetric(vertical:5),
+              child:Center(child:Transform.translate(
+                offset:Offset((drag*.15).clamp(-14.0,14.0).toDouble(),0),
+                child:AnimatedSwitcher(
+                  duration:motionDuration(context,200),
+                  child:SizedBox(
+                    key:ValueKey('home-wallet-art-${wallet.id}'),
+                    width:width,height:width*202/320,
+                    child:Semantics(button:true,label:tr(context,'Buka dompet ${wallet.name}','Open wallet ${wallet.name}'),
+                      child:Material(type:MaterialType.transparency,child:InkWell(
+                        key:ValueKey('home-wallet-open-${wallet.id}'),
+                        borderRadius:BorderRadius.circular(16),onTap:()=>widget.onOpen(wallet),
+                        child:BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
+                          style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
+                          balance:widget.summary.walletBalance(wallet.name),accountName:widget.accountName),
+                      )),
+                    ),
+                  ),
+                ),
+              )),
+            ),
+          );
+        }),
+        Row(children:[
+          IconButton(tooltip:tr(context,'Dompet sebelumnya','Previous wallet'),
+            onPressed:index>0?()=>move(-1):null,icon:const Icon(Icons.chevron_left_rounded)),
+          Expanded(child:Column(children:[
+            Text(widget.wallets[index].name,maxLines:1,overflow:TextOverflow.ellipsis,
+              style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+            Text('${index+1} / ${widget.wallets.length}',key:const ValueKey('home-wallet-position'),
+              style:TextStyle(color:c.mutedForeground,fontSize:11)),
+          ])),
+          IconButton(tooltip:tr(context,'Dompet berikutnya','Next wallet'),
+            onPressed:index+1<widget.wallets.length?()=>move(1):null,icon:const Icon(Icons.chevron_right_rounded)),
+        ]),
+        if(widget.wallets.length>1)Text(tr(context,'Geser kartu atau gunakan panah','Swipe the card or use the arrows'),
+          textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:c.mutedForeground)),
+      ],
+    ]);
+  }
+}

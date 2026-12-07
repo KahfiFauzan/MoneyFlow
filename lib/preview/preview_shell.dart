@@ -294,6 +294,7 @@ class _PreviewShellState extends State<PreviewShell> {
             if(mounted){setState(()=>demoBudget=amount==0?null:amount);}
           })),
         onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),
+        onWalletDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),
         onTransactions:()=>select(1),onAnalytics:()=>select(3),onSubscriptions:()=>select(4),
         onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),
         onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onExplore:openExplore,onNfc:()=>select(8),onEdit:(entry)=>record(entry:entry)),
@@ -332,7 +333,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 30), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text('Mode demo · UI r5',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text('Mode demo · UI r6',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),

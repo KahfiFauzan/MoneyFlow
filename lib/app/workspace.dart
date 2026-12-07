@@ -18,6 +18,7 @@ import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
 import '../features/wallets/domain/wallet.dart';
 import '../features/wallets/presentation/wallets_page.dart';
+import '../features/wallets/presentation/wallet_detail.dart';
 import '../features/cards/data/card_repository.dart';
 import '../features/cards/presentation/cards_section.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
@@ -186,6 +187,8 @@ class _WorkspaceState extends State<Workspace> {
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
+          onWalletDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:widget.user.displayName,
+            onStyle:()=>addWalletDialog(context,repository,existing:wallet,accountName:widget.user.displayName)),
           onSubscriptions: () => showObligations(tab:0),
           onBills: () => showObligations(), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),

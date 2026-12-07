@@ -11,7 +11,7 @@ import '../../wallets/domain/wallet.dart';
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
     required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics, required this.onSubscriptions,
-    this.onTransfer, this.accountName, this.onBills, this.financing,this.onSimulation,this.onCalendar,this.onGuide,this.onAssistant,this.profilePhoto,this.onProfile,this.onExplore,this.onNfc});
+    this.onTransfer, this.accountName, this.onBills, this.financing,this.onSimulation,this.onCalendar,this.onGuide,this.onAssistant,this.profilePhoto,this.onProfile,this.onExplore,this.onNfc,this.onWalletDetail});
   final FinanceSummary summary;
   final FinanceRepository repository;
   final List<Wallet> wallets;
@@ -21,6 +21,7 @@ class DashboardPage extends StatefulWidget {
   final String? accountName;
   final ProfilePhoto? profilePhoto;
   final VoidCallback? onProfile,onExplore,onNfc;
+  final ValueChanged<Wallet>? onWalletDetail;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -33,7 +34,7 @@ class _DashboardPageState extends State<DashboardPage> {
       budget:_Budget(summary:widget.summary,repository:widget.repository),onAdd:widget.onAdd,
       onTransfer:widget.onTransfer,onWallets:widget.onWallets,onTransactions:widget.onTransactions,
       onAnalytics:widget.onAnalytics,onSubscriptions:widget.onSubscriptions,onBills:widget.onBills,
-      onSimulation:widget.onSimulation,onCalendar:widget.onCalendar,onGuide:widget.onGuide,onAssistant:widget.onAssistant,onExplore:widget.onExplore,onNfc:widget.onNfc);
+      onSimulation:widget.onSimulation,onCalendar:widget.onCalendar,onGuide:widget.onGuide,onAssistant:widget.onAssistant,onExplore:widget.onExplore,onNfc:widget.onNfc,onWalletDetail:widget.onWalletDetail);
   }
 }
 
