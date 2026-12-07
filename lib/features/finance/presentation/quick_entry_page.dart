@@ -44,7 +44,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
   late final names = {...widget.wallets, if (widget.entry != null) widget.entry!.wallet}.toList();
   late String wallet = widget.entry?.wallet ??
     (names.contains(widget.initialWallet) ? widget.initialWallet! : '');
-  late bool choosing=widget.entry==null;
+  late bool choosing=widget.entry==null && !(widget.transfer&&names.contains(widget.initialWallet));
   late EntryMode mode = widget.transfer && names.length > 1 ? EntryMode.transfer
     : widget.entry?.isIncome == true ? EntryMode.income : EntryMode.expense;
   late DateTime date = widget.entry?.date ?? widget.initialDate ?? DateTime.now();

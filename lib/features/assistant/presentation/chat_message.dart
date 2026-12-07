@@ -70,9 +70,9 @@ class _ChatAnswerState extends State<ChatAnswer> {
           Text('${turn.source} · $time', style: TextStyle(color: colors.mutedForeground, fontSize: 11)),
         ]),
         const SizedBox(height: 9),
-        EntranceMotion(child: Padding(padding: const EdgeInsets.symmetric(vertical:4,horizontal:2),
-          child: SelectableText(turn.answer,
-            style: TextStyle(color: colors.foreground, fontSize: 15, height: 1.62)))),
+        EntranceMotion(child:Container(width:double.infinity,padding:const EdgeInsets.all(13),
+          decoration:BoxDecoration(color:colors.card,border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(13)),
+          child:SelectableText(turn.answer,style:TextStyle(color:colors.foreground,fontSize:14,height:1.6)))),
         if (turn.facts != null) ...[
           const SizedBox(height: 10),
           TextButton(onPressed: () => setState(() => expanded = !expanded),

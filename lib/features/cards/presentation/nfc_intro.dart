@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
 
 /// Shared by real card management and the isolated preview. No simulated
 /// NFC readings or fake balances.
@@ -14,13 +15,13 @@ class NfcIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      GlassHero(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _NfcEmblem(),
+      GlassHero(radius:20,child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        const Center(child:_NfcEmblem()),
         const SizedBox(height: 16),
-        Text(tr(context,'NFC & kartu e-money','NFC & e-money cards'),
-          style: const TextStyle(color: Color(0xFFF1F5FF), fontSize: 23, fontWeight: FontWeight.w700)),
+        Text(tr(context,'Tempelkan kartu di belakang ponsel','Hold your card behind the phone'),textAlign:TextAlign.center,
+          style: const TextStyle(color: Color(0xFFF1F5FF), fontSize:21,fontWeight:FontWeight.w600)),
         const SizedBox(height: 6),
-        Text(tr(context,'Cek saldo kartu yang kompatibel atau tautkan kartu ke catatanmu.','Read supported balances or link physical cards to your records.'),
+        Text(tr(context,'Baca saldo kartu yang kompatibel. Tidak mengubah atau mengisi ulang saldo.','Read compatible card balances. No balance changes or top-ups.'),textAlign:TextAlign.center,
           style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 13, height: 1.45)),
         const SizedBox(height: 16),
         ShadButton(expands: true, height: 45, onPressed: onScan,
@@ -33,8 +34,18 @@ class NfcIntro extends StatelessWidget {
             style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 12))),
       ])),
       const SizedBox(height: 16),
-      FrostedSurface(radius: 20, tintOpacity: .65, blurSigma: 18,
+      FrostedSurface(radius:15,tintOpacity:.96,blurSigma:12,
         padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr(context,'Kompatibilitas kartu','Card compatibility'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
+        const SizedBox(height:9),
+        for(final (name,supported) in [('Mandiri e-money',true),('BCA Flazz',false),('BRI BRIZZI',false),('BNI TapCash',false)])
+          Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+            Icon(supported?Icons.check_circle_outline:Icons.info_outline,size:18,color:supported?colors.primary:colors.mutedForeground),
+            const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontSize:13))),
+            Text(supported?tr(context,'Eksperimental','Experimental'):tr(context,'Catat manual','Manual record'),
+              style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+          ])),
+        const SizedBox(height:12),const Divider(),const SizedBox(height:10),
         Text(tr(context,'Cara menggunakan NFC','How to use NFC'),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
@@ -73,13 +84,20 @@ class NfcIntro extends StatelessWidget {
 
 class _NfcEmblem extends StatelessWidget {
   const _NfcEmblem();
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 62, height: 62, decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF5A85C5),Color(0xFF303F70),Color(0xFF62528F)]),
-      border: Border.all(color: const Color(0xAAACD4FF)),
-      boxShadow: const [BoxShadow(color: Color(0x334C8FE0), blurRadius: 12, offset: Offset(0,4))],
-    ), child: const Center(child: FlowGlyph(FlowGlyphKind.nfc, size: 33, color: Color(0xFFE1EDFF))));
+  @override Widget build(BuildContext context)=>SizedBox(
+    height:158,width:230,
+    child:Center(
+      child:Stack(alignment:Alignment.center,children:[
+        for(final size in [148.0,120.0,92.0])Container(width:size,height:size,
+          decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0xFF8AB4E3).withValues(alpha:.22)))),
+        TweenAnimationBuilder<double>(
+          tween:Tween(begin:0.0,end:1.0),duration:motionDuration(context,500),curve:Curves.easeOutCubic,
+          builder:(context,value,child)=>Transform.rotate(angle:-.12*value,
+            child:Transform.translate(offset:Offset(0,9*(1-value)),child:child)),
+          child:FrostedSurface(navy:true,radius:16,tintOpacity:.76,blurSigma:10,liquid:true,
+            child:const SizedBox(width:126,height:78,child:Center(child:Icon(Icons.contactless_outlined,color:Color(0xFFE2F0FF),size:42)))),
+        ),
+      ]),
+    ),
+  );
 }

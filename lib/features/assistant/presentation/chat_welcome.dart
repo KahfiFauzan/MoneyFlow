@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
+import '../../../shared/brand_lockup.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
 import '../../../shared/workspace_motion.dart';
@@ -42,18 +43,44 @@ class ChatWelcome extends StatelessWidget {
           Expanded(child:Text(item.$1,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w500))),
           Icon(Icons.arrow_outward_rounded,size:17,color:colors.mutedForeground),
         ])))));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const SizedBox(height:12),
+      const Center(child:MoneyFlowMark(size:48)),
+      const SizedBox(height:12),
+      Text('MoneyFlow AI',textAlign:TextAlign.center,style:TextStyle(color:colors.foreground,fontSize:24,fontWeight:FontWeight.w600)),
+      const SizedBox(height:5),
+      Text(name.isEmpty?'Asisten finansial pribadi':'Halo, $name. Mau cek apa hari ini?',textAlign:TextAlign.center,
+        style:TextStyle(color:colors.mutedForeground,fontSize:13,height:1.4)),
+      if(previewMode)Padding(padding:const EdgeInsets.only(top:5),child:Text('Berdasarkan transaksi contoh.',
+        textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:colors.mutedForeground))),
+      const SizedBox(height:22),
+      LayoutBuilder(builder:(context,b){
+        final width=(b.maxWidth-14)/3;
+        return Wrap(spacing:7,runSpacing:7,children:[
+          for(final item in prompts.take(3))
+            SizedBox(
+              width:width,
+              child:Material(
+                color:colors.card,borderRadius:BorderRadius.circular(12),
+                child:PressMotion(
+                  child:InkWell(
+                    onTap:()=>onPrompt(item.$2),borderRadius:BorderRadius.circular(12),
+                    child:Container(
+                      padding:const EdgeInsets.symmetric(vertical:12,horizontal:5),
+                      decoration:BoxDecoration(border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(12)),
+                      child:Column(children:[
+                        FlowGlyph.fromMaterial(item.$3,size:24,color:colors.primary),const SizedBox(height:8),
+                        SizedBox(height:34,child:Center(child:Text(item.$1,maxLines:2,overflow:TextOverflow.ellipsis,
+                          textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w500)))),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+      }),
       const SizedBox(height:8),
-      Text(name.isEmpty ? 'Mau cek apa hari ini?' : 'Halo, $name.',
-        style:TextStyle(color:colors.foreground,fontSize:27,fontWeight:FontWeight.w600,letterSpacing:-.45)),
-      const SizedBox(height:10),
-      Text(previewMode?'Tanya berdasarkan transaksi contoh MoneyFlow.':
-        'Tanyakan saldo, pengeluaran atau rencana keuanganmu.',
-        style:TextStyle(fontSize:15,height:1.5,color:colors.mutedForeground)),
-      const SizedBox(height:28),
-      Text('Coba tanyakan ini',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:colors.mutedForeground)),
-      const SizedBox(height:8),
-      for(final item in prompts.take(3))...[promptRow(item),const Divider(height:1)],
       Material(type:MaterialType.transparency,child:ExpansionTile(
         key:const ValueKey('assistant-more-prompts'),tilePadding:EdgeInsets.zero,
         expansionAnimationStyle:AnimationStyle(duration:motionDuration(context,260)),

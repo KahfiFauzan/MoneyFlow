@@ -187,8 +187,7 @@ class _AssistantPageState extends State<AssistantPage> {
       Padding(padding: const EdgeInsets.fromLTRB(18, 10, 14, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            if(wide) Expanded(child: Text('MoneyFlow AI', style: TextStyle(
-              color: colors.foreground, fontSize: 17, fontWeight: FontWeight.w600,letterSpacing:-.3))),
+            if(wide) const Expanded(child:Text('Percakapan',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600))),
             Expanded(child: Text(widget.previewMode ? 'Demo lokal' : checking
               ? 'Memeriksa Worker…' : online ? 'Cloud terpilih' : 'Di perangkat',
               maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -261,7 +260,7 @@ class _AssistantPageState extends State<AssistantPage> {
             if (inputError != null) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(liveRegion: true,
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
-            FrostedSurface(radius: 24, tintOpacity: .92, blurSigma: 18, liquid:true,padding: const EdgeInsets.all(7),
+            FrostedSurface(radius:22,tintOpacity:.97,blurSigma:18,liquid:true,padding:const EdgeInsets.all(6),
               child: Row(children: [
                 Expanded(child: ShadInput(controller: input, enabled: !busy && !checking && !voiceOpen,
                   placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
