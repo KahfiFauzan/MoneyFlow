@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   backend-tests:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r30]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -32,7 +32,7 @@ jobs:
       - run: npm test
 
   build-signed-apk:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r30]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -137,7 +137,7 @@ jobs:
           retention-days: 14
 
   build-iphone-ipa:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r30]'))
     uses: ./.github/workflows/ios-device-ipa.yml
     with:
       release_build: true
@@ -146,7 +146,7 @@ jobs:
 
   publish-signed-apk:
     needs: [backend-tests, build-signed-apk, build-iphone-ipa]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r30]'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -180,13 +180,15 @@ jobs:
             exit 1
           fi
           cat > notes.md <<'EOF'
-          MoneyFlow Android and iOS portfolio preview (r29). Android uses the permanent owner signing certificate; iPhone IPA is unsigned for Sideloadly or valid Apple provisioning.
+          MoneyFlow Android and iOS portfolio preview. Android uses the permanent owner signing certificate; iPhone IPA is unsigned for Sideloadly or valid Apple provisioning.
 
           This APK uses the permanent MoneyFlow signing certificate rather than the CI debug certificate. The build checks the certificate against the configured keystore, verifies APK signatures, checks selected high-risk permissions, and publishes a SHA-256 checksum and the merged permission report. These checks do not constitute a malware scan or guarantee that browsers, messaging apps or Play Protect will not warn.
 
           Existing debug-signed installations cannot be updated in place if their certificates differ. Verify backups and Firebase synchronization before migrating; do not uninstall blindly. Google Sign-In or other Firebase integrations may require registering the new certificate fingerprints.
 
           AI: conversational finance assistant, four recent online exchanges, versioned MoneyFlow product knowledge, finance principles, conversational examples and model fallback. The updated Cloudflare Worker must be deployed separately with its existing secrets; CI tests are mocked and do not establish live inference. General online chat goes to external providers; never submit personal data. Account records remain local.
+
+          r30: realistic contactless card material and issuer-specific artwork, swipeable gallery, saved-card designs, one-tap reading, opening light animation and scan/success feedback. The NFC protocol is unchanged. The radar reflects a pending session, not a fabricated reading or percentage. Device compatibility and latency require physical testing.
 
           NFC balance readers are experimental. Confirm results against the issuer's app. No top-up or physical card writes. iOS uses its separate Apple signing flow and NFC requires an authorized entitlement. This is a GitHub prerelease, not a Play Store or App Store publication.
           EOF

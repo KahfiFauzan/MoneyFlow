@@ -18,7 +18,7 @@ class _NfcAmbientStageState extends State<NfcAmbientStage> with SingleTickerProv
   @override
   void didChangeDependencies(){
     super.didChangeDependencies();
-    final next=TickerMode.of(context)&&(ModalRoute.of(context)?.isCurrent??true);
+    final next=TickerMode.valuesOf(context).enabled&&(ModalRoute.of(context)?.isCurrent??true);
     final allowed=next&&!MediaQuery.disableAnimationsOf(context)&&!MediaQuery.highContrastOf(context);
     if(allowed&&(!visible||!animate)) {phase.forward(from:0);}
     else if(!allowed){phase.stop();phase.value=1;}
@@ -79,7 +79,7 @@ class _NfcScanMotionState extends State<NfcScanMotion> with SingleTickerProvider
   @override
   void didChangeDependencies(){
     super.didChangeDependencies();
-    final enabled=TickerMode.of(context)&&!MediaQuery.disableAnimationsOf(context)&&!MediaQuery.highContrastOf(context);
+    final enabled=TickerMode.valuesOf(context).enabled&&!MediaQuery.disableAnimationsOf(context)&&!MediaQuery.highContrastOf(context);
     if(enabled&&!phase.isAnimating) phase.repeat();
     if(!enabled){phase.stop();phase.value=.4;}
   }

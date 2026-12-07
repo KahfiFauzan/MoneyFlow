@@ -81,7 +81,7 @@ class _NfcIntroState extends State<NfcIntro> {
                           duration:motionDuration(context,220),curve:Curves.easeOutCubic,
                           builder:(context,value,child)=>Transform.rotate(angle:value,child:child),
                           child:EmoneyCardFace(issuer:name,catalog:true,active:active),
-                        ))))));
+                        )))));
                 },
               )));
             }))),
@@ -133,7 +133,7 @@ class _NfcIntroState extends State<NfcIntro> {
             Text(tr(context,'Baca saldo segera saat kartu terdeteksi. Angkat setelah saldo muncul atau ponsel bergetar. Beberapa kartu perlu tetap berada dekat sensor sedikit lebih lama.','Reading starts when the card is detected. Remove it when the balance appears or the phone vibrates. Some cards need a little longer near the reader.'),
               style:TextStyle(fontSize:12,height:1.45,color:colors.mutedForeground)),
             const SizedBox(height:5),
-            Text(tr(context,'Hanya baca saldo, bukan top-up. Android: empat penerbit kompatibel; iOS: Mandiri dengan izin NFC.','Read-only, no top-up. Android: four compatible issuers; iOS: Mandiri with NFC permission.'),
+            Text(tr(context,'Pembacaan saldo eksperimental. Hanya baca saldo, bukan top-up. Android: empat penerbit kompatibel; iOS: Mandiri dengan izin NFC.','Read-only, no top-up. Android: four compatible issuers; iOS: Mandiri with NFC permission.'),
               style:TextStyle(fontSize:11,height:1.4,color:colors.mutedForeground)),
           ])),
         ])),

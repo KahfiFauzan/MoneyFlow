@@ -92,7 +92,7 @@ class EmoneyCardFace extends StatelessWidget {
                     const Text('moneyflow.',style:TextStyle(fontSize:11,fontWeight:FontWeight.w600)),
                   ]),
                 ])))),
-          ))),
+          )),
         ])),
       )),
     ));
