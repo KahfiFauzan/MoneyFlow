@@ -9,7 +9,8 @@ String idr(num value) {
   return '${value < 0 ? '−' : ''}Rp ${parts.join('.')}';
 }
 
-String monthLabel(DateTime d) {
+String monthLabel(DateTime d,{bool english=false}) {
+  if(english)return const ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.month-1];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   return months[d.month - 1];
 }
@@ -21,7 +22,7 @@ int? parseRupiah(String value) {
   return amount != null && amount <= 999999999999 ? amount : null;
 }
 
-String dateLabel(DateTime value) =>
-    '${value.day} ${monthLabel(value)} ${value.year}';
+String dateLabel(DateTime value,{bool english=false}) =>
+    '${value.day} ${monthLabel(value,english:english)} ${value.year}';
 String monthKey(DateTime value) =>
     '${value.year}-${value.month.toString().padLeft(2, '0')}';

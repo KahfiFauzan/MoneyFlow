@@ -157,17 +157,17 @@ class _WorkspaceState extends State<Workspace> {
   void openExplore()=>openExploreSheet(context, [
             ExploreAction(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,()=>showObligations()),
             ExploreAction(tr(context,'Cicilan','Installments'),Icons.credit_card_outlined,openInstallments),
-            ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
-            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
-            ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
+            ExploreAction(tr(context,'Transaksi','Transactions'), Icons.receipt_long_outlined, () => setState(() => selected = 1)),
+            ExploreAction(tr(context,'Simulasi cicilan','Installment calculator'),Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
+            ExploreAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,()=>setState(()=>selected=3)),
             ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
-            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Panduan pengguna','User guide'),Icons.help_outline,openGuide,group:ExploreGroup.settings),
             ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
-            ExploreAction('Langganan', Icons.repeat_rounded, () => showObligations(tab:0)),
-            ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(guideWallets)),
-            ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
+            ExploreAction(tr(context,'Langganan','Subscriptions'), Icons.repeat_rounded, () => showObligations(tab:0)),
+            ExploreAction(tr(context,'Kalender','Calendar'), Icons.calendar_month_outlined, () => openCalendar(guideWallets)),
+            ExploreAction(tr(context,'NFC & kartu e-money','NFC & e-money cards'), Icons.nfc, () => openEmoneyCards(context, cards)),
             ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
-            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Tentang MoneyFlow','About MoneyFlow'), Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
              ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
   ]);
 
@@ -261,7 +261,7 @@ class _WorkspaceState extends State<Workspace> {
              onPressed:closeAssistant,icon:const Icon(Icons.arrow_back_rounded)),
          IconButton(tooltip: widget.dark ? 'Mode terang' : 'Mode gelap', onPressed: () => widget.onThemeChanged(!widget.dark),
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
-        if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
+        const LanguageSwitch(),
         if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
         PopupMenuButton<String>(tooltip: 'Akun',icon:selected==0?const Icon(Icons.more_horiz_rounded):ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
           if (v == 'profile') await editProfilePhoto();
@@ -286,8 +286,8 @@ class _WorkspaceState extends State<Workspace> {
               ? tr(context,'Matikan animasi warna','Pause color motion')
               : tr(context,'Aktifkan animasi warna','Enable color motion'))),
           ])),
-          const PopupMenuItem(value: 'about', child: Text('Tentang MoneyFlow')),
-          const PopupMenuItem(value: 'logout', child: Text('Keluar')),
+          PopupMenuItem(value: 'about', child: Text(tr(context,'Tentang MoneyFlow','About MoneyFlow'))),
+          PopupMenuItem(value: 'logout', child: Text(tr(context,'Keluar','Sign out'))),
         ]),
       ]),
       body: GlassWorkspace(animateColors: animateColors, child: Column(children: [

@@ -101,20 +101,20 @@ class _PreviewShellState extends State<PreviewShell> {
   void openExplore()=>openExploreSheet(context,[
             ExploreAction(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,()=>select(7)),
             ExploreAction(tr(context,'Cicilan','Installments'),Icons.credit_card_outlined,()=>select(9)),
-            ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
-            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
-            ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
+            ExploreAction(tr(context,'Transaksi','Transactions'),Icons.receipt_long_outlined,()=>select(1)),
+            ExploreAction(tr(context,'Simulasi cicilan','Installment calculator'),Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
+            ExploreAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,()=>select(3)),
             ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,()=>openSpendingReview(context,entries,budget:demoBudget)),
-            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
-            ExploreAction('Langganan',Icons.repeat_rounded,()=>select(4)),
-            ExploreAction('NFC & kartu e-money',Icons.nfc,()=>select(8)),
-            ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
+            ExploreAction(tr(context,'Panduan pengguna','User guide'),Icons.help_outline,openGuide,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Langganan','Subscriptions'),Icons.repeat_rounded,()=>select(4)),
+            ExploreAction(tr(context,'NFC & kartu e-money','NFC & e-money cards'),Icons.nfc,()=>select(8)),
+            ExploreAction(tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Bahasa','Language'),Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context),group:ExploreGroup.settings),
-            ExploreAction('Reset data contoh',Icons.refresh,()=>setState((){wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;}),group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Reset data contoh','Reset demo data'),Icons.refresh,()=>setState((){wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;}),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
-            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Tentang MoneyFlow','About MoneyFlow'), Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
           ]);
 
   List<Wallet> sampleWallets() => [
@@ -333,7 +333,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 30), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text('Mode demo · UI r11',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r12','Demo mode · UI r12'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
@@ -345,7 +345,7 @@ class _PreviewShellState extends State<PreviewShell> {
             icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline),onPressed:openGuide),
           if(wide) IconButton(tooltip:animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'), icon: Icon(animateColors ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined),onPressed:()=>setState(()=>animateColors=!animateColors)),
-          if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
+          const LanguageSwitch(),
           if(!wide) IconButton(tooltip:tr(context,'Jelajah semua fitur','Explore all features'),
             icon:const Icon(Icons.more_horiz_rounded),onPressed:openExplore),
           if(wide) IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){

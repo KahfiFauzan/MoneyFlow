@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 /// Flutter's MIT-licensed Cupertino icons: one Apple-inspired interface vocabulary across platforms.
 enum FlowGlyphKind { home, wallet, bills, explore, add, record, reports, calendar,

@@ -21,11 +21,12 @@ class PreviewApp extends StatefulWidget {
 
 class _PreviewAppState extends State<PreviewApp> {
   bool dark = Uri.base.queryParameters['theme'] == 'dark';
-  bool english=false;
+  bool english=Uri.base.queryParameters['lang']=='en';
+  bool languageChanged=false;
   bool showIntro=Uri.base.queryParameters['page']=='welcome';
   @override void initState(){super.initState();_loadLanguage();}
-  Future<void> _loadLanguage() async {try{final prefs=await SharedPreferences.getInstance();if(mounted)setState(()=>english=prefs.getBool('moneyflow_preview_english')??false);}catch(_){}}
-  Future<void> _setLanguage(bool value) async {setState(()=>english=value);try{final prefs=await SharedPreferences.getInstance();await prefs.setBool('moneyflow_preview_english',value);}catch(_){}}
+  Future<void> _loadLanguage() async {try{final prefs=await SharedPreferences.getInstance();if(mounted&&!languageChanged&&!const ['id','en'].contains(Uri.base.queryParameters['lang']))setState(()=>english=prefs.getBool('moneyflow_preview_english')??false);}catch(_){}}
+  Future<void> _setLanguage(bool value) async {setState((){english=value;languageChanged=true;});try{final prefs=await SharedPreferences.getInstance();await prefs.setBool('moneyflow_preview_english',value);}catch(_){}}
   @override
   Widget build(BuildContext context) => MoneyFlowLanguage(english:english,onChange:_setLanguage,child:ShadApp(
     title: 'MoneyFlow Preview',

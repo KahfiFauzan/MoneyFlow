@@ -53,3 +53,6 @@ Card Page is a dedicated wallet route: full-size swipeable card first, matching 
 
 ## UI r11
 Navigation, four dashboard actions, wallet actions, desktop sidebar and Explore now share Flutter CupertinoIcons. Active home/wallet/navigation states use filled variants. The Apple-inspired icon font is MIT-licensed `cupertino_icons`, not Apple's proprietary SF Symbols font. Glass surfaces, card pages, logos and wallet selectors remain unchanged.
+
+## UI r12
+Transactions use a compact cash-flow summary, single search field, segmented control and optional filter sheet. The app header exposes ID/EN on mobile and desktop. Preview supports `lang=en` or `lang=id`; UI settings remain stored separately from data. User-entered transaction titles and wallet names are never translated or rewritten. Language coverage is incremental, not a claim of full localization.

@@ -76,3 +76,24 @@ Future<void> openLanguageMenu(BuildContext context) async {
     ]));
   if(choice!=null&&context.mounted)settings.onChange(choice);
 }
+
+/// Compact, accessible language switch on both narrow and wide screens.
+class LanguageSwitch extends StatelessWidget {
+  const LanguageSwitch({super.key});
+  @override Widget build(BuildContext context){
+    final en=MoneyFlowLanguage.maybeOf(context)?.english??false;
+    return TextButton(key:const ValueKey('language-switch'),onPressed:()=>openLanguageMenu(context),
+      style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:8),minimumSize:const Size(36,44)),
+      child:Text(en?'EN':'ID',semanticsLabel:en?'Language: English':'Bahasa: Indonesia',
+        style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)));
+  }
+}
+
+/// Translate known built-in categories for display only. Stored names remain unchanged.
+String categoryLabel(BuildContext context,String value){
+  if(MoneyFlowLanguage.maybeOf(context)?.english!=true)return value;
+  return const {'Makanan':'Food','Transportasi':'Transport','Belanja':'Shopping','Tagihan':'Bills',
+    'Hiburan':'Entertainment','Kesehatan':'Health','Gaji':'Salary','Pendidikan':'Education',
+    'Investasi':'Investment','Lainnya':'Other','Pemasukan':'Income','Pengeluaran':'Expense',
+    'Langganan':'Subscriptions','Cicilan':'Installments','Tunai':'Cash','Bonus':'Bonus' }[value]??value;
+}
