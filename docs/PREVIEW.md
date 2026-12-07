@@ -90,3 +90,6 @@ The manual/default card has a dedicated layout and an original vector savings ma
 
 ## UI r22 — consistent Cupertino Explore menu
 The actual app and isolated preview now explicitly select Cupertino icons for every Explore action, including distinct bill, transaction, installment, calculator, report, review, language and motion symbols. The menu uses a quiet grouped surface, small 32px icon tiles, 21px symbols, readable wrapping and 55px minimum tap targets, with single-column fallback for narrow width or large text. The existing modal close/route behavior and all feature callbacks are preserved. No new icon dependency, live blur or animation controller was added.
+
+## UI r23 — discoverable wallet archive controls
+Selected cards display two explicit actions directly beneath the card: Archive card and View archive (count). The existing Manage menu remains labelled and contains the archive action as well. Empty archive shows instructions and a return button instead of an unexplained blank list. The double-layer bottom sheet is replaced with a single opaque glass surface. When no active wallet exists the archive remains accessible beside Add wallet. No changes to balance, history, Firebase data or permanent deletion safeguards.

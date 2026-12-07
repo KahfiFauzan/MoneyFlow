@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../domain/wallet.dart';
@@ -29,7 +30,7 @@ Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
     if(!context.mounted)return false;
     final c=e.check;
     await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
-      title:Text(tr(dialog,'Dompet belum bisa dihapus','Wallet cannot be removed yet')),
+      title:Text(tr(dialog,'Dompet belum bisa diarsipkan','Wallet cannot be archived yet')),
       content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
         if(c.balance!=0)Text(tr(dialog,
           'Saldo tercatat belum nol. Selesaikan atau pindahkan saldo terlebih dahulu.',
@@ -46,7 +47,7 @@ Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
   }catch(_){
     if(context.mounted){
       await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
-      title:Text(tr(dialog,'Dompet belum dapat dihapus','Unable to remove wallet')),
+      title:Text(tr(dialog,'Dompet belum dapat diarsipkan','Unable to archive wallet')),
       content:Text(tr(dialog,'Periksa koneksi dan muat ulang daftar dompet, lalu coba lagi.','Check your connection, reload your wallets and try again.')),
       actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('OK'))]));
     }
@@ -59,22 +60,38 @@ Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
 Future<void> showArchivedWallets(BuildContext context,List<Wallet> archived,
     FinanceSummary summary,{required Future<void> Function(Wallet) onRestore,Future<void> Function(Wallet)? onDeletePermanently,bool hidden=false}) async {
   await showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,
-    showDragHandle:true,constraints:const BoxConstraints(maxWidth:440),
-    backgroundColor:ShadTheme.of(context).colorScheme.card,
+    showDragHandle:false,constraints:const BoxConstraints(maxWidth:440),
+    backgroundColor:Colors.transparent,barrierColor:Colors.black.withValues(alpha:.48),
+    sheetAnimationStyle:sheetMotion(context),
     builder:(sheet){
       bool busy=false;
       String? error;
       return StatefulBuilder(builder:(sheet,update)=>FrostedSurface(radius:20,tintOpacity:1,liquid:true,
         child:SafeArea(top:false,child:ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(sheet).height*.76),
-          child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(16,4,16,20),
+          child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(18,12,18,20),
             child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Center(child:Container(width:32,height:4,decoration:BoxDecoration(
+                color:ShadTheme.of(sheet).colorScheme.mutedForeground.withValues(alpha:.45),borderRadius:BorderRadius.circular(3)))),
+              const SizedBox(height:10),
               Row(children:[Expanded(child:Text(tr(sheet,'Arsip dompet','Archived wallets'),
                 style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600))),
                 IconButton(onPressed:busy?null:()=>Navigator.pop(sheet),icon:const Icon(CupertinoIcons.xmark,size:18))]),
               Text(tr(sheet,'Riwayat tetap tercatat. Pulihkan dompet untuk menggunakannya kembali.',
                 'History is preserved. Restore a wallet to use it again.')),
               const SizedBox(height:14),
-              if(archived.isEmpty)Text(tr(sheet,'Belum ada dompet di arsip.','No archived wallets.')),
+              if(archived.isEmpty)...[
+                const SizedBox(height:5),
+                Icon(CupertinoIcons.archivebox,size:34,color:ShadTheme.of(sheet).colorScheme.primary),
+                const SizedBox(height:12),
+                Text(tr(sheet,'Belum ada dompet di arsip.','No archived wallets.'),
+                  textAlign:TextAlign.center,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
+                const SizedBox(height:7),
+                Text(tr(sheet,'Pilih kartu aktif, lalu tekan Arsipkan kartu di bawah kartu tersebut.','Select an active card, then tap Archive card below it.'),
+                  textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:1.4,color:ShadTheme.of(sheet).colorScheme.mutedForeground)),
+                const SizedBox(height:13),
+                TextButton(key:const ValueKey('archive-empty-back'),onPressed:()=>Navigator.pop(sheet),
+                  child:Text(tr(sheet,'Kembali ke dompet','Back to wallets'))),
+              ],
               for(final wallet in archived)...[
                 ListTile(contentPadding:EdgeInsets.zero,title:Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis),
                   subtitle:Text(hidden?'••••••':idr(summary.walletBalance(wallet.name))),

@@ -44,18 +44,20 @@ void main(){
         },onRestore:(w)async=>update(()=>wallets=wallets.map((v)=>v.id==w.id?v.withArchived(false):v).toList()),
       )))));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('manage-wallet-a')));await tester.pumpAndSettle();
-    await tester.tap(find.text('Arsipkan dompet'));await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wallet-archive-list')));await tester.pumpAndSettle();
+    expect(find.text('Belum ada dompet di arsip.'),findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('archive-empty-back')));await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('archive-wallet-a')));await tester.pumpAndSettle();
     await tester.tap(find.text('Batal'));await tester.pumpAndSettle();
     expect(wallets.first.archived,isFalse);
-    await tester.tap(find.byKey(const ValueKey('manage-wallet-a')));await tester.pumpAndSettle();
-    await tester.tap(find.text('Arsipkan dompet'));await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('archive-wallet-a')));await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-archive-wallet')));await tester.pumpAndSettle();
     expect(wallets.first.archived,isTrue);
     expect(find.byKey(const ValueKey('wallet-card-a')),findsNothing);
     expect(find.byKey(const ValueKey('wallet-card-b')),findsOneWidget);
     expect(summary.balance,500);
     expect(summary.entries.length,3);
+    expect(find.text('Lihat arsip (1)'),findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('wallet-archive-list')));await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('restore-wallet-a')));await tester.pumpAndSettle();
     expect(wallets.first.archived,isFalse);
