@@ -87,7 +87,7 @@ class ProfilePhoto {
 class ProfilePhotoStore {
   const ProfilePhotoStore(this.accountId);
   final String accountId;
-  String get _key => 'moneyflow_profile_photo_v1_${accountId}';
+  String get _key => 'moneyflow_profile_photo_v1_$accountId';
 
   Future<ProfilePhoto?> load() async {
     final prefs=await SharedPreferences.getInstance();
