@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:moneyflow/shared/brand_logo.dart';
 import 'package:moneyflow/features/wallets/domain/card_catalog.dart';
 import 'package:moneyflow/features/wallets/presentation/bank_card_preview.dart';
 import 'package:moneyflow/features/wallets/presentation/card_finish.dart';
@@ -36,7 +38,17 @@ void main() {
             style: preset.finish, balance: 123456789, hideBalance: true, artOffset: 7)),
         ))));
         await tester.pumpAndSettle();
-        expect(find.text(preset.issuer), findsOneWidget);
+        final mark=tester.widget<BrandLogo>(find.byType(BrandLogo));
+        expect(mark.label,preset.issuer);
+        if(id=='cash'){
+          expect(find.text(preset.issuer),findsOneWidget);
+          expect(mark.asset,isNull);
+        }else{
+          expect(mark.asset,isNotNull,reason:id);
+          expect(find.byType(SvgPicture),findsOneWidget,reason:id);
+          expect(find.byKey(ValueKey('brand-logo-${mark.asset}')),findsOneWidget);
+          expect(find.text(preset.issuer),findsNothing,reason:'Use vector artwork, not text');
+        }
         expect(find.text('••••••••'), findsOneWidget);
         expect(find.textContaining('123.456.789'), findsNothing);
         final size = tester.getSize(find.byType(BankCardPreview));

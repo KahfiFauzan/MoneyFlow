@@ -9,7 +9,7 @@ class BrandLogo extends StatelessWidget {
   factory BrandLogo.wallet({required CardPreset preset,required String label,double width=42,double height=36,
     Color? cardInk,IconData? fallbackIcon,double fallbackSize=16}){
     final id=preset.id;
-    final base=id.startsWith('bca-')?'bca':id.startsWith('mandiri-')?'mandiri':
+    final base=id=='bri-tokopedia'?id:id.startsWith('bca-')?'bca':id.startsWith('mandiri-')?'mandiri':
       id.startsWith('bni-')?'bni':id.startsWith('bri-')?'bri':id;
     return BrandLogo(asset:_walletMarks[base],label:label,width:width,height:height,cardInk:cardInk,
       fallbackIcon:fallbackIcon,fallbackSize:fallbackSize);
@@ -27,6 +27,8 @@ class BrandLogo extends StatelessWidget {
     'jago':'jago','seabank':'seabank','superbank':'superbank','maybank':'maybank',
     'shopeepay':'shopee-pay','gopay':'gopay','dana':'dana','ovo':'ovo',
     'flazz':'bca','brizzi':'bri','tapcash':'bni',
+    'bri-tokopedia':'tokopedia','linkaja':'linkaja','cimb':'cimb-niaga','permata':'permata',
+    'danamon':'danamon','ocbc':'ocbc-nisp','jenius':'jenius','bank-neo':'bnc',
   };
   static const _serviceMarks=<String,String>{
     'youtube':'youtube','netflix':'netflix','spotify':'spotify','pegadaian':'pegadaian','gopaylater':'gopaylater',
@@ -39,9 +41,9 @@ class BrandLogo extends StatelessWidget {
     return Semantics(label:'Logo $label',image:true,child:Container(
       key:ValueKey('brand-logo-$asset'),width:width,height:height,
       padding:EdgeInsets.symmetric(horizontal:width>90?7:5,vertical:4),
-      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(cardInk!=null?5:8)),
+      decoration:BoxDecoration(color:cardInk==null?Colors.white:Colors.transparent,borderRadius:BorderRadius.circular(8)),
       child:SvgPicture.asset('assets/brands/$asset.svg',fit:BoxFit.contain,excludeFromSemantics:true,
-        colorFilter:asset=='youtube'?const ColorFilter.mode(Color(0xFFFF0000),BlendMode.srcIn):null,
+        colorFilter:cardInk!=null?ColorFilter.mode(cardInk!,BlendMode.srcIn):asset=='youtube'?const ColorFilter.mode(Color(0xFFFF0000),BlendMode.srcIn):null,
         errorBuilder:(context,error,stack)=>fallback(context)),
     ));
   }
