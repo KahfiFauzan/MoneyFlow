@@ -176,7 +176,7 @@ test('conversational followup gets actual previous messages in correct Gemini ro
 });
 test('conversation lets model determine semantic scope, not a topic allowlist',async()=>{
   const m=mock();
-  for(const q of ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?']){
+  for(const q of ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?', 'Berapa saldo dana darurat yang ideal?', 'Berapa pengeluaran bulanan yang wajar?']){
     assert.equal((await (await m.handler(chatRequest(q),m.env)).json()).source,'generative');
   }
   const outside=mock({scope:'outside'});

@@ -112,7 +112,7 @@ void main() {
   });
 
   test('online privacy routing does not impose a finance keyword allowlist', () {
-    for (final q in ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?']) {
+    for (final q in ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?', 'Berapa saldo dana darurat yang ideal?', 'Berapa pengeluaran bulanan yang wajar?']) {
       expect(OnlineConversation.canSend(q),isTrue,reason:q);
     }
     for (final q in ['Berapa saldo saya?', 'Ringkasan cicilan saya', 'Gaji saya 5 juta', 'Gaji 5 juta', 'OTP: 123456', 'email saya a@example.com']) {

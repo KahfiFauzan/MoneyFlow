@@ -12,6 +12,7 @@ class OnlineConversation {
   static final _bare = RegExp(r'^(?:saldo|saldoku|saldo saya|dompet saya|semua dompet|tagihan|cicilan|angsuran|langganan|ringkasan|arus kas|pemasukan|pengeluaran|anggaran|transaksi|kategori pengeluaran)[!.?\s]*$', caseSensitive: false);
   static final _recordPersonal = RegExp(r'\b(?:arus kas|saldo|saldoku|tagihan|tagihanku|cicilan|cicilanku|pengeluaran|pengeluaranku|pemasukan|anggaran|kategori|boros)\b', caseSensitive: false);
   static final _advice = RegExp(r'\b(?:cara|tips|strategi|belajar|mulai|agar|supaya)\b', caseSensitive: false);
+  static final _general = RegExp(r'\b(?:ideal(?:nya)?|sebaiknya|normal(?:nya)?|umumnya|secara umum|yang wajar|aturan|rumus|rekomendasi|perbedaan|pengertian|contoh|misal(?:nya)?|generally|typical|recommended)\b', caseSensitive: false);
   static final _repeat = RegExp(r'^(?:emang iya|memang iya|iya kah|iyakah|yakin|serius|benar|bener|cek lagi|hitung ulang|kok bisa|masa sih|are you sure|really)[!.?\s]*$', caseSensitive: false);
 
   static bool hasPrivateText(String text) => _identifiers.hasMatch(text) ||
@@ -22,8 +23,10 @@ class OnlineConversation {
     if (!_records.hasMatch(q) || _hypothetical.hasMatch(q)) return false;
     if (_bare.hasMatch(q)) return true;
     if (_personal.hasMatch(q) && (_recorded.hasMatch(q) || _lookup.hasMatch(q) ||
-        _recordPersonal.hasMatch(q)) && !_advice.hasMatch(q)) return true;
-    if (_guidance.hasMatch(q)) return false;
+        _recordPersonal.hasMatch(q)) && !_advice.hasMatch(q)) {
+      return true;
+    }
+    if (_guidance.hasMatch(q) || (_general.hasMatch(q) && !_personal.hasMatch(q))) return false;
     return _lookup.hasMatch(q) || _recorded.hasMatch(q);
   }
 

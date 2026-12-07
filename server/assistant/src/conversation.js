@@ -11,6 +11,7 @@ const recorded = /\b(?:tercatat|catatanku|di moneyflow|bulan ini|bulan lalu|hari
 const bare = /^(?:saldo|saldoku|saldo saya|dompet saya|semua dompet|tagihan|cicilan|angsuran|langganan|ringkasan|arus kas|pemasukan|pengeluaran|anggaran|transaksi|kategori pengeluaran)[!.?\s]*$/i;
 const recordPersonal = /\b(?:arus kas|saldo|saldoku|tagihan|tagihanku|cicilan|cicilanku|pengeluaran|pengeluaranku|pemasukan|anggaran|kategori|boros)\b/i;
 const advice = /\b(?:cara|tips|strategi|belajar|mulai|agar|supaya)\b/i;
+const general = /\b(?:ideal(?:nya)?|sebaiknya|normal(?:nya)?|umumnya|secara umum|yang wajar|aturan|rumus|rekomendasi|perbedaan|pengertian|contoh|misal(?:nya)?|generally|typical|recommended)\b/i;
 export function privateText(text) {
   return identifiers.test(text) || (money.test(text) && (personal.test(text) || !hypothetical.test(text)));
 }
@@ -19,7 +20,7 @@ export function localRecord(text) {
   if (!records.test(q) || hypothetical.test(q)) return false;
   if (bare.test(q)) return true;
   if (personal.test(q) && (recorded.test(q) || lookup.test(q) || recordPersonal.test(q)) && !advice.test(q)) return true;
-  if (guidance.test(q)) return false;
+  if (guidance.test(q) || (general.test(q) && !personal.test(q))) return false;
   return lookup.test(q) || recorded.test(q);
 }
 function validQuestion(text) {
