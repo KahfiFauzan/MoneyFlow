@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
+import '../../../shared/workspace_motion.dart';
+import '../../../shared/fintech_surface.dart';
 import '../domain/service_catalog.dart';
 import '../domain/subscription.dart';
 
@@ -9,8 +11,10 @@ Future<Subscription?> openSubscriptionEditor(BuildContext context, List<String> 
     {Subscription? existing}) {
   return showModalBottomSheet<Subscription>(
     context: context, isScrollControlled: true, useSafeArea: true,
-    showDragHandle: true, constraints: const BoxConstraints(maxWidth: 540),
-    builder: (_) => _SubscriptionEditor(wallets: wallets, existing: existing),
+    showDragHandle:false,constraints:const BoxConstraints(maxWidth:540),
+    sheetAnimationStyle:sheetMotion(context),backgroundColor:Colors.transparent,
+    builder:(_) => FrostedSurface(radius:26,tintOpacity:.88,blurSigma:24,liquid:true,
+      child:Material(type:MaterialType.transparency,child:_SubscriptionEditor(wallets:wallets,existing:existing))),
   );
 }
 

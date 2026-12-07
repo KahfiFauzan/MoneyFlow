@@ -117,3 +117,25 @@ class WorkspaceRouteMotion extends PageTransitionsBuilder {
       position:eased.drive(Tween(begin:const Offset(0,.025),end:Offset.zero)),child:child));
   }
 }
+
+/// Shared modal route for tasks, with deliberate entrance and exit on every
+/// platform. The underlying workspace and scroll state are not reconstructed.
+/// Explicit dismiss/back retains the form's PopScope and save guards.
+Future<T?> pushFeature<T>(BuildContext context,WidgetBuilder builder){
+  final enter=motionDuration(context,380),exit=motionDuration(context,270);
+  return Navigator.of(context).push<T>(PageRouteBuilder<T>(
+    fullscreenDialog:true,transitionDuration:enter,reverseTransitionDuration:exit,
+    pageBuilder:(context,animation,secondaryAnimation)=>builder(context),
+    transitionsBuilder:(context,animation,secondaryAnimation,child){
+      if(MediaQuery.disableAnimationsOf(context))return child;
+      final eased=animation.drive(CurveTween(curve:Curves.easeOutCubic));
+      return FadeTransition(
+        key:const ValueKey('feature-route-fade'),
+        opacity:eased.drive(Tween<double>(begin:.20,end:1)),
+        child:SlideTransition(
+          key:const ValueKey('feature-route-slide'),
+          position:eased.drive(Tween<Offset>(begin:const Offset(0,.085),end:Offset.zero)),
+          child:ScaleTransition(scale:eased.drive(Tween<double>(begin:.97,end:1)),child:child)));
+    },
+  ));
+}

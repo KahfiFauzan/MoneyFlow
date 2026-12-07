@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/workspace_motion.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../domain/wallet.dart';
 import '../domain/card_catalog.dart';
@@ -9,9 +10,8 @@ import '../../../shared/fintech_surface.dart';
 
 Future<void> openWalletEditor(BuildContext context, {
   required Future<void> Function(Wallet) onSave, Wallet? existing, CardPreset? initialPreset, String? accountName,
-}) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
-  builder: (_) => _WalletEditor(onSave: onSave, existing: existing, initialPreset: initialPreset,
-    accountName: accountName)));
+}) => pushFeature<void>(context, (_) => _WalletEditor(onSave: onSave, existing: existing, initialPreset: initialPreset,
+    accountName: accountName));
 
 class _WalletEditor extends StatefulWidget {
   const _WalletEditor({required this.onSave, this.existing, this.initialPreset, this.accountName});

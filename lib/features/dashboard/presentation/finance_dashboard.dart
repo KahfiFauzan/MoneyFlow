@@ -135,7 +135,7 @@ class FinanceDashboard extends StatelessWidget {
         final dark=Theme.of(context).brightness==Brightness.dark;
         final highContrast=MediaQuery.highContrastOf(context);
         final stage=highContrast?colors.card:dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8);
-        return ListView(key:const ValueKey('moneyflow-dashboard-v5'),padding:const EdgeInsets.only(bottom:112),children:[
+        return ListView(key:const ValueKey('moneyflow-dashboard-v5'),padding:EdgeInsets.only(bottom:112+MediaQuery.paddingOf(context).bottom),children:[
           // One distinct banking overview, rather than a stack of unrelated cards.
           Container(key:const ValueKey('home-overview-stage'),padding:const EdgeInsets.fromLTRB(20,12,20,18),
             decoration:BoxDecoration(color:stage,borderRadius:const BorderRadius.vertical(bottom:Radius.circular(26))),

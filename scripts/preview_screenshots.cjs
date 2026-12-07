@@ -52,6 +52,26 @@ async function main() {
         await page.close();
         if (failures.length) throw Error(failures.join('\n'));
     }
+    // Capture the real interaction, not a generated animation. First open the
+    // isolated demo home, then press the centered record control and dismiss it.
+    const interactionContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,
+      recordVideo:{dir:path.join(out,'interaction-video'),size:{width:390,height:844}}});
+    const interaction=await interactionContext.newPage();
+    const interactionErrors=[];
+    interaction.on('pageerror',error=>interactionErrors.push(error.message));
+    await interaction.addInitScript(()=>{window.__mfFirstFrame=false;window.addEventListener('flutter-first-frame',()=>{window.__mfFirstFrame=true;},{once:true});});
+    await interaction.goto('http://127.0.0.1:8788/?theme=dark&page=home&guide=off&motion=off',{waitUntil:'domcontentloaded'});
+    await interaction.waitForFunction(()=>window.__mfFirstFrame===true,{},{timeout:60000});
+    await interaction.evaluate(()=>document.fonts.ready);
+    await interaction.waitForTimeout(700);
+    await interaction.mouse.click(195,802);
+    await interaction.waitForTimeout(900);
+    await interaction.screenshot({path:path.join(out,'390x844-dark-record.png')});
+    await interaction.mouse.click(28,28);
+    await interaction.waitForTimeout(700);
+    await interaction.screenshot({path:path.join(out,'390x844-dark-record-closed.png')});
+    await interactionContext.close();
+    if(interactionErrors.length)throw Error(interactionErrors.join('\n'));
     const motion = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
     const motionFailures = [];
     motion.on('pageerror',error=>motionFailures.push(error.message));

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/workspace_motion.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
@@ -10,8 +11,7 @@ Future<void> openFinancingEditor(BuildContext context, {
   required Future<void> Function(FinancingPlan) onSave,
   FinancingPlan? existing,
   bool simulationOnly=false,
-}) => Navigator.of(context).push<void>(MaterialPageRoute(
-  fullscreenDialog: true, builder: (_) => _FinancingEditor(onSave: onSave, existing: existing,simulationOnly:simulationOnly)));
+}) => pushFeature<void>(context,(_) => _FinancingEditor(onSave: onSave, existing: existing,simulationOnly:simulationOnly));
 
 class _FinancingEditor extends StatefulWidget {
   const _FinancingEditor({required this.onSave, this.existing,required this.simulationOnly});

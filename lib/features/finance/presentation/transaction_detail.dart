@@ -2,19 +2,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../core/app_theme.dart';
+import '../../../shared/workspace_motion.dart';
+import '../../../shared/fintech_surface.dart';
 import '../domain/finance_entry.dart';
 
 Future<void> openTransactionDetail(BuildContext context, FinanceEntry entry, {
     ValueChanged<FinanceEntry>? onEdit, ValueChanged<FinanceEntry>? onDelete}) async {
+  Future<String?>? closed;
   final action = await showModalBottomSheet<String>(
     context: context, isScrollControlled: true, useSafeArea: true,
-    showDragHandle: true, constraints: const BoxConstraints(maxWidth: 520),
-    builder: (context) => SafeArea(top: false, child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    showDragHandle:false,constraints:const BoxConstraints(maxWidth:520),
+    backgroundColor:Colors.transparent,sheetAnimationStyle:sheetMotion(context),
+    builder:(sheet){
+      closed=ModalRoute.of<String>(sheet)?.completed;
+      return FrostedSurface(radius:26,tintOpacity:.88,blurSigma:24,liquid:true,child:Material(type:MaterialType.transparency,child:SafeArea(top:false,child:Padding(
+      padding:const EdgeInsets.fromLTRB(24,24,24,24),
       child: SingleChildScrollView(child: _Detail(entry: entry,
-        canEdit: onEdit != null && !entry.isTransfer, canDelete: onDelete != null)),
-    )),
+        canEdit:onEdit!=null&&!entry.isTransfer,canDelete:onDelete!=null)),
+    ))));},
   );
+  if(action!=null)await closed;
   if (!context.mounted) return;
   if (action == 'edit') onEdit?.call(entry);
   if (action == 'delete') onDelete?.call(entry);

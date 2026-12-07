@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/workspace_motion.dart';
+import '../../../shared/fintech_surface.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
@@ -11,9 +13,8 @@ Future<void> openQuickEntry(BuildContext context, {
   required List<String> wallets, required Future<void> Function(TransactionDraft) onSave,
   List<FinanceEntry> recent = const [], FinanceEntry? entry,
   String? initialWallet, DateTime? initialDate, bool transfer = false,
-}) => Navigator.of(context).push<void>(MaterialPageRoute(fullscreenDialog: true,
-  builder: (_) => QuickEntryPage(wallets: wallets, recent: recent, entry: entry,
-    initialWallet: initialWallet, initialDate: initialDate, transfer: transfer, onSave: onSave)));
+}) => pushFeature<void>(context, (_) => QuickEntryPage(wallets: wallets, recent: recent, entry: entry,
+    initialWallet: initialWallet, initialDate: initialDate, transfer: transfer, onSave: onSave));
 
 class QuickEntryPage extends StatefulWidget {
   const QuickEntryPage({super.key, required this.wallets, required this.onSave,
@@ -135,10 +136,11 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
           child: InkWell(borderRadius: BorderRadius.circular(10),
             onTap: busy || choices.isEmpty ? null : () async {
               final selected = await showModalBottomSheet<String>(context: context,
-                showDragHandle: true, useSafeArea: true, isScrollControlled: true,
-                builder: (sheet) => SafeArea(top: false, child: ConstrainedBox(
+                showDragHandle: false, useSafeArea: true, isScrollControlled: true,
+                sheetAnimationStyle:sheetMotion(context),backgroundColor:Colors.transparent,
+                builder: (sheet) => FrostedSurface(radius:26,tintOpacity:.86,blurSigma:22,liquid:true,child:Material(type:MaterialType.transparency,child:SafeArea(top: false, child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .65),
-                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     children: [
                       Padding(padding: const EdgeInsets.only(bottom: 10),
                         child: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
@@ -146,7 +148,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                         ListTile(contentPadding: EdgeInsets.zero, title: Text(option),
                           trailing: value == option ? const Icon(Icons.check_rounded) : null,
                           onTap: () => Navigator.pop(sheet, option)),
-                    ]))));
+                    ]))))));
               if (mounted && !busy && selected != null) {
                 change(selected);
               }
@@ -184,14 +186,28 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
-              Row(children: [
-                for (final choice in modes) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: choice == mode
-                    ? ShadButton(expands: true, height: 40, padding: EdgeInsets.zero,
-                        enabled: !busy, onPressed: () => changeMode(choice), child: FittedBox(fit: BoxFit.scaleDown, child: Text(choice.label)))
-                    : ShadButton.outline(expands: true, height: 40, padding: EdgeInsets.zero,
-                        enabled: !busy, onPressed: () => changeMode(choice), child: FittedBox(fit: BoxFit.scaleDown, child: Text(choice.label))))),
-              ]),
+              // One moving indicator, not two button styles that jump on tap.
+              Container(height:48,padding:const EdgeInsets.all(4),
+                decoration:BoxDecoration(color:colors.muted,borderRadius:BorderRadius.circular(15)),
+                child:LayoutBuilder(builder:(context,bounds){
+                  final slot=bounds.maxWidth/modes.length;
+                  final index=modes.indexOf(mode).clamp(0,modes.length-1);
+                  return Stack(children:[
+                    AnimatedPositioned(key:const ValueKey('entry-mode-indicator'),
+                      duration:motionDuration(context,280),curve:Curves.easeOutQuart,
+                      left:slot*index,top:0,bottom:0,width:slot,
+                      child:DecoratedBox(decoration:BoxDecoration(color:colors.primary,
+                        borderRadius:BorderRadius.circular(11)))),
+                    Positioned.fill(child:Material(type:MaterialType.transparency,child:Row(children:[
+                      for(final choice in modes)Expanded(child:Semantics(button:true,selected:choice==mode,
+                        child:PressMotion(enabled:!busy,child:InkWell(
+                          onTap:busy?null:()=>changeMode(choice),borderRadius:BorderRadius.circular(11),
+                          child:Center(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),
+                            child:FittedBox(fit:BoxFit.scaleDown,child:Text(choice.label,style:TextStyle(
+                              fontSize:13,fontWeight:FontWeight.w600,color:choice==mode?colors.primaryForeground:colors.foreground))))))))),
+                    ]))),
+                  ]);
+                })),
               const SizedBox(height: 18),
               Text('Nominal', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
               const SizedBox(height: 5),
@@ -223,7 +239,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                 ]),
                 const SizedBox(height: 10),
               ],
-              LayoutBuilder(builder: (context, bounds) {
+              AnimatedSize(duration:motionDuration(context,280),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,child:LayoutBuilder(builder: (context, bounds) {
                 final source = select(isTransfer ? 'Dari dompet' : 'Dompet', names, wallet,
                   (value) => setState(() {
                     wallet = value;
@@ -240,7 +256,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                       Expanded(child: source), const SizedBox(width: 12), Expanded(child: destination)])
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       source, const SizedBox(height: 8), destination]);
-              }),
+              })),
               const SizedBox(height: 15),
               AmountKeypad(onKey: keyPressed, enabled: !busy),
               if (hasOperators)
@@ -268,8 +284,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                   icon: details ? Icons.expand_less : Icons.add_rounded,
                   onTap: busy ? null : () => setState(() => details = !details),
                 ),
-                if (details) ShadInput(controller: note, enabled: !busy,
-                  placeholder: const Text('Contoh: Makan siang')),
+                AnimatedSize(duration:motionDuration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,
+                  child:details?ShadInput(controller:note,enabled:!busy,placeholder:const Text('Contoh: Makan siang')):const SizedBox.shrink()),
               ] else
                 Text('Transfer hanya memindahkan saldo yang tercatat di MoneyFlow.',
                   style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
