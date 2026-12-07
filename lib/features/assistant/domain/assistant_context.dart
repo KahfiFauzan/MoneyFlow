@@ -11,6 +11,13 @@ class AssistantContext {
   // Null means the data is not available, not that there are no subscriptions.
   final List<Subscription>? subscriptions;
 
+  /// Advice/explanation requests are not the same as exact personal-record lookups.
+  /// Cloud mode routes these to the model without sending raw wallet/card records.
+  static bool isGuidanceQuestion(String question) {
+    final q = question.trim().toLowerCase();
+    return RegExp(r'\b(bagaimana|gimana|cara|tips|strategi|saran|jelaskan|mengapa|kenapa|apakah|rekomendasi|how|why|explain|advice|suggest|should)\b|\bapa (itu|bedanya|manfaat|risiko)\b|\bwhat (is|are|does)\b|\bhow to\b').hasMatch(q);
+  }
+
   String? answer(String question) {
     final q = question.toLowerCase();
     if (q.contains('langganan') || q.contains('tagihan') || q.contains('jatuh tempo') ||
@@ -49,7 +56,7 @@ class AssistantContext {
       }
     }
     if (q.contains('nfc') || q.contains('e-money') || q.contains('emoney')) {
-      return 'Buka Dompet, lalu bagian kartu e-money. Di Android, NFC dapat digunakan untuk mengenali kartu yang telah didaftarkan. Saldo dicatat manual; MoneyFlow tidak membaca saldo bank atau melakukan top-up otomatis.';
+      return 'Buka menu NFC & kartu e-money. Android dan iPhone yang memiliki izin NFC dapat mengenali tag yang kompatibel. Cek saldo eksperimental tersedia untuk Mandiri e-money tertentu; Flazz, BRIZZI dan TapCash masih dicatat manual. Periksa saldo dengan aplikasi penerbit. MoneyFlow tidak membaca saldo bank atau melakukan top-up.';
     }
     return null;
   }

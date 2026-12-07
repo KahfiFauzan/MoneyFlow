@@ -35,3 +35,6 @@ The exact localhost and 127.0.0.1 origins for port 8083 are permitted in wrangle
 Invoke-RestMethod 'https://moneyflow-assistant.fauzankahfi28.workers.dev/health'
 ```
 A health response of ok indicates reachable service and configured bindings, not successful inference. If health fails, check the actual deployed URL in the Cloudflare dashboard. The client now reports HTTP status where available, network/CORS failures, and refreshes a rejected Firebase token once. Never paste tokens or API keys into chat.
+
+## Routing and actual inference status
+Selecting Cloudflare AI confirms the health endpoint only. The app shows "AI online aktif" after receiving a valid generative answer; provider failures are explicitly labelled as local fallback. Direct record lookups and explicit savings simulations remain on-device. Advice and explanation questions (e.g. "Bagaimana cara mengelola PayLater?") use the selected online model, without sending raw wallet or card records. A failed connection can be retried without clearing the transcript. The active financing-review branch also runs backend tests. Updating repository source does not automatically redeploy the Worker; run the deployment commands above with authorized Cloudflare access.

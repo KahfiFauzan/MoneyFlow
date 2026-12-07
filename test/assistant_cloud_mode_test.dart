@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moneyflow/core/app_theme.dart';
 import 'package:moneyflow/features/assistant/data/assistant_client.dart';
+import 'package:moneyflow/features/assistant/domain/assistant_context.dart';
 import 'package:moneyflow/features/assistant/presentation/assistant_page.dart';
 import 'package:moneyflow/features/finance/domain/finance_summary.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -57,6 +58,34 @@ void main() {
     await tester.tap(find.text('Lokal'));
     await tester.pumpAndSettle();
     expect(find.text('Di perangkat'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('general guidance is distinguished from direct record lookups', () {
+    expect(AssistantContext.isGuidanceQuestion('Bagaimana cara mengelola PayLater?'), isTrue);
+    expect(AssistantContext.isGuidanceQuestion('Apa itu NFC?'), isTrue);
+    expect(AssistantContext.isGuidanceQuestion('Tagihan apa yang jatuh tempo?'), isFalse);
+    expect(AssistantContext.isGuidanceQuestion('Ringkasan cicilan saya'), isFalse);
+  });
+
+  testWidgets('cloud advice about installments reaches model while exact records stay local', (tester) async {
+    final worker = _FakeWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cloudflare AI'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Bagaimana cara mengelola PayLater?');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim pesan'));
+    await tester.pumpAndSettle();
+    expect(worker.requests, 1);
+    expect(find.text('AI online aktif'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Ringkasan cicilan saya');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kirim pesan'));
+    await tester.pumpAndSettle();
+    expect(worker.requests, 1);
+    expect(find.textContaining('Catatan cicilan belum dapat dimuat'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

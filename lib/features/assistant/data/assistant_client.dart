@@ -40,6 +40,11 @@ class AssistantClient {
       return await action();
     } on TimeoutException {
       throw const AssistantFailure('Waktu respons server habis. Coba lagi.');
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'network-request-failed') {
+        throw const AssistantFailure('Tidak dapat memperbarui sesi Firebase. Periksa koneksi internet.');
+      }
+      throw const AssistantFailure('Sesi Firebase tidak dapat diverifikasi. Masuk kembali ke MoneyFlow.');
     } on http.ClientException {
       throw const AssistantFailure('Tidak dapat menjangkau Worker. Periksa jaringan, URL, atau izin CORS browser.');
     }
