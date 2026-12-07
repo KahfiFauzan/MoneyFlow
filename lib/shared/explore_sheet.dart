@@ -52,10 +52,10 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
                       SizedBox(width:width,child:PressMotion(child:InkWell(
                         borderRadius:BorderRadius.circular(12),onTap:()=>Navigator.pop(sheet,action),
                         child:Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:12),
-                          decoration:BoxDecoration(color:colors.muted.withValues(alpha:.60),
+                          decoration:BoxDecoration(color:group==ExploreGroup.finance?colors.accent:colors.muted,
                             borderRadius:BorderRadius.circular(12)),
                           child:Row(children:[
-                            FlowGlyph.fromMaterial(action.icon,size:22,color:colors.foreground),
+                            FlowGlyph.fromMaterial(action.icon,size:22,color:group==ExploreGroup.finance?colors.accentForeground:colors.foreground),
                             const SizedBox(width:9),
                             Expanded(child:Text(action.label,maxLines:2,overflow:TextOverflow.ellipsis,
                               style:const TextStyle(fontSize:12.5,fontWeight:FontWeight.w500))),

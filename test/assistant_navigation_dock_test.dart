@@ -9,7 +9,7 @@ void main(){
     var page=6;
     await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
       home:Scaffold(body:StatefulBuilder(builder:(context,update)=>Align(
-        alignment:Alignment.bottomCenter,child:MobileDock(selected:page,billsIndex:7,assistantIndex:6,
+        alignment:Alignment.bottomCenter,child:MobileDock(selected:page,assistantIndex:6,
           onSelect:(i)=>update(()=>page=i),onAdd:(){},onExplore:(){}))))));
     await tester.pumpAndSettle();
     final opacity=find.byKey(const ValueKey('dock-selection-opacity'));

@@ -192,9 +192,10 @@ class _WorkspaceState extends State<Workspace> {
       if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
       return sync(Column(children: [
         Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,billsIndex:5,assistantIndex:4, onSelect: (value) => setState(() => selected = value),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,assistantIndex:4, onSelect: (value) => setState(() => selected = value),
           onAdd: () => addEntry(values),
           onExplore: () => openExploreSheet(context, [
+            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>setState(()=>selected=5)),
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),

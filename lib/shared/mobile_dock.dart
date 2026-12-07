@@ -5,42 +5,40 @@ import 'fintech_surface.dart';
 import 'workspace_motion.dart';
 import 'flow_glyph.dart';
 
-/// One moving selection capsule, four destinations, separate record action.
+/// Three compact destinations and a separate record action.
 class MobileDock extends StatelessWidget {
   const MobileDock({super.key, required this.selected, required this.onSelect,
-    required this.onAdd, required this.onExplore, this.billsIndex,this.assistantIndex});
+    required this.onAdd, required this.onExplore, this.assistantIndex});
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd, onExplore;
-  final int? billsIndex,assistantIndex;
+  final int? assistantIndex;
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
-    final active = selected == assistantIndex ? -1 : selected == 0 ? 0 : selected == 2 ? 1 : selected == (billsIndex ?? 3) ? 2 : 3;
+    final active = selected == assistantIndex ? -1 : selected == 0 ? 0 : selected == 2 ? 1 : 2;
     final items = [
       (tr(context,'Beranda','Home'), FlowGlyphKind.home, () => onSelect(0)),
       (tr(context,'Dompet','Wallets'), FlowGlyphKind.wallet, () => onSelect(2)),
-      (billsIndex == null ? tr(context,'Laporan','Reports') : tr(context,'Tagihan','Bills'),
-        billsIndex == null ? FlowGlyphKind.reports : FlowGlyphKind.bills, () => onSelect(billsIndex ?? 3)),
       (tr(context,'Jelajah','Explore'), FlowGlyphKind.explore, onExplore),
     ];
     return SafeArea(top: false, child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
-      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 7),
+      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
         child: Row(children: [
-          Expanded(child: FrostedSurface(radius: 32, tintOpacity: .73, blurSigma: 22,
-            padding: const EdgeInsets.all(5), child: SizedBox(height: 60,
+          Expanded(child: FrostedSurface(radius: 26, tintOpacity: .82, blurSigma: 20,
+            padding: const EdgeInsets.all(3), child: SizedBox(height: 50,
               child: LayoutBuilder(builder: (context, b) {
-                final slot = b.maxWidth / 4;
+                final slot = b.maxWidth / items.length;
                 return Stack(children: [
                   AnimatedPositioned(key: const ValueKey('dock-sliding-selection'),
                     duration: motionDuration(context, 330), curve: Curves.easeOutQuart,
                     left: (active<0?0:active) * slot + 2, width: slot - 4, top: 2, bottom: 2,
                     child: AnimatedOpacity(key:const ValueKey('dock-selection-opacity'),opacity:active<0?0:1,
                       duration:motionDuration(context,180),child:DecoratedBox(decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(27),
-                      color: c.accent,
+                      borderRadius: BorderRadius.circular(21),
+                      color: c.primary.withValues(alpha: contrast ? 1 : .22),
                       border: Border.all(color: c.primary.withValues(alpha: contrast ? .65 : .18)),
                     )))),
                   Positioned.fill(child: Material(type: MaterialType.transparency, child: Row(
@@ -70,13 +68,13 @@ class _DockItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
-    final ink = selected ? c.primary : c.foreground.withValues(alpha: .78);
+    final ink = selected ? (MediaQuery.highContrastOf(context)?c.primaryForeground:c.primary) : c.foreground.withValues(alpha: .82);
     return Semantics(selected: selected, button: true, child: Tooltip(message: label,
-      child: PressMotion(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(26),
+      child: PressMotion(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           AnimatedScale(scale: selected ? 1.11 : 1.0, duration: motionDuration(context, 190),
-            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 24, color: ink, selected: selected)),
-          const SizedBox(height: 5),
+            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 22, color: ink, selected: selected)),
+          const SizedBox(height: 3),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown,
             child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, color: ink,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500)))),
@@ -96,13 +94,13 @@ class _RecordAction extends StatelessWidget {
     return Semantics(button: true, child: Tooltip(message: tr(context,'Catat transaksi','Record transaction'),
       child: PressMotion(depth:.055,child: Material(color: Colors.transparent, shape: const CircleBorder(),
         child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: Container(
-          width: 62, height: 62, decoration: BoxDecoration(shape: BoxShape.circle,
+          width: 54, height: 54, decoration: BoxDecoration(shape: BoxShape.circle,
             color: c.primary,
             border: Border.all(color: c.primaryForeground.withValues(alpha:.12)),
             boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: .14),
               blurRadius: 8, offset: const Offset(0,3))]),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            FlowGlyph(FlowGlyphKind.add, size: 25, color: ink),
+            FlowGlyph(FlowGlyphKind.add, size: 22, color: ink),
             const SizedBox(height: 2),
             Text(tr(context,'Catat','Record'), style: TextStyle(color: ink,
               fontWeight: FontWeight.w700, fontSize: 10)),

@@ -98,6 +98,7 @@ class _PreviewShellState extends State<PreviewShell> {
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
   void openExplore()=>openExploreSheet(context,[
+            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>select(7)),
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
@@ -338,7 +339,7 @@ class _PreviewShellState extends State<PreviewShell> {
           ],
           Expanded(child:MotionPageStack(index:page,children:views)),
         ])),
-        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,billsIndex:7,assistantIndex:6,onSelect:select,onAdd:()=>record(),
+        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),
           onExplore:openExplore),
       ])),
     ))));

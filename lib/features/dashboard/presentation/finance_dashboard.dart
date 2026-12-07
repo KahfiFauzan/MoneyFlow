@@ -200,7 +200,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                 child:PressMotion(enabled:feature.onTap!=null,child:InkWell(
                   key:ValueKey('home-feature-${feature.icon.codePoint}'),
                   onTap:feature.onTap,borderRadius:BorderRadius.circular(13),
-                  child:Opacity(opacity:feature.onTap==null?.42:1,
+                  child:Opacity(opacity:feature.onTap == null ? .42 : 1,
                     child:Padding(padding:const EdgeInsets.symmetric(vertical:6,horizontal:2),child:Column(children:[
                       Container(width:48,height:48,decoration:BoxDecoration(
                         color:highContrast?c.primary:(dark?darkTiles:lightTiles)[feature.tone],
