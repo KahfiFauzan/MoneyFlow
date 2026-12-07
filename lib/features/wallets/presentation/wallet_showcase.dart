@@ -145,11 +145,6 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         ]);
       Widget manage(Wallet wallet)=>PopupMenuButton<String>(
         key:ValueKey('manage-wallet-${wallet.id}'),tooltip:tr(context,'Kelola dompet','Manage wallet'),
-        child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),
-          child:Row(mainAxisSize:MainAxisSize.min,children:[
-            Text(tr(context,'Kelola','Manage'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:colors.primary)),
-            const SizedBox(width:5),Icon(CupertinoIcons.ellipsis,size:19,color:colors.primary),
-          ])),
         enabled:!removing&&(!hidden||widget.onStyle!=null||widget.onArchive!=null),onSelected:(value){
           if(value=='style')widget.onStyle?.call(wallet);
           if(value=='detail')widget.onDetail(wallet);
@@ -161,7 +156,13 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             const Icon(CupertinoIcons.archivebox,size:18),
             const SizedBox(width:10),Text(tr(menu,'Arsipkan dompet','Archive wallet')),
           ])),
-        ]);
+        ],
+        child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[
+            Text(tr(context,'Kelola','Manage'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:colors.primary)),
+            const SizedBox(width:5),Icon(CupertinoIcons.ellipsis,size:19,color:colors.primary),
+          ])),
+      );
       final header=Row(children:[
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           if(wide)Text(tr(context,'Dompet & rekening','Wallets & accounts'),

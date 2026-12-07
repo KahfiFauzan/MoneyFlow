@@ -100,3 +100,63 @@ jobs:
           gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 \
             --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r17 preview)" \
             --prerelease --notes-file notes.md
+
+
+  ios-release-r23:
+    # Only the explicitly requested release push triggers a device IPA here.
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r23]')
+    uses: ./.github/workflows/ios-device-ipa.yml
+    with:
+      release_build: true
+    permissions:
+      contents: read
+
+  publish-preview-r23:
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r23]')
+    needs: [android-apk, ios-release-r23]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-android-ci-test
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-iPhone-unsigned-IPA
+          path: dist
+      - name: Publish Android APK and unsigned iPhone IPA together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          test -s moneyflow.apk
+          test -s moneyflow-unsigned.ipa
+          sha256sum -c moneyflow.apk.sha256
+          unzip -tq moneyflow-unsigned.ipa
+          sha256sum moneyflow-unsigned.ipa > moneyflow-unsigned.ipa.sha256
+          tag=v0.3.0-preview.23
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published files."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          MoneyFlow 0.3.0 (r23) — test/portfolio prerelease.
+          
+          Android: download moneyflow.apk and sideload it. This is the full app, not the web preview.
+          
+          iPhone: download moneyflow-unsigned.ipa and sign/install it using Sideloadly or your own valid Apple provisioning. The IPA is unsigned and cannot be installed directly. Use the same signing account and bundle ID as your previous installation to retain compatibility.
+          
+          Changes since r17: card-first wallet layout, adaptive single-wallet home, wallet archive/restore with permanent deletion safeguards, illustrated default wallet mascot with finite animation, and refined Cupertino Explore icons. Archive and permanent deletion are subject to existing balance, history and subscription protections.
+          
+          Android uses the existing CI debug signing configuration, not a production key. Different signing keys may prevent an in-place update. Back up your data before replacing an existing installation; do not uninstall to bypass signing without a backup. iOS signing, physical device behavior, and live Firebase/Cloud AI connectivity require separate device verification. Brand marks are for non-commercial demo/portfolio use; see docs/BRAND-ASSETS.md.
+          
+          SHA-256 checksums are provided for both files.
+          EOF
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 moneyflow-unsigned.ipa moneyflow-unsigned.ipa.sha256 \
+            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r23 preview)" \
+            --prerelease --notes-file notes.md

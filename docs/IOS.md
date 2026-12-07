@@ -20,3 +20,6 @@ Verify actual simulator and physical iPhone renders, navigation, input/keyboard,
 
 ## Personal iPhone install from Windows
 Download the successful `MoneyFlow-iPhone-unsigned-IPA` artifact from GitHub Actions and extract `moneyflow-unsigned.ipa`. Use Sideloadly from https://sideloadly.io/ (follow its Windows iTunes/iCloud prerequisites). Connect the iPhone by USB, trust the computer, load the IPA and sign with your own Apple account. Enable Developer Mode if prompted and trust the developer profile in Settings > General > VPN & Device Management when required. A free Apple account generally requires renewing the app after seven days. Preserve the same signing account and bundle identifier when updating, and back up data first. Signing and entitlement compatibility must be tested on the device; this build is not an App Store or TestFlight distribution.
+
+## r23 direct download
+For the requested r23 prerelease, the Android workflow calls the unsigned device build and publishes the APK and IPA together under [GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) only after both jobs succeed. Download `moneyflow-unsigned.ipa` directly from Assets; no artifact ZIP extraction is needed for that release. The artifact fallback still uses a ZIP. Preserve your previous signing account and bundle identifier when updating through Sideloadly.

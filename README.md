@@ -28,8 +28,8 @@ Configure Firebase for your own environment and ensure Firestore rules protect p
 ## Generative assistant
 [Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
 
-## Android download
-[GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — look for `MoneyFlow 0.3.0 (r17 preview)` and download `moneyflow.apk` once the release build is published. The older [v0.2.0 APK](https://github.com/KahfiFauzan/MoneyFlow/releases/download/v0.2.0/MoneyFlow-v0.2.0.apk) does not include the redesign. The r17 APK is a debug-key-signed test/portfolio build, not production distribution; back up your data before replacing an APK with a different signing key.
+## Android and iPhone downloads
+[GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — the r23 preview release is published after both device builds pass. Download `moneyflow.apk` for Android or `moneyflow-unsigned.ipa` for iPhone. The previous [r17 Android release](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.3.0-preview.17) remains available. The APK uses a debug signing key for test/portfolio use; iOS requires separate signing. Back up data before replacing an app with a different signing identity.
 
 ## Documentation
 [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md)

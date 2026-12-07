@@ -1,6 +1,11 @@
 name: MoneyFlow iPhone IPA (unsigned)
 
 on:
+  workflow_call:
+    inputs:
+      release_build:
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
@@ -18,7 +23,7 @@ permissions:
 
 jobs:
   iphone-ipa:
-    if: github.ref_name != 'moneyflow-v3-financing-review' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-r17]')
+    if: inputs.release_build == true || github.ref_name != 'moneyflow-v3-financing-review' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-r17]')
     name: Build unsigned iPhone IPA
     runs-on: macos-26
     timeout-minutes: 60
