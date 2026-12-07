@@ -15,7 +15,7 @@ class AuthRepository implements AuthActions {
   static Future<void>? _googleInitialization;
 
   // iOS must have the registered OAuth client and reversed URL scheme.
-  static const _iosGoogleConfigured = bool.fromEnvironment('MONEYFLOW_IOS_GOOGLE_ENABLED');
+  static const _iosGoogleConfigured = bool.fromEnvironment('MONEYFLOW_IOS_GOOGLE_ENABLED', defaultValue: true);
   @override
   bool get supportsGoogle => kIsWeb ||
       defaultTargetPlatform == TargetPlatform.android ||
@@ -71,12 +71,21 @@ class AuthRepository implements AuthActions {
   Future<void> register(String name, String email, String password) async {
     final credential = await _auth.createUserWithEmailAndPassword(email: email, password: password);
     final user = credential.user;
-    if (user != null) {
+    if (user == null) throw FirebaseAuthException(code: 'invalid-credential');
+    // Auth identity already exists. A metadata failure must not falsely
+    // report account creation as failed or prompt duplicate registration.
+    try {
       await user.updateDisplayName(name);
+      await user.reload();
+    } catch (e) {
+      debugPrint('MoneyFlow profile initialization: ${e.runtimeType}');
+    }
+    try {
       await _firestore.collection('users').doc(user.uid).set({
         'displayName': name, 'email': user.email, 'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      await user.reload();
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('MoneyFlow profile metadata initialization: ${e.runtimeType}');
     }
   }
   @override

@@ -24,6 +24,7 @@ import '../features/wallets/presentation/wallet_showcase.dart';
 import '../features/wallets/presentation/wallet_detail.dart';
 import '../features/wallets/presentation/wallet_editor.dart';
 import 'preview_auth.dart';
+import '../features/auth/presentation/sign_in_page.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
 import '../shared/getting_started.dart';
@@ -65,6 +66,8 @@ class _PreviewShellState extends State<PreviewShell> {
   void initState() {
     super.initState();
     final preset = widget.initialPreset;
+    final authMode=switch(Uri.base.queryParameters['page']){'login'=>AuthMode.signIn,'register'=>AuthMode.register,'reset'=>AuthMode.reset,_=>null};
+    if(authMode!=null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openPreviewAuth(context,mode:authMode);}});}
     if(Uri.base.queryParameters['page']=='explore'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){openExplore();}});}
     if(Uri.base.queryParameters['page']=='profile'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){editProfilePhoto();}});}
     if(widget.showGuideOnStart && preset==null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,'preview',navigateGuide);});}

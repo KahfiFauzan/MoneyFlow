@@ -22,6 +22,7 @@ jobs:
         with:
           channel: stable
           cache: true
+      - run: python3 scripts/check_auth_config.py
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:moneyflow/features/auth/domain/auth_actions.dart';
 import 'package:moneyflow/features/auth/presentation/sign_in_page.dart';
 
-Future<void> openPreviewAuth(BuildContext context) => Navigator.of(context).push<void>(
+Future<void> openPreviewAuth(BuildContext context,{AuthMode mode=AuthMode.signIn}) => Navigator.of(context).push<void>(
   MaterialPageRoute(builder: (routeContext) => Scaffold(
     appBar: AppBar(title: const Text('Simulasi autentikasi')),
-    body: SignInPage(auth: _PreviewAuth(() => Navigator.pop(routeContext))),
+    body: SignInPage(initialMode:mode,auth: _PreviewAuth(() => Navigator.pop(routeContext))),
   )),
 );
 
