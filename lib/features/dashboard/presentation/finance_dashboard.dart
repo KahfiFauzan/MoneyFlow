@@ -183,7 +183,7 @@ class _HomeFeatureGrid extends StatelessWidget {
     final c=ShadTheme.of(context).colorScheme;
     final dark=Theme.of(context).brightness==Brightness.dark;
     final highContrast=MediaQuery.highContrastOf(context);
-    const darkTiles=[Color(0xFF385A78),Color(0xFF665238),Color(0xFF36594F)];
+    const darkTiles=[Color(0xFF466D91),Color(0xFF7C6340),Color(0xFF416E5B)];
     const lightTiles=[Color(0xFFDCE9F4),Color(0xFFF1E7D7),Color(0xFFE0EDE6)];
     const lightInk=[Color(0xFF284C6E),Color(0xFF6B4823),Color(0xFF2B5948)];
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[

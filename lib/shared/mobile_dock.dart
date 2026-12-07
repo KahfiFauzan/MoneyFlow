@@ -38,7 +38,7 @@ class MobileDock extends StatelessWidget {
                     child: AnimatedOpacity(key:const ValueKey('dock-selection-opacity'),opacity:active<0?0:1,
                       duration:motionDuration(context,180),child:DecoratedBox(decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(21),
-                      color: c.primary.withValues(alpha: contrast ? 1 : .22),
+                      color: contrast ? c.primary : Theme.of(context).brightness==Brightness.dark ? const Color(0xFF3A5671) : c.accent,
                       border: Border.all(color: c.primary.withValues(alpha: contrast ? .65 : .18)),
                     )))),
                   Positioned.fill(child: Material(type: MaterialType.transparency, child: Row(

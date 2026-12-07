@@ -47,8 +47,8 @@ class FrostedSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final highContrast = MediaQuery.of(context).highContrast;
-    final tint = navy ? const Color(0xFF243442) : colors.card;
-    final border = navy ? const Color(0xFF465766) : colors.border;
+    final tint = navy ? const Color(0xFF233C54) : colors.card;
+    final border = navy ? const Color(0xFF516D85) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
       color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
       borderRadius: BorderRadius.circular(radius),
@@ -183,10 +183,10 @@ class _GlassReflection extends CustomPainter {
     // Restrained blue/steel lighting. No purple ribbon, neon or rainbow.
     final blend = (1 - math.cos(angle)) / 2;
     final drift = math.sin(angle) * .26;
-    final top = Color.lerp(const Color(0xFF354C60),const Color(0xFF3C4C59),blend)!;
+    final top = Color.lerp(const Color(0xFF365B7A),const Color(0xFF3E566D),blend)!;
     canvas.drawRect(rect,Paint()..shader=LinearGradient(
       begin: Alignment(-1+drift,-1),end:const Alignment(1,1),
-      colors:[top,const Color(0xFF283744),const Color(0xFF222C34)],
+      colors:[top,const Color(0xFF294861),const Color(0xFF203447)],
       stops:const [0,.55,1],
     ).createShader(rect));
     final glow=Color.lerp(const Color(0x407DA8CA),const Color(0x308EADB9),blend)!;
