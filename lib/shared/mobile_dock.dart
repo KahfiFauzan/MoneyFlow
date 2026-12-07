@@ -21,7 +21,7 @@ class MobileDock extends StatelessWidget {
     return SafeArea(top:false,child:Padding(
       padding:const EdgeInsets.fromLTRB(12,5,12,8),
       child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-        child:FrostedSurface(radius:28,tintOpacity:.58,blurSigma:24,liquid:true,
+        child:FrostedSurface(radius:28,tintOpacity:.70,blurSigma:24,liquid:true,
           padding:const EdgeInsets.symmetric(horizontal:5,vertical:4),
           child:SizedBox(height:60,child:LayoutBuilder(builder:(context,bounds){
             final slot=bounds.maxWidth/5;
@@ -33,7 +33,7 @@ class MobileDock extends StatelessWidget {
                   opacity:active<0?0:1,duration:motionDuration(context,180),
                   child:DecoratedBox(decoration:BoxDecoration(
                     borderRadius:BorderRadius.circular(17),
-                    color:contrast?c.primary:dark?const Color(0xFF344659):c.accent)))),
+                    color:contrast?c.primary:dark?const Color(0xFF305372):c.accent)))),
               Positioned.fill(child:Material(type:MaterialType.transparency,child:Row(children:[
                 Expanded(child:_DockItem(label:tr(context,'Beranda','Home'),
                   glyph:FlowGlyphKind.home,selected:active==0,onTap:()=>onSelect(0))),

@@ -205,11 +205,13 @@ class _WorkspaceState extends State<Workspace> {
       Widget sync(Widget child)=>SpendingNotificationSync(service:spending,entries:recentEntries,budget:activeBudget,
         child:FinancingNotificationSync(service:reminders,plans:bills,child:child));
       if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
-      return sync(Column(children: [
-        Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:selected,assistantIndex:4,onSelect:(value){if(value==4){openAssistant();}else{setState(()=>selected=value);}},
-          onAdd:()=>addEntry(values),onExplore:openExplore),
-
+      final showDock=MediaQuery.viewInsetsOf(context).bottom==0;
+      final reserve=81.0+MediaQuery.paddingOf(context).bottom;
+      return sync(Stack(children:[
+        Positioned.fill(bottom:showDock&&selected!=0?reserve:0,child:stack),
+        if(showDock)Positioned(left:0,right:0,bottom:0,child:MobileDock(
+          selected:selected,assistantIndex:4,onSelect:(value){if(value==4){openAssistant();}else{setState(()=>selected=value);}},
+          onAdd:()=>addEntry(values),onExplore:openExplore)),
       ]));
       });
       });
@@ -222,6 +224,7 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor:!wide&&selected==0?(widget.dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8)):null,
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
           : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
@@ -261,7 +264,7 @@ class _WorkspaceState extends State<Workspace> {
         ]),
       ]),
       body: GlassWorkspace(animateColors: animateColors, child: Column(children: [
-        const Divider(height: 1),
+        if(wide||selected!=0)const Divider(height: 1),
         Expanded(child: Row(children: [
           if (wide) ...[
             DesktopNavigation(labels: labels, icons: icons, selected: selected, compact: MediaQuery.sizeOf(context).width < 1100,

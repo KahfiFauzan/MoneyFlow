@@ -56,7 +56,7 @@ class FrostedSurface extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: highContrast ? border : liquid ? (dark ? const Color(0xFF9DBBD4) : const Color(0xFFA3BCD3)).withValues(alpha:dark ? .45 : .65) : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors: liquid ? [Colors.white.withValues(alpha:dark ? .15 : .55),Colors.white.withValues(alpha:dark ? .035 : .15),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
+        colors: liquid ? [Colors.white.withValues(alpha:dark ? .16 : .32),Colors.white.withValues(alpha:dark ? .035 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
@@ -107,7 +107,7 @@ class GlassHero extends StatelessWidget {
         if (!contrast) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(
           child: _GlassColorLayer(),
         ))),
-        FrostedSurface(navy: true, radius: radius, tintOpacity: .40, blurSigma: 18, padding: padding,liquid:true,
+        FrostedSurface(navy: true, radius: radius, tintOpacity: .28, blurSigma: 5, padding: padding,liquid:true,
           child: Material(type: MaterialType.transparency, child: child)),
       ],
     ));
@@ -185,17 +185,25 @@ class _GlassReflection extends CustomPainter {
     // Restrained blue/steel lighting. No purple ribbon, neon or rainbow.
     final blend = (1 - math.cos(angle)) / 2;
     final drift = math.sin(angle) * .26;
-    final top = Color.lerp(const Color(0xFF365B7A),const Color(0xFF3E566D),blend)!;
+    final top = Color.lerp(const Color(0xFF23598A),const Color(0xFF376783),blend)!;
     canvas.drawRect(rect,Paint()..shader=LinearGradient(
       begin: Alignment(-1+drift,-1),end:const Alignment(1,1),
-      colors:[top,const Color(0xFF294861),const Color(0xFF203447)],
+      colors:[top,const Color(0xFF214769),const Color(0xFF17334E)],
       stops:const [0,.55,1],
     ).createShader(rect));
-    final glow=Color.lerp(const Color(0x407DA8CA),const Color(0x308EADB9),blend)!;
+    final glow=Color.lerp(const Color(0x397DA8CA),const Color(0x278EADB9),blend)!;
     canvas.drawRect(rect,Paint()..shader=RadialGradient(
       center:Alignment(.65*math.sin(angle),-.75),
       radius:.88,colors:[glow,glow.withValues(alpha:0)],
     ).createShader(rect));
+    // Engraved concentric lines, localized at the edge, like card artwork.
+    // They move only with the existing slow light cycle, never over the text.
+    final center=Offset(size.width*1.12,size.height*(-.12+drift*.20));
+    final ink=Paint()..style=PaintingStyle.stroke..strokeWidth=1
+      ..color=const Color(0x21DAECFA);
+    for(var i=0;i<4;i++){
+      canvas.drawCircle(center,size.width*(.22+i*.10),ink);
+    }
   }
 
   @override

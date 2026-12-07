@@ -309,12 +309,12 @@ class _PreviewShellState extends State<PreviewShell> {
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:widget.desktopPreview ? double.infinity : 430),
       child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
-        FrostedSurface(radius:0,tintOpacity:.62,liquid:true,
-          padding:const EdgeInsets.fromLTRB(20,10,8,6),child:Material(type:MaterialType.transparency,child:Row(children:[
+        ColoredBox(color:page==0&&!wide?(widget.dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8)):Theme.of(context).scaffoldBackgroundColor,
+          child:Padding(padding:const EdgeInsets.fromLTRB(20,9,8,8),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · MoneyFlow',style:Theme.of(context).textTheme.bodySmall),
+            Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w600,letterSpacing:-.5)),
+            Text('Mode demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:10)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>select(beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
@@ -328,7 +328,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if(wide) IconButton(tooltip:'Reset data contoh',icon:const Icon(Icons.refresh),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;
           })),
-        ]))),
+        ])))),
         Expanded(child:Row(children:[
           if (wide) ...[
             DesktopNavigation(labels: titles, compact: MediaQuery.sizeOf(context).width < 1100, icons: const [Icons.home_outlined, Icons.receipt_long_outlined,
@@ -336,9 +336,12 @@ class _PreviewShellState extends State<PreviewShell> {
               Icons.calendar_month_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined, Icons.nfc], selected:page,onSelect:select),
             const VerticalDivider(width:1),
           ],
-          Expanded(child:MotionPageStack(index:page,children:views)),
+          Expanded(child:Stack(children:[
+            Positioned.fill(bottom:!wide&&page!=0&&MediaQuery.viewInsetsOf(context).bottom==0?81:0,child:MotionPageStack(index:page,children:views)),
+            if(!wide&&MediaQuery.viewInsetsOf(context).bottom==0)Positioned(left:0,right:0,bottom:0,
+              child:MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),onExplore:openExplore)),
+          ])),
         ])),
-        if (!wide && MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),onExplore:openExplore),
       ])),
     ))));
   }
