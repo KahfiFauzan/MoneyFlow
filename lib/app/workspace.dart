@@ -156,20 +156,20 @@ class _WorkspaceState extends State<Workspace> {
       onBills:(){Navigator.of(context).pop();showObligations();})));
 
   void openExplore()=>openExploreSheet(context, [
-            ExploreAction(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,()=>showObligations()),
-            ExploreAction(tr(context,'Cicilan','Installments'),Icons.credit_card_outlined,openInstallments),
-            ExploreAction(tr(context,'Transaksi','Transactions'), Icons.receipt_long_outlined, () => setState(() => selected = 1)),
-            ExploreAction(tr(context,'Simulasi cicilan','Installment calculator'),Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
-            ExploreAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,()=>setState(()=>selected=3)),
-            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
-            ExploreAction(tr(context,'Panduan pengguna','User guide'),Icons.help_outline,openGuide,group:ExploreGroup.settings),
-            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
-            ExploreAction(tr(context,'Langganan','Subscriptions'), Icons.repeat_rounded, () => showObligations(tab:0)),
-            ExploreAction(tr(context,'Kalender','Calendar'), Icons.calendar_month_outlined, () => openCalendar(guideWallets)),
-            ExploreAction(tr(context,'NFC & kartu e-money','NFC & e-money cards'), Icons.nfc, () => openEmoneyCards(context, cards)),
-            ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
-            ExploreAction(tr(context,'Tentang MoneyFlow','About MoneyFlow'), Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
-             ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Tagihan','Bills'),CupertinoIcons.doc_text,()=>showObligations()),
+            ExploreAction(tr(context,'Cicilan','Installments'),CupertinoIcons.creditcard,openInstallments),
+            ExploreAction(tr(context,'Transaksi','Transactions'),CupertinoIcons.list_bullet_below_rectangle, () => setState(() => selected = 1)),
+            ExploreAction(tr(context,'Simulasi cicilan','Installment calculator'),CupertinoIcons.plus_slash_minus,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
+            ExploreAction(tr(context,'Laporan','Reports'),CupertinoIcons.chart_pie,()=>setState(()=>selected=3)),
+            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),CupertinoIcons.waveform_path_ecg,openReview),
+            ExploreAction(tr(context,'Panduan pengguna','User guide'),CupertinoIcons.book,openGuide,group:ExploreGroup.settings),
+            ExploreAction('Bahasa / Language',CupertinoIcons.globe,()=>openLanguageMenu(context),group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Langganan','Subscriptions'),CupertinoIcons.repeat, () => showObligations(tab:0)),
+            ExploreAction(tr(context,'Kalender','Calendar'),CupertinoIcons.calendar, () => openCalendar(guideWallets)),
+            ExploreAction(tr(context,'NFC & kartu e-money','NFC & e-money cards'),CupertinoIcons.dot_radiowaves_right, () => openEmoneyCards(context, cards)),
+            ExploreAction(tr(context,'Profil','Profile'),CupertinoIcons.person_crop_circle,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Tentang MoneyFlow','About MoneyFlow'),CupertinoIcons.info_circle, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+             ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),animateColors?CupertinoIcons.pause_circle:CupertinoIcons.play_circle,toggleColorMotion,group:ExploreGroup.settings),
   ]);
 
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
