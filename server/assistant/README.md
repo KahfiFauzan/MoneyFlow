@@ -1,6 +1,6 @@
 # MoneyFlow Assistant — Gemini and OpenRouter
 
-The existing Cloudflare Worker remains the authenticated HTTPS gateway. Workers AI is no longer used for inference. Gemini 3.5 Flash-Lite is primary, OpenRouter Free is a fallback on technical failure, and Flutter retains on-device financial calculations and record lookups. Only fixed public educational topics reach external providers; no chat text, account aggregates, transaction amounts, identifiers or previous messages are sent by the new app. Legacy r25 clients may still send aggregates to the gateway; the gateway discards them and maps eligible generic questions to fixed public topics. This means arbitrary personal advice and conversational history are intentionally not sent to free models. The actual model name is displayed on an AI answer. Local fallback is explicitly labelled.
+The authenticated HTTPS Worker uses Gemini 3.5 Flash-Lite with OpenRouter Free fallback. Current clients send general conversational text and at most four consecutive previous online message/answer pairs only after the user selects AI Online and sees the privacy notice. There is no financial-topic keyword allowlist in conversational mode: the model decides semantic scope and handles contextual followups. Account summaries, Firestore records and local replies are never serialized. Obvious sensitive or real/ambiguous personal financial inputs stay on the device; checks are conservative, not foolproof. Never send confidential or personal information to free external providers. Older clients retain the fixed public-topic protocol.
 
 Google's unpaid services are not appropriate for personal/sensitive information; see https://ai.google.dev/gemini-api/terms. Keep the Gemini project on the unpaid tier if avoiding charges. OpenRouter is restricted to the free router or a :free model, with data_collection deny and ZDR enabled; if no eligible free endpoint is available, it fails closed and the app falls back locally. Quotas vary and are shared by the configured API account/project, not unlimited. Restrict the keys' permissions and review usage.
 
@@ -23,7 +23,7 @@ Paste each key only into Wrangler's interactive secret prompt, not the command i
 ```powershell
 Invoke-RestMethod 'https://moneyflow-assistant.fauzankahfi28.workers.dev/health'
 ```
-Expected apiVersion 2, status ok, providers gemini and openrouter, and privacyMode public-topics-only. Health verifies configuration, not actual inference or provider quota.
+Expected apiVersion 2, status ok, providers gemini and openrouter, and privacyMode general-chat-no-account-records and conversationVersion 1. Health verifies configuration, not actual inference or provider quota.
 
 From server/assistant return to the root:
 ```powershell
@@ -81,3 +81,6 @@ Gemini 3.5 Flash-Lite uses minimal thinking and the default sampling settings. O
 
 ## Short chat and real connection tests (r28)
 Select AI Online and send "tes", "coba", "halo", or "Bagaimana membangun dana darurat?". Short greetings, connection tests, help and selected exact educational topics now map to fixed public prompts. A model label on a generated answer verifies that a model was actually called; selecting the mode alone does not. The gateway must be redeployed to add these topic IDs. Arbitrary private messages and history still do not go to free providers. Unsupported inputs receive an honest scope explanation rather than unrelated financial analysis.
+
+## Conversational mode (r29)
+The API version remains 2 for old clients; new clients require conversationVersion 1 in health. Redeploy the Worker before running the new app. New requests use mode: conversation, conversationVersion: 1, question, and up to four public online question/answer pairs. No raw local account data is attached. The client and gateway both perform privacy checks, but users must avoid entering sensitive or identifying details. General fictitious examples are supported. The semantic system prompt contains instructions for followups, explanation, self-correction, uncertainty, and finance-only scope. Gemini and OpenRouter receive real alternating user/model messages. No external fact-checking or model fine-tuning is performed. The local ledger remains deterministic; a short verification followup after a local account lookup rechecks local data. Failed network requests are labelled as connection errors, never fabricated AI answers. The previous fixed-topic path is only for legacy clients. 

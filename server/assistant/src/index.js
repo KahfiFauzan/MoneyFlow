@@ -1,6 +1,7 @@
 import { verifyFirebase } from './auth.js';
 import { refusal, systemPrompt } from './knowledge.js';
 import { publicTopic, publicTopics } from './public_topics.js';
+import { conversation, privacyReply } from './conversation.js';
 import { configuredProviders, generatePublicAnswer, ProvidersUnavailable } from './providers.js';
 
 function isLocalDevelopmentOrigin(origin) {
@@ -31,7 +32,7 @@ async function readBody(request) {
     const {value,done} = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 16000) { await reader.cancel(); throw Error('BODY_TOO_LARGE'); }
+    if (size > 48000) { await reader.cancel(); throw Error('BODY_TOO_LARGE'); }
     chunks.push(value);
   }
   const bytes = new Uint8Array(size); let offset=0;
@@ -48,7 +49,7 @@ export function makeHandler(auth = verifyFirebase, fetcher = fetch) {
     if (path === '/health' && request.method === 'GET') {
       const providers = configuredProviders(env);
       const ready = Boolean(providers.length && env.ASSISTANT_LIMIT?.limit && env.FIREBASE_PROJECT_ID);
-      return respond({service:'moneyflow-assistant',status:ready?'ok':'not_ready',apiVersion:2,providers,providerStatus:'configuration_only',diagnosticsVersion:1,privacyMode:'public-topics-only'},ready?200:503);
+      return respond({service:'moneyflow-assistant',status:ready?'ok':'not_ready',apiVersion:2,providers,providerStatus:'configuration_only',diagnosticsVersion:1,conversationVersion:1,privacyMode:'general-chat-no-account-records'},ready?200:503);
     }
     if (path !== '/assistant') return respond({error:'NOT_FOUND'},404);
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers});
@@ -56,19 +57,23 @@ export function makeHandler(auth = verifyFirebase, fetcher = fetch) {
     let uid;
     try { uid = await auth(request,env.FIREBASE_PROJECT_ID); }
     catch { return respond({error:'UNAUTHORIZED'},401); }
-    let topic, language;
+    let topic, language, turns, conversational=false;
     try {
       const body = await readBody(request);
-      topic = publicTopic(body);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('INVALID_INPUT');
+      conversational = body.mode === 'conversation';
+      if (conversational) turns = conversation(body);
+      else topic = publicTopic(body);
       language = body.language === 'en' ? 'English' : 'Bahasa Indonesia';
     } catch { return respond({error:'INVALID_INPUT'},400); }
     try {
       const limit = await env.ASSISTANT_LIMIT.limit({key:uid});
       if (!limit.success) return respond({error:'RATE_LIMITED'},429);
-      if (!topic) return respond({answer:refusal,source:'scope',model:''});
-      const prompt = publicTopics[topic];
+      if (conversational && !turns) return respond({answer:privacyReply,source:'privacy',model:''});
+      if (!conversational && !topic) return respond({answer:refusal,source:'scope',model:''});
+      const prompt = conversational ? turns : publicTopics[topic];
       const {output,model,provider} = await generatePublicAnswer(env,fetcher,
-        systemPrompt+'\nAnswer in '+language+'. Use only generic financial education or app guidance. Return JSON with scope and answer.',
+        systemPrompt+'\nUse the language of the latest user message (fallback: '+language+'). Return JSON with scope and answer. Consider the previous public turns and resolve follow-up questions in context.',
         prompt);
       if (output.scope !== 'allowed') return respond({answer:refusal,source:'scope',model,provider});
       return respond({answer:output.answer,source:'generative',model,provider});

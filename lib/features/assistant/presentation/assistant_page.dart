@@ -13,6 +13,7 @@ import '../../subscriptions/domain/subscription.dart';
 import '../../wallets/domain/wallet.dart';
 import '../domain/finance_assistant.dart';
 import '../domain/assistant_context.dart';
+import '../domain/online_conversation.dart';
 import '../domain/savings_scenario.dart';
 import '../data/assistant_client.dart';
 import 'chat_message.dart';
@@ -137,26 +138,47 @@ class _AssistantPageState extends State<AssistantPage> {
     final summary = widget.summary;
     final budget = widget.budget;
     final local = AssistantContext(summary: summary, wallets: widget.wallets, subscriptions: widget.subscriptions);
-    final scenarioAnswer = SavingsScenario.answer(question, summary);
-    final recordAnswer = financingAnswer(question, widget.financing, summary.now) ?? local.answer(question);
-    // Private records, amounts and explicit simulations stay on device.
-    // Only recognized educational topics are eligible for external inference.
-    final publicTopic = AssistantContext.publicTopic(question);
-    final cloudTopic = online && !widget.previewMode && client.configured && publicTopic != null;
-    final localAnswer = scenarioAnswer ?? (!cloudTopic ? recordAnswer : null);
+    final previous = messages.lastOrNull;
+    var localQuestion = question;
+    var verifyLocal = false;
+    if (previous != null && previous.source == 'Data lokal' &&
+        OnlineConversation.isVerificationFollowup(question) &&
+        (OnlineConversation.requiresLocalRecord(previous.question) ||
+          SavingsScenario.answer(previous.question, summary) != null)) {
+      localQuestion = previous.question;
+      verifyLocal = true;
+    }
+    final scenarioAnswer = SavingsScenario.answer(localQuestion, summary);
+    final privateInput = OnlineConversation.hasPrivateText(question);
+    final localRecord = OnlineConversation.requiresLocalRecord(localQuestion);
+    final wantsOnline = online && !widget.previewMode && client.configured;
+    final recordAnswer = (!wantsOnline || localRecord || verifyLocal)
+        ? financingAnswer(localQuestion, widget.financing, summary.now) ?? local.answer(localQuestion)
+        : null;
+    final cloudTopic = wantsOnline && !verifyLocal && scenarioAnswer == null &&
+        !privateInput && !localRecord && OnlineConversation.canSend(question);
+    final localAnswer = scenarioAnswer ?? (!cloudTopic && (!wantsOnline || !privateInput) ? recordAnswer : null);
+    // Only consecutive actual online exchanges. Never include local data.
+    final priorOnline = messages.reversed.takeWhile((turn) => turn.source == 'AI online')
+        .take(4).toList().reversed;
+    final publicHistory = OnlineConversation.safeHistory(priorOnline.map((turn) =>
+        {'question':turn.question,'answer':turn.answer}).toList());
     input.clear();
     setState(() { busy = true; pending = question; inputError = null; });
     scrollToLatest();
     String answer, source;
     String? model;
     if (localAnswer != null) {
-      answer = localAnswer;
+      answer = verifyLocal ? 'Saya periksa ulang berdasarkan catatan terkini:\n\n$localAnswer' : localAnswer;
       source = 'Data lokal';
+    } else if (wantsOnline && privateInput) {
+      answer = 'Pesan ini mungkin memuat informasi pribadi atau nominal keuangan asli, jadi tidak dikirim ke AI gratis. Gunakan catatan lokal untuk data akun, atau gunakan contoh fiktif tanpa identitas untuk diskusi umum.';
+      source = 'Privasi lokal';
     } else if (cloudTopic) {
       try {
-        final reply = await client.ask(question, const {}).timeout(const Duration(seconds:40));
+        final reply = await client.ask(question, const {}, history: publicHistory).timeout(const Duration(seconds:40));
         answer = reply.answer;
-        source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
+        source = reply.source == 'scope' ? 'Batas topik' : reply.source == 'privacy' ? 'Privasi lokal' : 'AI online';
         if (mounted) {
           setState(() {
             connectionError = null;
@@ -169,17 +191,13 @@ class _AssistantPageState extends State<AssistantPage> {
       } catch (e) {
         final reason = e is AssistantFailure ? e.message : e is TimeoutException ? 'AI online tidak merespons dalam 40 detik.' : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
         if (mounted) setState(() { connectionError = reason; cloudAnswered = false; online = false; });
-        answer = '$reason\n\nBerikut hasil analisis lokal (bukan jawaban model AI):\n\n'
-          '${recordAnswer ?? assistant.answer(question, summary, budget: budget)}';
-        source = 'Data lokal';
+        answer = '$reason\n\nBelum ada jawaban dari model. Sambungkan ulang AI Online untuk melanjutkan percakapan, atau gunakan mode lokal untuk melihat catatan keuangan.';
+        source = 'Koneksi AI';
       }
     } else {
-      answer = assistant.answer(question, summary, budget: budget);
+      final result = assistant.answer(localQuestion, summary, budget: budget);
+      answer = verifyLocal ? 'Saya periksa ulang berdasarkan catatan terkini:\n\n$result' : result;
       source = 'Data lokal';
-      if (online && answer.startsWith('Mode lokal memahami pertanyaan')) {
-        answer = 'Pertanyaan ini belum termasuk topik AI Online yang didukung. Coba sapaan, tes, dana darurat, atau pertanyaan umum tentang keuangan dan MoneyFlow. Catatan pribadi tetap diproses lokal.';
-        source = 'Batas topik';
-      }
     }
     if (!mounted) return;
     setState(() {
@@ -231,10 +249,10 @@ class _AssistantPageState extends State<AssistantPage> {
             ?tr(context,'AI Online memerlukan login di aplikasi asli. Preview memakai data contoh.','Online AI requires sign-in in the full app. Preview uses demo data.')
             :online
               ?cloudAnswered
-                ?tr(context,'Model AI telah menjawab topik umum. Saldo dan perhitungan pribadi tetap lokal.','The AI model answered a public topic. Personal balances and calculations stay local.')
-                :tr(context,'Gateway tersambung. Ketik tes untuk menguji model Gemini/OpenRouter. Catatan pribadi tetap lokal.','Gateway connected. Type test to check Gemini/OpenRouter. Private records stay local.')
-              :tr(context,'AI Online: Gemini → OpenRouter. Hanya topik umum, sapaan dan tes koneksi yang dikirim; saldo, riwayat dan teks pribadi tetap lokal.',
-                'Online AI: Gemini → OpenRouter. Only fixed public topics, greetings and connection tests are sent; balances, history and private text stay local.'),
+                ?tr(context,'AI mengingat hingga 4 percakapan online terakhir. Teks umum dikirim ke Gemini/OpenRouter; jangan masukkan informasi pribadi. Catatan akun tetap lokal.','AI remembers up to 4 recent online exchanges. General chat is sent to Gemini/OpenRouter; do not enter personal information. Account records stay local.')
+                :tr(context,'Gateway tersambung. Percakapan umum dan hingga 4 percakapan online dikirim ke Gemini/OpenRouter. Jangan masukkan informasi pribadi.','Gateway connected. General chat and up to 4 online exchanges are sent to Gemini/OpenRouter. Do not enter personal information.')
+              :tr(context,'AI Online: Gemini → OpenRouter. Memilih mode ini mengirim teks umum dan hingga 4 percakapan online terakhir. Jangan masukkan informasi pribadi atau rahasia; catatan akun tetap lokal.',
+                'Online AI: Gemini → OpenRouter. Selecting this mode sends general chat and up to 4 recent online exchanges. Do not enter personal or confidential information; account records stay local.'),
             style:TextStyle(fontSize:11,color:colors.mutedForeground,height:1.35)),
         ]))),
       if (connectionError != null)

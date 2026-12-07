@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:moneyflow/core/app_theme.dart';
 import 'package:moneyflow/features/assistant/data/assistant_client.dart';
 import 'package:moneyflow/features/assistant/domain/assistant_context.dart';
+import 'package:moneyflow/features/assistant/domain/online_conversation.dart';
 import 'package:moneyflow/features/assistant/presentation/assistant_page.dart';
 import 'package:moneyflow/features/finance/domain/finance_summary.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class _FakeWorker extends AssistantClient {
   int checks = 0, requests = 0;
+  final histories = <List<Map<String,String>>>[];
+  final questions = <String>[];
   @override
   Future<void> checkHealth() async { checks++; }
   @override
@@ -17,7 +20,8 @@ class _FakeWorker extends AssistantClient {
     List<Map<String, String>> history = const [],
   }) async {
     expect(summary,isEmpty);
-    expect(history,isEmpty);
+    histories.add(history.map((turn)=>Map<String,String>.from(turn)).toList());
+    questions.add(question);
     requests++;
     return const AssistantReply('Jawaban dari Worker uji.', 'generative', 'test-model');
   }
@@ -104,6 +108,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(worker.requests,2);
     expect(find.textContaining('Belum ada pengeluaran tercatat'),findsNothing);
+    expect(tester.takeException(),isNull);
+  });
+
+  test('online privacy routing does not impose a finance keyword allowlist', () {
+    for (final q in ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?']) {
+      expect(OnlineConversation.canSend(q),isTrue,reason:q);
+    }
+    for (final q in ['Berapa saldo saya?', 'Ringkasan cicilan saya', 'Gaji saya 5 juta', 'Gaji 5 juta', 'OTP: 123456', 'email saya a@example.com']) {
+      expect(OnlineConversation.canSend(q),isFalse,reason:q);
+    }
+    expect(OnlineConversation.safeHistory([
+      {'question':'Berapa saldo saya?','answer':'Saldo Rp 1234567'}
+    ]),isEmpty);
+  });
+
+  testWidgets('financial followup uses actual online history and local answer never enters it',(tester)async{
+    final worker=_FakeWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Online'));
+    await tester.pumpAndSettle();
+    Future<void> send(String q) async {
+      await tester.enterText(find.byKey(const ValueKey('assistant-message-input')),q);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Kirim pesan'));
+      await tester.pumpAndSettle();
+    }
+    await send('Bagaimana cara lebih hemat?');
+    await send('emang iya?');
+    expect(worker.questions,['Bagaimana cara lebih hemat?','emang iya?']);
+    expect(worker.histories.last,[{'question':'Bagaimana cara lebih hemat?','answer':'Jawaban dari Worker uji.'}]);
+    await send('Berapa saldo saya?');
+    expect(worker.requests,2);
+    await send('yakin?');
+    expect(worker.requests,2);
+    expect(find.textContaining('Saya periksa ulang berdasarkan catatan terkini'),findsOneWidget);
+    await send('coba kamu tanya');
+    expect(worker.requests,3);
+    expect(worker.histories.last,isEmpty);
     expect(tester.takeException(),isNull);
   });
 

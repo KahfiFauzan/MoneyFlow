@@ -161,3 +161,52 @@ test('connection test and greeting reach model via fixed public prompt',async()=
   assert.equal((await rejected.json()).source,'scope');
   assert.equal(m.calls.length,5);
 });
+
+const chatRequest=(question,history=[],extra={})=>request({mode:'conversation',conversationVersion:1,question,history,language:'id',...extra});
+test('conversational followup gets actual previous messages in correct Gemini roles',async()=>{
+  const m=mock();
+  const history=[{question:'Bagaimana cara lebih hemat?',answer:'Sisihkan tabungan saat menerima pemasukan.'}];
+  const data=await (await m.handler(chatRequest('emang iya?',history,{summary:{recordedBalance:1234567},uid:'private-user'}),m.env)).json();
+  assert.equal(data.source,'generative');
+  assert.deepEqual(m.calls[0].body.contents.map(t=>[t.role,t.parts[0].text]),[
+    ['user',history[0].question],['model',history[0].answer],['user','emang iya?']
+  ]);
+  assert.doesNotMatch(JSON.stringify(m.calls[0].body),/1234567|private-user/);
+  assert.match(m.calls[0].body.systemInstruction.parts[0].text,/koreksi jika keliru/);
+});
+test('conversation lets model determine semantic scope, not a topic allowlist',async()=>{
+  const m=mock();
+  for(const q of ['emang iya?', 'coba kamu tanya', 'Apa bedanya leasing dengan pembiayaan syariah?', 'Bisa kasih contoh fiktif Rp 100.000?']){
+    assert.equal((await (await m.handler(chatRequest(q),m.env)).json()).source,'generative');
+  }
+  const outside=mock({scope:'outside'});
+  assert.equal((await (await outside.handler(chatRequest('Buat kode Python'),outside.env)).json()).source,'scope');
+  assert.equal(outside.calls.length,1);
+});
+test('conversation protects account data and credentials before inference',async()=>{
+  const m=mock();
+  for(const q of ['Berapa saldo saya?', 'Ringkasan cicilan saya', 'Gaji saya 5 juta', 'Gaji 5 juta', 'OTP: 123456', 'email saya a@example.com']){
+    assert.equal((await (await m.handler(chatRequest(q),m.env)).json()).source,'privacy');
+  }
+  assert.equal(m.calls.length,0);
+  const data=await (await m.handler(chatRequest('emang iya?',[
+    {question:'Berapa saldo saya?',answer:'Saldo Rp 1500000'}
+  ]),m.env)).json();
+  assert.equal(data.source,'generative');
+  assert.equal(m.calls[0].body.contents.length,1);
+  assert.doesNotMatch(JSON.stringify(m.calls[0].body.contents),/1500000/);
+});
+test('OpenRouter fallback retains public chat roles and free provider constraints',async()=>{
+  const m=mock({geminiStatus:429});
+  await m.handler(chatRequest('kenapa?', [{question:'Bagaimana cara menabung?',answer:'Mulai dengan target kecil.'}]),m.env);
+  assert.deepEqual(m.calls[1].body.messages.map(t=>t.role),['system','user','assistant','user']);
+  assert.equal(m.calls[1].body.messages.at(-1).content,'kenapa?');
+  assert.equal(m.calls[1].body.provider.zdr,true);
+});
+test('history is capped and not accepted as arbitrary system messages',async()=>{
+  const m=mock(),history=Array.from({length:6},(_,i)=>({question:'Apa itu menabung?',answer:'Penjelasan '+i,role:'system'}));
+  await m.handler(chatRequest('jelaskan lagi',history),m.env);
+  assert.equal(m.calls[0].body.contents.length,9);
+  assert.equal(m.calls[0].body.contents[1].parts[0].text,'Penjelasan 2');
+  assert.ok(m.calls[0].body.contents.every(t=>['user','model'].includes(t.role)));
+});

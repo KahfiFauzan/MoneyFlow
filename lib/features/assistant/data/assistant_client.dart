@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
-import '../domain/assistant_context.dart';
+import '../domain/online_conversation.dart';
 
 class AssistantReply {
   const AssistantReply(this.answer, this.source, this.model);
@@ -87,6 +87,9 @@ class AssistantClient {
       if (data is! Map || data['service'] != 'moneyflow-assistant' || data['status'] != 'ok' || data['apiVersion'] != 2) {
         throw const FormatException('Invalid health response');
       }
+      if (data['conversationVersion'] != 1) {
+        throw const AssistantFailure('Gateway masih versi lama. Deploy ulang Worker MoneyFlow agar percakapan online berfungsi.');
+      }
     } on FormatException {
       throw const AssistantFailure('Respons health Worker tidak valid.');
     }
@@ -95,10 +98,10 @@ class AssistantClient {
   Future<AssistantReply> ask(String question, Map<String, Object?> summary, {
       List<Map<String, String>> history = const []}) async {
     if (!configured) throw const AssistantFailure('Endpoint AI belum dikonfigurasi.');
-    final topic = AssistantContext.publicTopic(question);
-    if (topic == null) {
-      throw const AssistantFailure('Pertanyaan ini tetap di mode lokal. AI online hanya menggunakan topik edukasi umum.');
+    if (!OnlineConversation.canSend(question)) {
+      throw const AssistantFailure('Pesan ini tetap di perangkat untuk melindungi informasi pribadi.');
     }
+    final publicHistory = OnlineConversation.safeHistory(history);
     final english = RegExp(r'\b(how|why|what|explain|compare|should|advice|suggest|hello|hi|test|testing)\b',caseSensitive:false).hasMatch(question);
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw const AssistantFailure('Masuk dengan akun Firebase untuk menggunakan AI online.');
@@ -107,8 +110,10 @@ class AssistantClient {
       if (token == null) throw const AssistantFailure('Sesi sudah berakhir. Masuk kembali.');
       return _network(() => http.post(Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
-        // Only fixed public topic IDs, not the question, balances or history.
-        body: jsonEncode({'topic': topic, 'language': english ? 'en' : 'id'}),
+        // Only public general chat in explicitly selected online mode.
+        // Never serialize the account summary, local answers or ledger.
+        body: jsonEncode({'mode':'conversation','conversationVersion':1,
+          'question':question.trim(),'history':publicHistory,'language':english ? 'en' : 'id'}),
       ).timeout(const Duration(seconds: 45)));
     }
     var response = await request(false);
@@ -119,7 +124,7 @@ class AssistantClient {
     try {
       final data = jsonDecode(response.body);
       if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty ||
-          !['generative','scope'].contains(data['source'])) {
+          !['generative','scope','privacy'].contains(data['source'])) {
         throw const FormatException('Invalid answer');
       }
       return AssistantReply((data['answer'] as String).trim(), data['source'] as String, (data['model'] ?? '').toString());

@@ -41,6 +41,9 @@ async function postJson(fetcher,url,headers,body) {
     throw error;
   } finally { clearTimeout(timer); }
 }
+function conversationTurns(prompt) {
+  return typeof prompt === 'string' ? [{role:'user',content:prompt}] : prompt;
+}
 async function gemini(env,fetcher,system,prompt) {
   const model=env.GEMINI_MODEL || GEMINI_MODEL;
   if (!/^gemini-[a-z0-9.-]+$/.test(model)) throw Error('INVALID_MODEL');
@@ -48,7 +51,7 @@ async function gemini(env,fetcher,system,prompt) {
     'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
     {'x-goog-api-key':env.GEMINI_API_KEY},{
       systemInstruction:{parts:[{text:system}]},
-      contents:[{role:'user',parts:[{text:prompt}]}],
+      contents:conversationTurns(prompt).map(turn=>({role:turn.role==='assistant'?'model':'user',parts:[{text:turn.content}]})),
       generationConfig:{maxOutputTokens:1536,responseMimeType:'application/json',
         ...(model==='gemini-3.5-flash-lite' ? {thinkingConfig:{thinkingLevel:'MINIMAL'}} : {}),
         responseJsonSchema:schema},
@@ -64,7 +67,7 @@ async function openrouter(env,fetcher,system,prompt) {
   if (model!==OPENROUTER_MODEL && !model.endsWith(':free')) throw Error('PAID_MODEL_DISABLED');
   const data=await postJson(fetcher,'https://openrouter.ai/api/v1/chat/completions',
     {Authorization:'Bearer '+env.OPENROUTER_API_KEY,'X-Title':'MoneyFlow'},{
-      model,messages:[{role:'system',content:system},{role:'user',content:prompt}],
+      model,messages:[{role:'system',content:system},...conversationTurns(prompt)],
       temperature:0.2,max_tokens:1200,
       provider:{require_parameters:true,data_collection:'deny',zdr:true},
       response_format:{type:'json_schema',json_schema:{name:'moneyflow_answer',strict:true,schema}},
