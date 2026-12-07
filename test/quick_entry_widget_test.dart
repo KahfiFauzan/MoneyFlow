@@ -31,8 +31,11 @@ void main() {
     await tester.pumpAndSettle();
     for(final digit in ['2','5','0','0','0','+','5','0','0','0']){
       final key=find.byKey(ValueKey('amount-$digit'));
-      await tester.ensureVisible(key);
-      await tester.tap(key);
+      // Center the key inside the available scroll viewport, above the fixed save bar.
+      await Scrollable.ensureVisible(tester.element(key),alignment:.5);
+      await tester.pumpAndSettle();
+      expect(key.hitTestable(),findsOneWidget,reason:'Key $digit must be reachable');
+      await tester.tap(key.hitTestable());
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Key $digit must not overflow');
     }
