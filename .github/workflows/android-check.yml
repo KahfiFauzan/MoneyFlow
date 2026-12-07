@@ -30,9 +30,6 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test native NFC balance adapters
-        working-directory: android
-        run: ./gradlew :app:testDebugUnitTest
       - name: Build APK (retry transient repository throttling)
         shell: bash
         run: |
@@ -49,6 +46,10 @@ jobs:
           path: android-build.log
           if-no-files-found: ignore
           retention-days: 7
+      # Flutter generates the ignored Gradle wrapper during the APK build.
+      - name: Test native NFC balance adapters
+        working-directory: android
+        run: bash ./gradlew :app:testDebugUnitTest
       - name: Prepare installable MoneyFlow APK
         run: |
           mkdir -p dist
