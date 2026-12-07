@@ -27,7 +27,7 @@ void main(){
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
-      home:Scaffold(body:FinanceDashboard(summary:FinanceSummary(const []),wallets:const [],hidden:false,
+      home:Scaffold(body:FinanceDashboard(summary:FinanceSummary(const []),wallets:const [],plans:const [],hidden:false,
         onToggle:(){},budget:const SizedBox.shrink(),onAdd:(){},onWallets:(){},
         onTransactions:(){},onAnalytics:(){},onSubscriptions:(){}))));
     await tester.pumpAndSettle();
