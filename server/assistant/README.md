@@ -62,3 +62,19 @@ curl.exe -i -X OPTIONS "$worker/assistant" -H "Origin: http://localhost:8083" -H
 ```
 
 Health should return HTTP 200 with apiVersion 2 and status ok. OPTIONS should return HTTP 204 and Access-Control-Allow-Origin matching the browser origin. If the health URL is unavailable, check the deployed hostname and workers.dev route rather than changing provider keys. If the hostname differs from the default, use `flutter run -d chrome --web-port=8083 --dart-define=MONEYFLOW_AI_ENDPOINT=https://ACTUAL-HOST/assistant`. A deployed Worker on another domain needs a corresponding build-time endpoint override. Never share secrets or tokens.
+
+## Gateway and provider troubleshooting (diagnostics v1)
+
+A health check does not call Gemini or OpenRouter. HTTP 200 means the Worker has the required bindings and at least one configured key, not that inference works. The new health response contains `diagnosticsVersion:1` and `providerStatus:configuration_only`. From the repository root:
+
+```powershell
+cd server/assistant
+npm test
+npx wrangler secret list
+npm run deploy
+curl.exe -i --connect-timeout 5 --max-time 12 "https://moneyflow-assistant.fauzankahfi28.workers.dev/health"
+```
+
+Confirm the deployment URL matches the client. If it differs, use the actual hostname in the health check and rebuild with the appropriate MONEYFLOW_AI_ENDPOINT. Then sign into MoneyFlow, choose AI Online, and ask a supported public topic such as "Bagaimana membangun dana darurat?". If inference fails, the authenticated response exposes only safe provider status codes: HTTP_401/403 for authentication/access, HTTP_429 for rate limits or quota, HTTP_404 for unavailable model or routing, HTTP_400 for rejected request, TIMEOUT, or INVALID_MODEL_RESPONSE. No keys, raw provider errors, account data or raw messages are returned. For the deployed Worker, run `npx wrangler tail --format pretty` while testing and inspect only the AI provider status event. Do not share unfiltered logs or credentials.
+
+Gemini 3.5 Flash-Lite uses minimal thinking and the default sampling settings. OpenRouter fallback retains the same free-only and strict privacy/routing constraints; if no matching endpoint is available, inference fails safely and the client falls back to local guidance. No authenticated production inference can be established by mocks or the public health endpoint alone.

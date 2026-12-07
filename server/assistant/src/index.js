@@ -1,7 +1,7 @@
 import { verifyFirebase } from './auth.js';
 import { refusal, systemPrompt } from './knowledge.js';
 import { publicTopic, publicTopics } from './public_topics.js';
-import { configuredProviders, generatePublicAnswer } from './providers.js';
+import { configuredProviders, generatePublicAnswer, ProvidersUnavailable } from './providers.js';
 
 function isLocalDevelopmentOrigin(origin) {
   try {
@@ -48,7 +48,7 @@ export function makeHandler(auth = verifyFirebase, fetcher = fetch) {
     if (path === '/health' && request.method === 'GET') {
       const providers = configuredProviders(env);
       const ready = Boolean(providers.length && env.ASSISTANT_LIMIT?.limit && env.FIREBASE_PROJECT_ID);
-      return respond({service:'moneyflow-assistant',status:ready?'ok':'not_ready',apiVersion:2,providers,privacyMode:'public-topics-only'},ready?200:503);
+      return respond({service:'moneyflow-assistant',status:ready?'ok':'not_ready',apiVersion:2,providers,providerStatus:'configuration_only',diagnosticsVersion:1,privacyMode:'public-topics-only'},ready?200:503);
     }
     if (path !== '/assistant') return respond({error:'NOT_FOUND'},404);
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers});
@@ -72,7 +72,15 @@ export function makeHandler(auth = verifyFirebase, fetcher = fetch) {
         prompt);
       if (output.scope !== 'allowed') return respond({answer:refusal,source:'scope',model,provider});
       return respond({answer:output.answer,source:'generative',model,provider});
-    } catch { return respond({error:'AI_UNAVAILABLE'},503); }
+    } catch (error) {
+      if (error instanceof ProvidersUnavailable) {
+        // This response is accessible only after Firebase authentication and
+        // rate limiting. It contains no user or provider credentials.
+        console.warn('AI provider status', JSON.stringify(error.attempts));
+        return respond({error:'AI_UNAVAILABLE',attempts:error.attempts},503);
+      }
+      return respond({error:'GATEWAY_UNAVAILABLE'},503);
+    }
   };
 }
 export default {fetch:makeHandler()};

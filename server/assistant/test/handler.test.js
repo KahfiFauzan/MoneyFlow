@@ -123,3 +123,26 @@ test('development allows only exact loopback origins on dynamic Flutter ports',a
   assert.equal(disabled.status,403);
   assert.equal(m.calls.length,0);
 });
+
+test('authenticated provider failures expose only bounded status codes',async()=>{
+  const m=mock({geminiStatus:429,openrouterStatus:404});
+  const res=await m.handler(request(sample),m.env);
+  assert.equal(res.status,503);
+  const data=await res.json();
+  assert.deepEqual(data,{error:'AI_UNAVAILABLE',attempts:[{provider:'gemini',code:'HTTP_429'},{provider:'openrouter',code:'HTTP_404'}]});
+  assert.doesNotMatch(JSON.stringify(data),/test-secret|test-user|prompt/);
+});
+test('health explicitly distinguishes configuration from live inference',async()=>{
+  const m=mock();
+  const data=await (await m.handler(new Request('https://worker.example/health'),m.env)).json();
+  assert.equal(data.providerStatus,'configuration_only');
+  assert.equal(data.diagnosticsVersion,1);
+  assert.equal(m.calls.length,0);
+});
+test('Gemini 3.5 uses minimal thinking and avoids overriding temperature',async()=>{
+  const m=mock();
+  await m.handler(request(sample),m.env);
+  const config=m.calls[0].body.generationConfig;
+  assert.deepEqual(config.thinkingConfig,{thinkingLevel:'MINIMAL'});
+  assert.equal('temperature' in config,false);
+});

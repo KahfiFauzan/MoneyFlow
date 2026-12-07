@@ -112,6 +112,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('connection timeout returns to local mode rather than spinning',(tester)async{
+    final worker=_SlowWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Online'));
+    await tester.pump();
+    expect(find.text('Memeriksa Worker…'),findsOneWidget);
+    await tester.pump(const Duration(seconds:11));
+    await tester.pumpAndSettle();
+    expect(find.text('Memeriksa Worker…'),findsNothing);
+    expect(find.text('Di perangkat'),findsOneWidget);
+    expect(find.textContaining('10 detik'),findsOneWidget);
+    worker.pending.complete();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('cancelling slow online connection preserves local mode even after late response',(tester)async{
     final worker=_SlowWorker();
     await tester.pumpWidget(_app(worker));

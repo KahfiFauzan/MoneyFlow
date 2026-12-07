@@ -36,6 +36,29 @@ class AssistantClient {
     _ => 'Server AI mengembalikan HTTP $status.',
   });
 
+  static AssistantFailure responseFailure(http.Response response) {
+    if (response.statusCode != 503) return statusFailure(response.statusCode);
+    try {
+      final data = jsonDecode(response.body);
+      if (data is Map && data['error'] == 'GATEWAY_UNAVAILABLE') {
+        return const AssistantFailure('Gateway AI sedang bermasalah (503). Periksa log Worker.');
+      }
+      if (data is Map && data['attempts'] is List) {
+        final codes = <String>[];
+        for (final attempt in (data['attempts'] as List).take(2)) {
+          if (attempt is! Map) continue;
+          final provider = attempt['provider'];
+          final code = attempt['code'];
+          if (!['gemini','openrouter'].contains(provider) || code is! String ||
+              !RegExp(r'^(HTTP_[1-5][0-9]{2}|TIMEOUT|INVALID_MODEL|PAID_MODEL_DISABLED|INCOMPLETE_MODEL_RESPONSE|INVALID_MODEL_RESPONSE|NETWORK_OR_RESPONSE_ERROR)$').hasMatch(code)) continue;
+          codes.add('${provider == 'gemini' ? 'Gemini' : 'OpenRouter'}: $code');
+        }
+        if (codes.isNotEmpty) return AssistantFailure('AI online belum tersedia. ${codes.join(' • ')}. Periksa key, kuota, model atau jaringan.');
+      }
+    } on FormatException { /* Older gateways still receive a generic error. */ }
+    return statusFailure(response.statusCode);
+  }
+
   Future<T> _network<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -54,7 +77,10 @@ class AssistantClient {
   Future<void> checkHealth() async {
     if (!configured) throw const AssistantFailure('Endpoint AI belum dikonfigurasi.');
     final uri = Uri.parse(endpoint).replace(path: '/health', query: '');
-    final response = await _network(() => http.get(uri).timeout(const Duration(seconds: 12)));
+    final response = await _network(() => http.get(uri).timeout(const Duration(seconds: 8)));
+    if (response.statusCode == 503) {
+      throw const AssistantFailure('Worker tersambung, tetapi konfigurasi AI belum siap (503). Periksa secret dan rate limit.');
+    }
     if (response.statusCode != 200) throw statusFailure(response.statusCode);
     try {
       final data = jsonDecode(response.body);
@@ -89,7 +115,7 @@ class AssistantClient {
     if (response.statusCode == 401) {
       response = await request(true);
     }
-    if (response.statusCode != 200) throw statusFailure(response.statusCode);
+    if (response.statusCode != 200) throw responseFailure(response);
     try {
       final data = jsonDecode(response.body);
       if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty ||

@@ -15,6 +15,17 @@ export function configuredProviders(env) {
     ...(available(env.OPENROUTER_API_KEY) ? ['openrouter'] : []),
   ];
 }
+class ProviderFailure extends Error {
+  constructor(code) { super(code); this.code=code; }
+}
+export class ProvidersUnavailable extends Error {
+  constructor(attempts) { super('AI_UNAVAILABLE'); this.attempts=attempts; }
+}
+function safeCode(error) {
+  if (error instanceof ProviderFailure) return error.code;
+  if (['INVALID_MODEL','PAID_MODEL_DISABLED','INCOMPLETE_MODEL_RESPONSE','INVALID_MODEL_RESPONSE'].includes(error?.message)) return error.message;
+  return 'NETWORK_OR_RESPONSE_ERROR';
+}
 async function postJson(fetcher,url,headers,body) {
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), 15000);
@@ -23,8 +34,11 @@ async function postJson(fetcher,url,headers,body) {
       method:'POST', headers:{'Content-Type':'application/json',...headers},
       body:JSON.stringify(body), signal:controller.signal,
     });
-    if (!response.ok) throw Error('PROVIDER_UNAVAILABLE');
+    if (!response.ok) throw new ProviderFailure('HTTP_'+response.status);
     return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new ProviderFailure('TIMEOUT');
+    throw error;
   } finally { clearTimeout(timer); }
 }
 async function gemini(env,fetcher,system,prompt) {
@@ -35,7 +49,8 @@ async function gemini(env,fetcher,system,prompt) {
     {'x-goog-api-key':env.GEMINI_API_KEY},{
       systemInstruction:{parts:[{text:system}]},
       contents:[{role:'user',parts:[{text:prompt}]}],
-      generationConfig:{temperature:0.2,maxOutputTokens:1536,responseMimeType:'application/json',
+      generationConfig:{maxOutputTokens:1536,responseMimeType:'application/json',
+        ...(model==='gemini-3.5-flash-lite' ? {thinkingConfig:{thinkingLevel:'MINIMAL'}} : {}),
         responseJsonSchema:schema},
     });
   const candidate=data?.candidates?.[0];
@@ -59,16 +74,17 @@ async function openrouter(env,fetcher,system,prompt) {
   return {output:parseModelResult({response:choice.message?.content}),model:'OpenRouter / '+(data.model || model)};
 }
 export async function generatePublicAnswer(env,fetcher,system,prompt) {
+  const attempts=[];
   for (const provider of configuredProviders(env)) {
     try {
       const result = provider==='gemini'
         ? await gemini(env,fetcher,system,prompt)
         : await openrouter(env,fetcher,system,prompt);
       return {...result,provider};
-    } catch {
-      // No API keys, prompts, upstream payloads or private details are logged.
-      // Only technical failures fall through; a valid scope refusal is returned as-is.
+    } catch (error) {
+      // Only fixed error codes, never keys, upstream payloads, prompts or user data.
+      attempts.push({provider,code:safeCode(error)});
     }
   }
-  throw Error('AI_UNAVAILABLE');
+  throw new ProvidersUnavailable(attempts);
 }

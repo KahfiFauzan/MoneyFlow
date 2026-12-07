@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -102,10 +103,10 @@ class _AssistantPageState extends State<AssistantPage> {
     final attempt=++connectionAttempt;
     setState(() { checking = true; online = false; cloudAnswered = false; connectionError = null; });
     try {
-      await client.checkHealth().timeout(const Duration(seconds:15));
+      await client.checkHealth().timeout(const Duration(seconds:10));
       if (mounted&&attempt==connectionAttempt) setState(() => online = true);
     } catch (e) {
-      if (mounted&&attempt==connectionAttempt) setState(() => connectionError = e is AssistantFailure ? e.message : tr(context,'AI online belum dapat tersambung. Mode lokal tetap bisa digunakan.','Online AI could not connect. Local mode is still available.'));
+      if (mounted&&attempt==connectionAttempt) setState(() => connectionError = e is AssistantFailure ? e.message : e is TimeoutException ? tr(context,'Gateway tidak merespons dalam 10 detik. Mode lokal tetap tersedia.','Gateway did not respond within 10 seconds. Local mode remains available.') : tr(context,'AI online belum dapat tersambung. Mode lokal tetap bisa digunakan.','Online AI could not connect. Local mode is still available.'));
     } finally {
       if (mounted&&attempt==connectionAttempt) setState(() => checking = false);
     }
@@ -153,7 +154,7 @@ class _AssistantPageState extends State<AssistantPage> {
       source = 'Data lokal';
     } else if (cloudTopic) {
       try {
-        final reply = await client.ask(question, const {});
+        final reply = await client.ask(question, const {}).timeout(const Duration(seconds:40));
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
         if (mounted) {
@@ -166,8 +167,8 @@ class _AssistantPageState extends State<AssistantPage> {
           model = reply.model;
         }
       } catch (e) {
-        final reason = e is AssistantFailure ? e.message : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
-        if (mounted) setState(() { connectionError = reason; cloudAnswered = false; });
+        final reason = e is AssistantFailure ? e.message : e is TimeoutException ? 'AI online tidak merespons dalam 40 detik.' : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
+        if (mounted) setState(() { connectionError = reason; cloudAnswered = false; online = false; });
         answer = '$reason\n\nBerikut hasil analisis lokal (bukan jawaban model AI):\n\n'
           '${recordAnswer ?? assistant.answer(question, summary, budget: budget)}';
         source = 'Data lokal';
