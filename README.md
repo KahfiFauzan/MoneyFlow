@@ -8,7 +8,7 @@ Personal finance tracker for Android, iOS and supported Flutter desktop/web targ
 - Bank wallet card templates: Mandiri, BCA Xpresi, Paspor, and other issuers; selectable Blue, Black, Gold, Platinum, Titanium and more
 - E-money card records with manual balance observations
 - Android NFC tag association (not issuer balance reading or top-up)
-- Local finance assistant and Cloudflare Workers AI backend (deploy and opt in to use live inference)
+- Local finance assistant and Gemini / OpenRouter online education gateway (deploy and opt in to use live inference)
 - Responsive navigation, light and dark mode
 
 ## Current UI preview (review branch)
@@ -26,7 +26,7 @@ flutter run
 Configure Firebase for your own environment and ensure Firestore rules protect per-user data and allow the new subcollections. See the architecture document before configuring online AI.
 
 ## Generative assistant
-[Deploy the AI backend](server/assistant/README.md). The model is scoped to MoneyFlow and personal finance; live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
+[Deploy the AI backend](server/assistant/README.md). Gemini 3.5 Flash-Lite is primary and OpenRouter Free is the fallback. Only fixed public educational topics reach external providers; personal records stay local. Live inference requires a deployed HTTPS endpoint. The app defaults to the MoneyFlow Worker URL; override it using MONEYFLOW_AI_ENDPOINT if deploying your own backend. Users must explicitly enable online AI.
 
 ## Android and iPhone downloads
 [GitHub Releases](https://github.com/KahfiFauzan/MoneyFlow/releases) — the r25 preview release is published after both device builds pass. Download `moneyflow.apk` for Android or `moneyflow-unsigned.ipa` for iPhone. The previous [r23 Android and iPhone release](https://github.com/KahfiFauzan/MoneyFlow/releases/tag/v0.3.0-preview.23) remains available. The APK uses a debug signing key for test/portfolio use; iOS requires separate signing. Back up data before replacing an app with a different signing identity.

@@ -1,40 +1,42 @@
-# MoneyFlow Assistant
+# MoneyFlow Assistant — Gemini and OpenRouter
 
-Server-side generative inference with Cloudflare Workers AI and Firebase authentication. The existing model is prompted with an application knowledge base and examples; this is not fine-tuning. The server classifies the scope before generation, validates structured responses, recomputes financial aggregates, redacts obvious credentials, rate limits authenticated users and avoids logging request contents. Guardrails and model accuracy are not guaranteed; users should check important figures.
+The existing Cloudflare Worker remains the authenticated HTTPS gateway. Workers AI is no longer used for inference. Gemini 3.5 Flash-Lite is primary, OpenRouter Free is a fallback on technical failure, and Flutter retains on-device financial calculations and record lookups. Only fixed public educational topics reach external providers; no chat text, account aggregates, transaction amounts, identifiers or previous messages are sent by the new app. Legacy r25 clients may still send aggregates to the gateway; the gateway discards them and maps eligible generic questions to fixed public topics. This means arbitrary personal advice and conversational history are intentionally not sent to free models. The actual model name is displayed on an AI answer. Local fallback is explicitly labelled.
 
-## Deploy
-From repository root in PowerShell:
+Google's unpaid services are not appropriate for personal/sensitive information; see https://ai.google.dev/gemini-api/terms. Keep the Gemini project on the unpaid tier if avoiding charges. OpenRouter is restricted to the free router or a :free model, with data_collection deny and ZDR enabled; if no eligible free endpoint is available, it fails closed and the app falls back locally. Quotas vary and are shared by the configured API account/project, not unlimited. Restrict the keys' permissions and review usage.
+
+## Setup the two secrets in PowerShell
+
+From the MoneyFlow repository root:
 ```powershell
+git switch main
+git pull --ff-only origin main
 cd server/assistant
 npm install
 npm test
 npx wrangler login
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put OPENROUTER_API_KEY
 npm run deploy
 ```
-The default MoneyFlow endpoint is https://moneyflow-assistant.fauzankahfi28.workers.dev/assistant. For your own deployment, copy its HTTPS URL and append /assistant. The Worker uses the Firebase project ID already configured in MoneyFlow (moneyfliow). Update the project ID if using a different Firebase project. No AI API key is embedded in Flutter.
+Paste each key only into Wrangler's interactive secret prompt, not the command itself, source control or chat. These secrets are encrypted and not compiled into Flutter. Existing Firebase project ID is moneyfliow. The default endpoint remains https://moneyflow-assistant.fauzankahfi28.workers.dev/assistant. The Cloudflare account must own that Worker. Confirm the actual Worker URL returned by Wrangler. Do not add payment billing just to enable the free keys. Gemini 3.5 Flash-Lite can be configured by GEMINI_MODEL and OpenRouter Free by OPENROUTER_MODEL in wrangler.jsonc.
 
-From repository root:
-```powershell
-flutter pub get
-flutter run --dart-define=MONEYFLOW_AI_ENDPOINT=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/assistant
-```
-For the existing deployed endpoint on Android/iOS, simply run flutter run. For Flutter web, configure exact allowed origin(s) in ALLOWED_ORIGINS (comma-separated) and redeploy. For mobile no browser Origin header is normally present. Enable the online mode in the Asisten page after reading its data-sharing notice.
-
-Workers AI has account-level free usage limits, and the per-user rate limiter is approximate by Cloudflare location. Keep the Workers Free plan if you do not want paid overage. Each online question can invoke the model twice. No direct bank access, automated payments, investments, or real-time card balance access.
-
-## Tests
-npm test runs validation and mocked handler tests. It does not establish that live inference, Firebase credentials, rate limiter or deployed endpoint work. After deployment, use an actual Firebase account to test allowed/outside/unsafe prompts and a provider failure. Only the deployed Worker URL can activate live inference.
-
-## Browser and connection diagnostics
-The demo entry point intentionally never initializes Firebase, so it cannot authenticate to Cloudflare AI. Use the real entry point for AI testing:
-```powershell
-flutter run -d chrome --web-port=8083
-```
-The exact localhost and 127.0.0.1 origins for port 8083 are permitted in wrangler.jsonc; deploy this change to the existing Worker before testing. If using a different origin, add only that origin; preserve Firebase token verification. Sign in with a real MoneyFlow account and enable Cloudflare AI. Try a general financial-literacy question rather than a deterministic local balance query.
 ```powershell
 Invoke-RestMethod 'https://moneyflow-assistant.fauzankahfi28.workers.dev/health'
 ```
-A health response of ok indicates reachable service and configured bindings, not successful inference. If health fails, check the actual deployed URL in the Cloudflare dashboard. The client now reports HTTP status where available, network/CORS failures, and refreshes a rejected Firebase token once. Never paste tokens or API keys into chat.
+Expected apiVersion 2, status ok, providers gemini and openrouter, and privacyMode public-topics-only. Health verifies configuration, not actual inference or provider quota.
 
-## Routing and actual inference status
-Selecting Cloudflare AI confirms the health endpoint only. The app shows "AI online aktif" after receiving a valid generative answer; provider failures are explicitly labelled as local fallback. Direct record lookups and explicit savings simulations remain on-device. Advice and explanation questions (e.g. "Bagaimana cara mengelola PayLater?") use the selected online model, without sending raw wallet or card records. A failed connection can be retried without clearing the transcript. The active financing-review branch also runs backend tests. Updating repository source does not automatically redeploy the Worker; run the deployment commands above with authorized Cloudflare access.
+From server/assistant return to the root:
+```powershell
+cd ../..
+flutter pub get
+flutter run
+```
+Or use the authenticated web entry point on the allowed browser port:
+```powershell
+flutter run -d chrome --web-port=8083
+```
+Sign into MoneyFlow, select AI Online and try "Bagaimana membangun dana darurat?" or "Bagaimana cara mengelola PayLater?". Verify that the response shows the actual provider/model and that "Berapa saldo saya?" stays local. The isolated Chrome preview never contacts the gateway. For another deployment override MONEYFLOW_AI_ENDPOINT with a valid HTTPS /assistant URL and configure exact ALLOWED_ORIGINS.
+
+## Tests and limitations
+
+npm test runs mocked provider responses, authentication, quota fallback, fail-closed routing and public-topic privacy tests. It does not prove live keys, deployment, Firebase authentication, provider quota or regional eligibility. No credentials are stored in Git. Updating source code does not redeploy the Worker; run the deployment commands with authorized access. If both online providers fail, the app provides labelled on-device fallback. Do not treat general model guidance as financial advice or assume bank access. The fixed public-topic mapping deliberately sacrifices some question specificity to avoid forwarding private free text.

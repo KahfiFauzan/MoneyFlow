@@ -16,6 +16,8 @@ class _FakeWorker extends AssistantClient {
   Future<AssistantReply> ask(String question, Map<String, Object?> summary, {
     List<Map<String, String>> history = const [],
   }) async {
+    expect(summary,isEmpty);
+    expect(history,isEmpty);
     requests++;
     return const AssistantReply('Jawaban dari Worker uji.', 'generative', 'test-model');
   }
@@ -42,13 +44,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(worker.checks, 0);
     expect(find.text('Lokal'), findsOneWidget);
-    expect(find.text('Cloudflare AI'), findsOneWidget);
-    await tester.tap(find.text('Cloudflare AI'));
+    expect(find.text('AI Online'), findsOneWidget);
+    await tester.tap(find.text('AI Online'));
     await tester.pumpAndSettle();
     expect(worker.checks, 1);
     expect(find.text('Cloud terpilih'), findsOneWidget);
     expect(find.text('Gunakan AI online?'), findsNothing);
-    expect(find.text('Tanya Cloudflare AI'), findsOneWidget);
+    expect(find.text('Tanya AI online'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'Bagaimana membangun dana darurat?');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kirim pesan'));
@@ -66,13 +68,17 @@ void main() {
     expect(AssistantContext.isGuidanceQuestion('Apa itu NFC?'), isTrue);
     expect(AssistantContext.isGuidanceQuestion('Tagihan apa yang jatuh tempo?'), isFalse);
     expect(AssistantContext.isGuidanceQuestion('Ringkasan cicilan saya'), isFalse);
+    expect(AssistantContext.publicTopic('Bagaimana cara mengelola PayLater?'), 'paylater');
+    expect(AssistantContext.publicTopic('Bagaimana arus kas saya?'), isNull);
+    expect(AssistantContext.publicTopic('Bagaimana mengatur utang 500000?'), isNull);
+    expect(AssistantContext.publicTopic('Apa itu NFC?'), 'nfc');
   });
 
   testWidgets('cloud advice about installments reaches model while exact records stay local', (tester) async {
     final worker = _FakeWorker();
     await tester.pumpWidget(_app(worker));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cloudflare AI'));
+    await tester.tap(find.text('AI Online'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('assistant-message-input')), 'Bagaimana cara mengelola PayLater?');
     await tester.pumpAndSettle();
@@ -98,7 +104,7 @@ void main() {
     await tester.pumpWidget(_app(worker, preview: true));
     await tester.pumpAndSettle();
     expect(find.text('Demo lokal'), findsOneWidget);
-    await tester.tap(find.text('Cloudflare AI'));
+    await tester.tap(find.text('AI Online'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Preview tidak memakai Firebase'), findsOneWidget);
     expect(worker.checks, 0);
@@ -110,7 +116,7 @@ void main() {
     final worker=_SlowWorker();
     await tester.pumpWidget(_app(worker));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cloudflare AI'));
+    await tester.tap(find.text('AI Online'));
     await tester.pump();
     expect(find.text('Memeriksa Worker…'),findsOneWidget);
     await tester.tap(find.text('Batal'));await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+import '../domain/assistant_context.dart';
 
 class AssistantReply {
   const AssistantReply(this.answer, this.source, this.model);
@@ -31,7 +32,7 @@ class AssistantClient {
     403 => 'Origin browser tidak diizinkan (403). Periksa konfigurasi ALLOWED_ORIGINS.',
     404 => 'Endpoint Worker tidak ditemukan (404). Periksa URL /assistant.',
     429 => 'Batas permintaan tercapai (429). Coba lagi nanti.',
-    503 => 'Workers AI belum tersedia (503). Periksa binding AI, model, dan kuota Cloudflare.',
+    503 => 'Gemini dan OpenRouter tidak tersedia (503). Periksa konfigurasi key, model dan kuota.',
     _ => 'Server AI mengembalikan HTTP $status.',
   });
 
@@ -57,7 +58,7 @@ class AssistantClient {
     if (response.statusCode != 200) throw statusFailure(response.statusCode);
     try {
       final data = jsonDecode(response.body);
-      if (data is! Map || data['service'] != 'moneyflow-assistant' || data['status'] != 'ok') {
+      if (data is! Map || data['service'] != 'moneyflow-assistant' || data['status'] != 'ok' || data['apiVersion'] != 2) {
         throw const FormatException('Invalid health response');
       }
     } on FormatException {
@@ -68,14 +69,20 @@ class AssistantClient {
   Future<AssistantReply> ask(String question, Map<String, Object?> summary, {
       List<Map<String, String>> history = const []}) async {
     if (!configured) throw const AssistantFailure('Endpoint AI belum dikonfigurasi.');
+    final topic = AssistantContext.publicTopic(question);
+    if (topic == null) {
+      throw const AssistantFailure('Pertanyaan ini tetap di mode lokal. AI online hanya menggunakan topik edukasi umum.');
+    }
+    final english = RegExp(r'\b(how|why|what|explain|compare|should|advice|suggest)\b',caseSensitive:false).hasMatch(question);
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw const AssistantFailure('Masuk dengan akun Firebase untuk menggunakan Cloudflare AI.');
+    if (user == null) throw const AssistantFailure('Masuk dengan akun Firebase untuk menggunakan AI online.');
     Future<http.Response> request(bool refresh) async {
       final token = await _network(() => user.getIdToken(refresh).timeout(const Duration(seconds:12)));
       if (token == null) throw const AssistantFailure('Sesi sudah berakhir. Masuk kembali.');
       return _network(() => http.post(Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
-        body: jsonEncode({'question': question, 'summary': summary, 'history': history}),
+        // Only fixed public topic IDs, not the question, balances or history.
+        body: jsonEncode({'topic': topic, 'language': english ? 'en' : 'id'}),
       ).timeout(const Duration(seconds: 45)));
     }
     var response = await request(false);

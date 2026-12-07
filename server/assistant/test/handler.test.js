@@ -1,47 +1,104 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeHandler} from '../src/index.js';
-const body={question:'Berapa anggaran saya?',summary:{periodStart:'1 Des 2026',periodEnd:'6 Des 2026',recordedBalance:400000,income:500000,expense:100000,budget:200000,expenseCount:2,previousComparableExpense:50000,previousComparableCount:1,categories:{Makanan:100000}}};
-const request=()=>new Request('https://worker.example/assistant',{method:'POST',body:JSON.stringify(body)});
-const handler=makeHandler(async()=> 'test-user');
-function env(scope='allowed'){
-  let calls=0;
-  return {ASSISTANT_LIMIT:{limit:async()=>({success:true})}, AI:{run:async()=>{
-    calls++; return {response:{scope,answer:calls===1?'':'Sisa anggaran Rp100.000.'}};
-  }},get calls(){return calls;}};
+
+const request=body=>new Request('https://worker.example/assistant',{method:'POST',body:JSON.stringify(body)});
+const sample={topic:'emergency',language:'id'};
+const responseText=JSON.stringify({scope:'allowed',answer:'Bangun dana darurat secara bertahap.'});
+function mock({geminiStatus=200,openrouterStatus=200,scope='allowed',invalid=false}={}) {
+  const calls=[];
+  const env={FIREBASE_PROJECT_ID:'test-project',GEMINI_API_KEY:'gemini-test-secret',
+    OPENROUTER_API_KEY:'router-test-secret',ASSISTANT_LIMIT:{limit:async()=>({success:true})}};
+  const output=scope==='allowed'?responseText:JSON.stringify({scope,answer:''});
+  const fetcher=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    calls.push({url,headers:init.headers,body});
+    if(url.includes('generativelanguage.googleapis.com')){
+      return Response.json({modelVersion:'gemini-3.5-flash-lite',candidates:[
+        {finishReason:'STOP',content:{parts:[{text:invalid?'bad-json':output}]}}
+      ]},{status:geminiStatus});
+    }
+    return Response.json({model:'example/free:free',choices:[
+      {finish_reason:'stop',message:{content:output}}
+    ]},{status:openrouterStatus});
+  };
+  return {env,calls,handler:makeHandler(async()=> 'test-user',fetcher),fetcher};
 }
-test('authorized and in-scope calls use the model twice',async()=>{
-  const e=env(),response=await handler(request(),e);
-  assert.equal(response.status,200); assert.equal((await response.json()).source,'generative'); assert.equal(e.calls,2);
+test('Gemini is primary and only a public topic reaches the provider',async()=>{
+  const m=mock(),response=await m.handler(request({...sample,question:'PERSONAL_SECRET',summary:{recordedBalance:1234567},history:[{question:'PRIVATE_HISTORY'}]}),m.env);
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(data.source,'generative');
+  assert.equal(data.provider,'gemini');
+  assert.match(data.model,/Gemini/);
+  assert.equal(m.calls.length,1);
+  assert.equal(m.calls[0].headers['x-goog-api-key'],'gemini-test-secret');
+  assert.match(JSON.stringify(m.calls[0].body),/Build an emergency fund/);
+  assert.doesNotMatch(JSON.stringify(m.calls[0].body),/PERSONAL_SECRET|1234567|PRIVATE_HISTORY|test-user|test-secret/);
 });
-test('outside-scope request stops before answer generation',async()=>{
-  const e=env('outside'),response=await handler(request(),e);
-  assert.equal((await response.json()).source,'scope'); assert.equal(e.calls,1);
+test('Gemini quota failure falls back to a free OpenRouter model',async()=>{
+  const m=mock({geminiStatus:429}),response=await m.handler(request(sample),m.env);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.provider,'openrouter');
+  assert.match(data.model,/example\/free:free/);
+  assert.equal(m.calls.length,2);
+  assert.equal(m.calls[1].body.model,'openrouter/free');
+  assert.equal(m.calls[1].body.provider.zdr,true);
+  assert.equal(m.calls[1].body.provider.data_collection,'deny');
+  assert.equal(m.calls[1].headers.Authorization,'Bearer router-test-secret');
+});
+test('invalid Gemini response falls back, but a valid scope refusal does not',async()=>{
+  const invalid=mock({invalid:true});
+  assert.equal((await (await invalid.handler(request(sample),invalid.env)).json()).provider,'openrouter');
+  const denied=mock({scope:'unsafe'});
+  assert.equal((await (await denied.handler(request(sample),denied.env)).json()).source,'scope');
+  assert.equal(denied.calls.length,1);
+});
+test('private or unrecognized legacy requests never invoke external providers',async()=>{
+  const m=mock();
+  for(const body of [{question:'Berapa saldo saya?',summary:{recordedBalance:1000000}},
+    {question:'Bagaimana mengatur utang 500000?'},{topic:'__proto__'},{question:'Buat kode Python'}]){
+    const res=await m.handler(request(body),m.env);
+    assert.equal((await res.json()).source,'scope');
+  }
+  assert.equal(m.calls.length,0);
+});
+test('legacy general questions map to a fixed topic and discard account data',async()=>{
+  const m=mock();
+  const res=await m.handler(request({question:'Bagaimana cara mengelola PayLater?',summary:{recordedBalance:1234567}}),m.env);
+  assert.equal((await res.json()).source,'generative');
+  assert.match(JSON.stringify(m.calls[0].body),/responsible PayLater/);
+  assert.doesNotMatch(JSON.stringify(m.calls[0].body),/1234567/);
 });
 test('authentication and rate limiting prevent inference',async()=>{
-  const e=env(),unauthorized=makeHandler(async()=>{throw Error('unauthorized');});
-  assert.equal((await unauthorized(request(),e)).status,401);
-  e.ASSISTANT_LIMIT.limit=async()=>({success:false});
-  assert.equal((await handler(request(),e)).status,429); assert.equal(e.calls,0);
+  const m=mock(),unauthorized=makeHandler(async()=>{throw Error('unauthorized');},m.fetcher);
+  assert.equal((await unauthorized(request(sample),m.env)).status,401);
+  m.env.ASSISTANT_LIMIT.limit=async()=>({success:false});
+  assert.equal((await m.handler(request(sample),m.env)).status,429);
+  assert.equal(m.calls.length,0);
 });
-test('model failure returns unavailable',async()=>{
-  const e=env(); e.AI.run=async()=>{throw Error('offline');};
-  assert.equal((await handler(request(),e)).status,503);
+test('both providers unavailable return 503 and paid OpenRouter is disabled',async()=>{
+  const m=mock({geminiStatus:503,openrouterStatus:503});
+  assert.equal((await m.handler(request(sample),m.env)).status,503);
+  const paid=mock({geminiStatus:429});
+  paid.env.OPENROUTER_MODEL='paid/model';
+  assert.equal((await paid.handler(request(sample),paid.env)).status,503);
+  assert.equal(paid.calls.length,1);
 });
-
 test('configured local browser origin allows preflight but other origins do not',async()=>{
-  const e={...env(),ALLOWED_ORIGINS:'http://localhost:8083,http://127.0.0.1:8083'};
-  const allowed=await handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'http://localhost:8083'}}),e);
+  const m=mock(),env={...m.env,ALLOWED_ORIGINS:'http://localhost:8083,http://127.0.0.1:8083'};
+  const allowed=await m.handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'http://localhost:8083'}}),env);
   assert.equal(allowed.status,204);
   assert.equal(allowed.headers.get('Access-Control-Allow-Origin'),'http://localhost:8083');
-  const rejected=await handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'https://untrusted.example'}}),e);
+  const rejected=await m.handler(new Request('https://worker.example/assistant',{method:'OPTIONS',headers:{Origin:'https://untrusted.example'}}),env);
   assert.equal(rejected.status,403);
 });
-test('health checks bindings without triggering inference',async()=>{
-  const e={...env(),FIREBASE_PROJECT_ID:'test-project'};
-  const response=await handler(new Request('https://worker.example/health'),e);
+test('health reports configured providers without consuming quota',async()=>{
+  const m=mock(),response=await m.handler(new Request('https://worker.example/health'),m.env);
   assert.equal(response.status,200);
-  assert.equal((await response.json()).status,'ok');
-  const missing=await handler(new Request('https://worker.example/health'),{});
+  assert.deepEqual((await response.json()).providers,['gemini','openrouter']);
+  assert.equal(m.calls.length,0);
+  const missing=await m.handler(new Request('https://worker.example/health'),{});
   assert.equal(missing.status,503);
 });

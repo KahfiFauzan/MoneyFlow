@@ -15,7 +15,42 @@ class AssistantContext {
   /// Cloud mode routes these to the model without sending raw wallet/card records.
   static bool isGuidanceQuestion(String question) {
     final q = question.trim().toLowerCase();
-    return RegExp(r'\b(bagaimana|gimana|cara|tips|strategi|saran|jelaskan|mengapa|kenapa|apakah|rekomendasi|how|why|explain|advice|suggest|should)\b|\bapa (itu|bedanya|manfaat|risiko)\b|\bwhat (is|are|does)\b|\bhow to\b').hasMatch(q);
+    return RegExp(r'\b(bagaimana|gimana|cara|tips|strategi|saran|jelaskan|mengapa|kenapa|apakah|rekomendasi|how|why|explain|advice|suggest|should|compare)\b|\bapa (itu|bedanya|perbedaan|manfaat|risiko)\b|\bwhat (is|are|does)\b|\bhow to\b').hasMatch(q);
+  }
+
+  /// A public topic identifier, never raw account information or chat history.
+  /// Restrict the free external AI to generic educational questions.
+  static String? publicTopic(String question) {
+    final q = question.trim().toLowerCase();
+    if (!isGuidanceQuestion(q) || RegExp(r'\d|@|\b(saya|aku|gue|gw|pribadi|rekeningku|saldoku|my|mine|password|otp|cvv|cvc|pin)\b',caseSensitive:false).hasMatch(q)) {
+      return null;
+    }
+    const topics = <String,String>{
+      'emergency': r'dana darurat|emergency fund',
+      'paylater': r'paylater|pay later|spaylater|gopaylater|buy now pay later',
+      'interest': r'bunga|interest|persentase|percentage',
+      'installments': r'cicilan|angsuran|installment',
+      'debt': r'utang|hutang|pinjaman|debt|loan|borrowing',
+      'subscriptions': r'langganan|subscription|recurring payment',
+      'nfc': r'nfc|e-money|emoney|flazz|brizzi|tapcash',
+      'cards': r'kartu kredit|kartu debit|credit card|debit card|prepaid card|kartu bank',
+      'transfer': r'transfer',
+      'wallet': r'dompet|wallet',
+      'transactions': r'transaksi|transaction|pencatatan|record keeping',
+      'cashflow': r'arus kas|cash flow|cashflow|pemasukan|income|pengeluaran|expense',
+      'budget': r'anggaran|budget|budgeting|alokasi',
+      'saving': r'hemat|menabung|tabungan|saving|savings|nabung',
+      'investment': r'investasi|investment|saham|stock|reksa dana|emas|gold',
+      'inflation': r'inflasi|inflation',
+      'security': r'keamanan|security|penipuan|fraud|phishing|scam',
+      'app': r'moneyflow|fitur aplikasi|app features',
+    };
+    for (final entry in topics.entries) {
+      if (RegExp(entry.value,caseSensitive:false).hasMatch(q)) {
+        return entry.key;
+      }
+    }
+    return null;
   }
 
   String? answer(String question) {

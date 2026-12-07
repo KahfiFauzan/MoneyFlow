@@ -34,7 +34,7 @@ class ChatWelcome extends StatelessWidget {
     final name=accountFirstName(accountName);
     final dark=Theme.of(context).brightness==Brightness.dark;
     final prompts=[
-      if(online)('Tanya Cloudflare AI','Ask Cloudflare AI','Bagaimana membangun dana darurat?',CupertinoIcons.cloud),
+      if(online)('Tanya AI online','Ask online AI','Bagaimana membangun dana darurat?',CupertinoIcons.cloud),
       ...suggestions,
     ];
     Widget promptRow((String,String,String,IconData) item)=>Material(type:MaterialType.transparency,

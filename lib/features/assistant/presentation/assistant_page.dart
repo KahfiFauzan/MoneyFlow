@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
-import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
@@ -91,7 +90,7 @@ class _AssistantPageState extends State<AssistantPage> {
   Future<void> chooseCloud() async {
     if (busy || checking || (online && connectionError == null)) return;
     if (widget.previewMode) {
-      setState(() => connectionError = 'Preview tidak memakai Firebase. Buka aplikasi asli, masuk, lalu pilih Cloudflare AI.');
+      setState(() => connectionError = 'Preview tidak memakai Firebase. Buka aplikasi asli, masuk, lalu pilih AI Online.');
       return;
     }
     if (!client.configured) {
@@ -139,25 +138,22 @@ class _AssistantPageState extends State<AssistantPage> {
     final local = AssistantContext(summary: summary, wallets: widget.wallets, subscriptions: widget.subscriptions);
     final scenarioAnswer = SavingsScenario.answer(question, summary);
     final recordAnswer = financingAnswer(question, widget.financing, summary.now) ?? local.answer(question);
-    // Explicit simulations and direct personal-record lookups stay deterministic.
-    // Advice and explanatory questions must reach the selected cloud model,
-    // even if they mention subscriptions, installments, wallets or NFC.
-    final localAnswer = scenarioAnswer ??
-      ((!online || widget.previewMode || !AssistantContext.isGuidanceQuestion(question)) ? recordAnswer : null);
+    // Private records, amounts and explicit simulations stay on device.
+    // Only recognized educational topics are eligible for external inference.
+    final cloudTopic = online && !widget.previewMode && client.configured &&
+      AssistantContext.publicTopic(question) != null;
+    final localAnswer = scenarioAnswer ?? (!cloudTopic ? recordAnswer : null);
     input.clear();
     setState(() { busy = true; pending = question; inputError = null; });
     scrollToLatest();
     String answer, source;
-    String? facts, model;
+    String? model;
     if (localAnswer != null) {
       answer = localAnswer;
       source = 'Data lokal';
-    } else if (online && !widget.previewMode && client.configured) {
+    } else if (cloudTopic) {
       try {
-        final history = messages.where((m) => m.source == 'AI online').toList();
-        final recent = history.length > 4 ? history.sublist(history.length - 4) : history;
-        final reply = await client.ask(question, assistant.contextFor(summary, budget: budget),
-          history: recent.map((m) => {'question': m.question, 'answer': m.answer}).toList());
+        final reply = await client.ask(question, const {});
         answer = reply.answer;
         source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
         if (mounted) {
@@ -168,9 +164,6 @@ class _AssistantPageState extends State<AssistantPage> {
         }
         if (source == 'AI online') {
           model = reply.model;
-          final budgetNote = budget == null ? '' : ' · Sisa anggaran ${idr(budget - summary.monthExpense)}';
-          facts = 'Per ${dateLabel(summary.now)} · Masuk ${idr(summary.monthIncome)} '
-            '· Keluar ${idr(summary.monthExpense)} · Arus kas ${idr(summary.net)}$budgetNote';
         }
       } catch (e) {
         final reason = e is AssistantFailure ? e.message : 'Permintaan AI gagal. Periksa koneksi dan sesi akun.';
@@ -186,7 +179,7 @@ class _AssistantPageState extends State<AssistantPage> {
     if (!mounted) return;
     setState(() {
       messages.add(ChatTurn(question: question, answer: answer, source: source,
-        time: DateTime.now(), facts: facts, model: model));
+        time: DateTime.now(), model: model));
       busy = false;
       pending = null;
     });
@@ -220,7 +213,7 @@ class _AssistantPageState extends State<AssistantPage> {
             child:Row(children:[
               Expanded(child:_ModeChoice(label:tr(context,'Lokal','Local'),selected:!online,enabled:!busy,onTap:chooseLocal)),
               const SizedBox(width:4),
-              Expanded(child:_ModeChoice(label:checking?tr(context,'Memeriksa…','Checking…'):'Cloudflare AI',selected:online,enabled:!busy&&!checking,onTap:chooseCloud)),
+              Expanded(child:_ModeChoice(label:checking?tr(context,'Memeriksa…','Checking…'):'AI Online',selected:online,enabled:!busy&&!checking,onTap:chooseCloud)),
             ])),
           if(checking)...[
             const SizedBox(height:8),
@@ -230,13 +223,13 @@ class _AssistantPageState extends State<AssistantPage> {
           ],
           const SizedBox(height:8),
           Text(widget.previewMode
-            ?tr(context,'Cloudflare AI memerlukan login di aplikasi asli. Preview memakai data contoh.','Cloudflare AI requires sign-in in the full app. Preview uses demo data.')
+            ?tr(context,'AI Online memerlukan login di aplikasi asli. Preview memakai data contoh.','Online AI requires sign-in in the full app. Preview uses demo data.')
             :online
               ?cloudAnswered
-                ?tr(context,'Model AI telah menjawab. Catatan saldo dan perhitungan tertentu tetap lokal.','The AI model has responded. Certain balance lookups and calculations stay local.')
-                :tr(context,'Worker terpilih; model belum terverifikasi menjawab. Coba pertanyaan umum. Catatan saldo tertentu tetap lokal.','Worker selected; model inference not yet verified. Try a general question. Certain balance lookups stay local.')
-              :tr(context,'Cloudflare AI mengirim pertanyaan, riwayat AI terakhir dan ringkasan nominal ke Worker. Mode lokal tidak mengirim data tersebut.',
-                'Cloudflare AI sends questions, recent AI history and amount summaries to the Worker. Local mode does not send them.'),
+                ?tr(context,'Model AI telah menjawab topik umum. Saldo dan perhitungan pribadi tetap lokal.','The AI model answered a public topic. Personal balances and calculations stay local.')
+                :tr(context,'Gateway tersambung; coba pertanyaan umum untuk memeriksa model. Catatan pribadi tetap lokal.','Gateway connected; try a general question to verify inference. Private records stay local.')
+              :tr(context,'AI Online: Gemini → OpenRouter. Hanya topik edukasi umum yang dikirim; saldo, riwayat dan teks pribadi tetap lokal.',
+                'Online AI: Gemini → OpenRouter. Only public educational topics are sent; balances, history and private text stay local.'),
             style:TextStyle(fontSize:11,color:colors.mutedForeground,height:1.35)),
         ]))),
       if (connectionError != null)
@@ -296,7 +289,7 @@ class _AssistantPageState extends State<AssistantPage> {
                 Expanded(child:TextField(key:const ValueKey('assistant-message-input'),controller:input,
                   enabled:!busy&&!checking&&!voiceOpen,minLines:1,maxLines:4,
                   textInputAction:TextInputAction.send,style:TextStyle(fontSize:14,color:colors.foreground,height:1.4),
-                  decoration:InputDecoration(hintText:online?tr(context,'Tanya Cloudflare AI…','Ask Cloudflare AI…'):
+                  decoration:InputDecoration(hintText:online?tr(context,'Tanya AI online…','Ask online AI…'):
                     tr(context,'Tanya catatan keuanganmu','Ask about your finances'),
                     hintStyle:TextStyle(fontSize:13,color:colors.mutedForeground),isDense:true,
                     filled:false,border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,
