@@ -27,7 +27,7 @@ import 'preview_auth.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
-import '../features/financing/presentation/obligations_workspace.dart';
+import '../features/financing/presentation/bill_schedule_page.dart';
 import '../shared/getting_started.dart';
 import '../features/profile/data/profile_photo_store.dart';
 import '../features/profile/presentation/profile_photo_page.dart';
@@ -49,8 +49,7 @@ class PreviewShell extends StatefulWidget {
 }
 
 class _PreviewShellState extends State<PreviewShell> {
-  late int page = widget.initialPage==4?7:widget.initialPage;
-  late int obligationTab=widget.initialPage==4?0:1;
+  late int page = widget.initialPage;
   int sequence = 0;
   ProfilePhoto? profilePhoto;
   String profileName=demoAccountName;
@@ -100,7 +99,8 @@ class _PreviewShellState extends State<PreviewShell> {
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
   void openExplore()=>openExploreSheet(context,[
-            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>select(7)),
+            ExploreAction(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,()=>select(7)),
+            ExploreAction(tr(context,'Cicilan','Installments'),Icons.credit_card_outlined,()=>select(9)),
             ExploreAction('Transaksi',Icons.receipt_long_outlined,()=>select(1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>select(3)),
@@ -196,13 +196,13 @@ class _PreviewShellState extends State<PreviewShell> {
 
   int beforeAssistant=0;
   String? subscriptionScope,reportScope;
-  void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}if(value==3)reportScope=null;if(value==4||value==7){subscriptionScope=null;obligationTab=value==4?0:1;page=7;}else{page=value;}});
+  void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}if(value==3)reportScope=null;if(value==4)subscriptionScope=null;page=value;});
 
   Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
     openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
       initialWallet: wallet?.name, initialDate: date, transfer: transfer,
       entry:entry,recent:entries,
-      onSubscription:(name)=>setState((){subscriptionScope=name;obligationTab=0;page=7;}),
+      onSubscription:(name)=>setState((){subscriptionScope=name;page=4;}),
       onInstallment:()=>openFinancingEditor(context,onSave:saveFinancing),onSave: (draft) async {
         if (!mounted) return;
         setState(() {
@@ -284,8 +284,8 @@ class _PreviewShellState extends State<PreviewShell> {
   Widget build(BuildContext context) {
     final summary=FinanceSummary(entries);
     final wide = desktopLayout && MediaQuery.sizeOf(context).width >= 820;
-    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Subscriptions & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Langganan & cicilan','Kartu NFC'];
-    const navPages=[0,1,2,3,7,5,6,8];
+    final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Bills','NFC cards','Installments']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Tagihan','Kartu NFC','Cicilan'];
+    const navPages=[0,1,2,3,7,4,9,5,6,8];
     final views=[
       FinanceDashboard(summary:summary,wallets:wallets,plans:financing,subscriptions:subscriptions,accountName:profileName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
@@ -309,21 +309,21 @@ class _PreviewShellState extends State<PreviewShell> {
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
-         onRecurringFor:(wallet)=>setState((){subscriptionScope=wallet.name;obligationTab=0;page=7;}),
+         onRecurringFor:(wallet)=>setState((){subscriptionScope=wallet.name;page=4;}),
          onAnalyticsFor:(wallet)=>setState((){reportScope=wallet.name;page=3;}),
         onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(key:ValueKey('report-$reportScope'),summary:summary,financing:financing,initialWallet:reportScope,wallets:wallets.map((w)=>w.name).toList(),onCalendar:()=>select(5)),
-      const SizedBox.shrink(), // legacy route index redirects to the combined workspace
+      SubscriptionsPage(key:ValueKey('subscriptions-$subscriptionScope'),rows:subscriptions,
+        wallets:wallets.map((w)=>w.name).toList(),initialWallet:subscriptionScope,onSave:saveSubscription,
+        onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,financing:financing,onBills:()=>select(7),onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
       AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,
         wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: profileName, financing: financing),
-      ObligationsWorkspace(selected:obligationTab,onChanged:(value)=>setState(()=>obligationTab=value),
-        subscriptions:SubscriptionsPage(key:ValueKey('subscriptions-$subscriptionScope'),rows:subscriptions,
-          wallets:wallets.map((w)=>w.name).toList(),initialWallet:subscriptionScope,onSave:saveSubscription,
-          onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
-        installments:FinancingPage(plans:financing,onSave:saveFinancing,onPaid:paidFinancing,onRemove:removeFinancing,
-          onAssistant:()=>select(6),preview:true,embedded:true)),
-      const PageBody(children: [NfcIntro(onScan: null, onAdd: null, preview: true)]),
+      BillSchedulePage(subscriptions:subscriptions,plans:financing,now:summary.now,
+        onSubscriptions:()=>select(4),onInstallments:()=>select(9),onCalendar:()=>select(5)),
+      const PageBody(children:[NfcIntro(onScan:null,onAdd:null,preview:true)]),
+      FinancingPage(plans:financing,onSave:saveFinancing,onPaid:paidFinancing,onRemove:removeFinancing,
+        onAssistant:()=>select(6),onRecurring:()=>select(4),preview:true,embedded:true),
     ];
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:desktopLayout ? double.infinity : 393),
@@ -333,7 +333,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 30), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text('Mode demo · UI r7',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text('Mode demo · UI r8',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),
@@ -356,7 +356,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (wide) ...[
             DesktopNavigation(labels:navPages.map((i)=>titles[i]).toList(),compact:MediaQuery.sizeOf(context).width<1100,
               icons:const [Icons.home_outlined,Icons.receipt_long_outlined,Icons.account_balance_wallet_outlined,Icons.bar_chart_outlined,
-                Icons.repeat_rounded,Icons.calendar_month_outlined,Icons.chat_bubble_outline,Icons.nfc],
+                Icons.receipt_long_outlined,Icons.repeat_rounded,Icons.credit_card_outlined,Icons.calendar_month_outlined,Icons.chat_bubble_outline,Icons.nfc],
               selected:navPages.indexOf(page),onSelect:(i)=>select(navPages[i])),
             const VerticalDivider(width:1),
           ],

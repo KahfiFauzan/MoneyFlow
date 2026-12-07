@@ -22,7 +22,8 @@ class BudgetProgress extends StatelessWidget {
     final ink = exceeded ? AppTheme.expenseColor(context) : colors.primary;
     final today = now ?? DateTime.now();
     final daysLeft = daysRemainingInMonth(today);
-    if(compact) return Material(color:colors.card,borderRadius:BorderRadius.circular(12),
+    if(compact) {
+      return Material(color:colors.card,borderRadius:BorderRadius.circular(12),
       child:InkWell(onTap:onEdit,borderRadius:BorderRadius.circular(12),child:Container(
         decoration:BoxDecoration(border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(12)),
         padding:const EdgeInsets.fromLTRB(12,10,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -42,6 +43,7 @@ class BudgetProgress extends StatelessWidget {
           ],
         ]),
       )));
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),

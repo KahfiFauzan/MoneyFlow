@@ -76,7 +76,8 @@ class FinanceDashboard extends StatelessWidget {
       final privateNote=Padding(padding:const EdgeInsets.symmetric(vertical:24),
         child:Text(tr(context,'Nominal dan grafik disembunyikan.','Amounts and charts are hidden.'),
           style:TextStyle(color:c.mutedForeground,fontSize:13)));
-      if(mobile) return SingleChildScrollView(
+      if(mobile) {
+        return SingleChildScrollView(
         key:const ValueKey('moneyflow-dashboard-v5'),
         padding:EdgeInsets.fromLTRB(16,8,16,86+MediaQuery.paddingOf(context).bottom),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -100,6 +101,7 @@ class FinanceDashboard extends StatelessWidget {
           ]),
         ]),
       );
+      }
       final quick=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _PanelTitle(tr(context,'Fitur utama','Quick actions'),action:tr(context,'Semua fitur','All features'),
           onTap:onExplore??onWallets),

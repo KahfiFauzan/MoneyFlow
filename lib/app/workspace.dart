@@ -30,7 +30,7 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/financing/data/financing_repository.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
-import '../features/financing/presentation/obligations_workspace.dart';
+import '../features/financing/presentation/bill_schedule_page.dart';
 import '../features/subscriptions/presentation/subscriptions_page.dart';
 import '../features/financing/data/financing_notifications.dart';
 import '../shared/moneyflow_language.dart';
@@ -68,9 +68,9 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
-  int obligationTab=1;
   String? obligationWallet;
-  void showObligations({int tab=1,String? wallet})=>setState((){obligationTab=tab;obligationWallet=wallet;selected=5;});
+  void showObligations({int tab=1,String? wallet})=>setState((){obligationWallet=wallet;selected=tab==0?6:5;});
+  void openInstallments()=>setState(()=>selected=7);
   int beforeAssistant = 0;
   void openAssistant(){if(selected!=4){setState((){beforeAssistant=selected;selected=4;});}}
   void closeAssistant()=>setState(()=>selected=beforeAssistant);
@@ -119,9 +119,10 @@ class _WorkspaceState extends State<Workspace> {
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
   List<FinanceEntry> recentEntries = const [];
-  List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Subscriptions & installments'] : const ['Ringkasan','Transaksi','Dompet','Laporan','Asisten','Langganan & cicilan'];
+  List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Bills','Subscriptions','Installments'] : const ['Ringkasan','Transaksi','Dompet','Laporan','Asisten','Tagihan','Langganan','Cicilan'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
-    Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined];
+    Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined,
+    Icons.repeat_rounded,Icons.credit_card_outlined];
   Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
     if (values.isEmpty && entry == null) {
       notify(context, 'Tambahkan dompet sebelum membuat transaksi.');
@@ -154,7 +155,8 @@ class _WorkspaceState extends State<Workspace> {
       onBills:(){Navigator.of(context).pop();showObligations();})));
 
   void openExplore()=>openExploreSheet(context, [
-            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>showObligations()),
+            ExploreAction(tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,()=>showObligations()),
+            ExploreAction(tr(context,'Cicilan','Installments'),Icons.credit_card_outlined,openInstallments),
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
@@ -211,20 +213,22 @@ class _WorkspaceState extends State<Workspace> {
         StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
             AssistantPage(summary: summary, accountName: widget.user.displayName, budget: activeBudget,
               wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills)),
-        ObligationsWorkspace(selected:obligationTab,onChanged:(value)=>setState(()=>obligationTab=value),
-          subscriptions:StreamBuilder(stream:obligationSubscriptions,builder:(context,snapshot){
-            if(snapshot.hasError)return const Center(child:Text('Langganan tidak dapat dimuat.'));
-            if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
-            return SubscriptionsPage(key:ValueKey('scope-$obligationWallet'),rows:snapshot.data!,
-              wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,
-              onSave:subscriptions.save,onActive:subscriptions.setActive,onDelete:subscriptions.delete,
-              onPaid:subscriptions.confirmPayment);
-          }),
-          installments:billSnapshot.hasError
-            ? const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Tagihan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')))
-            : bills==null ? const Center(child:CircularProgressIndicator())
-            : FinancingPage(plans:bills,onSave:financing.save,onPaid:financing.confirmPaid,
-              onRemove:financing.remove,onAssistant:openAssistant,reminderSettings:ReminderSettings(service:reminders),embedded:true)),
+        StreamBuilder(stream:homeSubscriptions,builder:(context,snapshot)=>BillSchedulePage(
+          subscriptions:snapshot.hasError?null:snapshot.data,plans:bills,now:summary.now,
+          onSubscriptions:()=>showObligations(tab:0),onInstallments:openInstallments,onCalendar:()=>openCalendar(values))),
+        StreamBuilder(stream:obligationSubscriptions,builder:(context,snapshot){
+          if(snapshot.hasError)return const Center(child:Text('Langganan tidak dapat dimuat.'));
+          if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+          return SubscriptionsPage(key:ValueKey('scope-$obligationWallet'),rows:snapshot.data!,
+            wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,
+            onSave:subscriptions.save,onActive:subscriptions.setActive,onDelete:subscriptions.delete,
+            onPaid:subscriptions.confirmPayment);
+        }),
+        if(billSnapshot.hasError) const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Cicilan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')))
+        else if(bills==null) const Center(child:CircularProgressIndicator())
+        else FinancingPage(plans:bills,onSave:financing.save,onPaid:financing.confirmPaid,
+          onRemove:financing.remove,onAssistant:openAssistant,onRecurring:()=>showObligations(tab:0),
+          reminderSettings:ReminderSettings(service:reminders),embedded:true),
       ]);
       Widget sync(Widget child)=>SpendingNotificationSync(service:spending,entries:recentEntries,budget:activeBudget,
         child:FinancingNotificationSync(service:reminders,plans:bills,child:child));
