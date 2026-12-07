@@ -29,7 +29,7 @@ void main() {
 
   testWidgets('priority cards share a responsive artboard and hide amounts', (tester) async {
     for (final id in ['bca-xpresi','mandiri-gold','bni','bri-britama','bsi',
-      'bri-tokopedia','shopeepay','gopay','dana','ovo','maybank','cash']) {
+      'bri-tokopedia','shopeepay','gopay','dana','ovo','maybank','superbank','cash']) {
       final preset = CardCatalog.byId(id)!;
       for (final width in [140.0, 320.0]) {
         await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(

@@ -13,12 +13,20 @@ abstract final class CardCatalog {
     CardPreset('bca-gold','BCA','Paspor Gold','Gold'),
     CardPreset('bca-platinum','BCA','Paspor Platinum','Platinum'),
     CardPreset('bca-prioritas','BCA','Prioritas','Black'),
+    CardPreset('bca-gpn-blue','BCA','Paspor GPN Blue','Blue'),
+    CardPreset('bca-gpn-gold','BCA','Paspor GPN Gold','Gold'),
+    CardPreset('bca-gpn-platinum','BCA','Paspor GPN Platinum','Platinum'),
     CardPreset('mandiri-livin','Mandiri','Livin’ · virtual','Blue'),
     CardPreset('mandiri-silver','Mandiri','Debit Silver','Silver'),
     CardPreset('mandiri-gold','Mandiri','Debit Gold','Gold'),
     CardPreset('mandiri-platinum','Mandiri','Debit Platinum','Platinum'),
     CardPreset('mandiri-titanium','Mandiri','Titanium','Titanium'),
     CardPreset('mandiri-prioritas','Mandiri','Prioritas','Black'),
+    CardPreset('mandiri-gpn-silver','Mandiri','Debit GPN Silver','Silver'),
+    CardPreset('mandiri-gpn-gold','Mandiri','Debit GPN Gold','Gold'),
+    CardPreset('mandiri-gpn-platinum','Mandiri','Debit GPN Platinum','Platinum'),
+    CardPreset('mandiri-visa-gold','Mandiri','Debit Visa Gold','Gold'),
+    CardPreset('mandiri-visa-platinum','Mandiri','Debit Visa Platinum','Platinum'),
     CardPreset('bni','BNI','Taplus · debit','Orange'),
     CardPreset('bni-gold','BNI','Debit Gold','Gold'),
     CardPreset('bni-platinum','BNI','Debit Platinum','Platinum'),
@@ -58,6 +66,9 @@ abstract final class CardCatalog {
 
   static CardPreset? byId(String? id) => presets.where((p) => p.id == id).firstOrNull;
   static List<CardPreset> forType(String type) => presets.where((p) => p.walletType == type).toList();
+  static List<CardPreset> forIssuer(String type,String issuer)=>forType(type).where((p)=>p.issuer==issuer).toList();
+  static bool sameIssuer(CardPreset a,CardPreset b)=>a.walletType==b.walletType&&a.issuer==b.issuer;
+  static List<String> issuerFinishes(CardPreset preset)=>forIssuer(preset.walletType,preset.issuer).map((p)=>p.finish).toSet().toList();
 
   static CardPreset resolve(String type, String name, String? preset) {
     final stored = byId(preset);

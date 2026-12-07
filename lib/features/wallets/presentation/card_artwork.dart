@@ -54,6 +54,26 @@ class CardArtwork extends CustomPainter {
         stroke(canvas, Path()..moveTo(246,0)..lineTo(150,202), silver, width: 1.3);
       case 'mandiri-livin':
         _ribbon(canvas, const Color(0xFFF0C75E), const Color(0xFF78A8DE), narrow: true);
+      case 'bca-gpn-blue':
+      case 'bca-gpn-gold':
+      case 'bca-gpn-platinum':
+        // Original folded lines distinguish the GPN-labelled variants.
+        final tone=light?const Color(0xFF8C794D):const Color(0xFF7AB6EF);
+        fill(canvas,Path()..moveTo(230,0)..lineTo(330,0)..lineTo(330,202)..lineTo(150,202)..quadraticBezierTo(270,122,230,0)..close(),tone,.27);
+        for(var i=0;i<5;i++){
+          final d=i*15.0;
+          stroke(canvas,Path()..moveTo(246+d,-5)..cubicTo(291+d,95,183+d,146,161+d,208),tone,width:i==0?3.0:1.2,opacity:.55);
+        }
+      case 'mandiri-gpn-silver':
+      case 'mandiri-gpn-gold':
+      case 'mandiri-gpn-platinum':
+        _ribbon(canvas,light?const Color(0xFF8B774E):gold,light?const Color(0xFFF2E1B4):const Color(0xFF8DACC5),narrow:true);
+        for(var i=0;i<4;i++){
+          final d=i*12.0;
+          stroke(canvas,Path()..moveTo(330,110+d)..quadraticBezierTo(255,130+d,208,209+d),ink,width:1.0,opacity:.22);
+        }
+      case 'mandiri-visa-gold':
+      case 'mandiri-visa-platinum':
       case 'mandiri-gold':
       case 'mandiri-silver':
       case 'mandiri-platinum':

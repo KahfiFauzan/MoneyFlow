@@ -30,13 +30,16 @@ class _WalletEditorState extends State<_WalletEditor> {
   late CardPreset card = widget.existing == null ? widget.initialPreset ?? CardCatalog.byId('bca-xpresi')! :
     CardCatalog.resolve(type, name.text, widget.existing?.cardPreset);
   late String style = CardCatalog.resolveStyle(card, widget.existing?.cardPreset, widget.existing?.cardStyle);
+  late final lockedIssuer=widget.existing==null?null:card.issuer;
   bool busy = false;
   String? error;
 
   @override
   void dispose() { name.dispose(); super.dispose(); }
 
-  void choose(CardPreset next) => setState(() {
+  void choose(CardPreset next) {
+    if(lockedIssuer!=null&&(next.issuer!=lockedIssuer||next.walletType!=type))return;
+    setState(() {
     final replaceName = widget.existing == null &&
       (name.text.trim().isEmpty || name.text.trim() == card.issuer);
     card = next;
@@ -46,7 +49,8 @@ class _WalletEditorState extends State<_WalletEditor> {
     if (replaceName) {
       name.text = next.issuer;
     }
-  });
+    });
+  }
 
   Future<void> save() async {
     if (busy) return;
@@ -116,7 +120,7 @@ class _WalletEditorState extends State<_WalletEditor> {
             const Text('Warna kartu', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-              for (final finish in CardCatalog.styles)
+              for (final finish in {...CardCatalog.issuerFinishes(card),style})
                 Padding(padding: const EdgeInsets.only(right: 8), child: Tooltip(message: finish, child: Semantics(button: true, selected: finish == style,
                   label: 'Warna $finish', child: InkWell(
                     onTap: busy ? null : () => setState(() => style = finish),
@@ -130,7 +134,7 @@ class _WalletEditorState extends State<_WalletEditor> {
                   )))),
             ])),
             const SizedBox(height: 16),
-            WalletCardGallery(type: type, selected: card.id, lockedType: widget.existing != null,
+            WalletCardGallery(type: type, selected: card.id, lockedType: widget.existing != null,lockedIssuer:lockedIssuer,
               enabled: !busy, onType: (value) => choose(CardCatalog.forType(value).first),
               onSelect: choose),
             const SizedBox(height: 12),

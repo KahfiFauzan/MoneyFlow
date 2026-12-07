@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../domain/card_catalog.dart';
 import 'bank_card_preview.dart';
+import '../../../shared/horizontal_drag_region.dart';
 
 class WalletCardGallery extends StatefulWidget {
   const WalletCardGallery({super.key, required this.type, required this.selected,
-    required this.lockedType, required this.enabled, required this.onType, required this.onSelect});
+    required this.lockedType, required this.enabled, required this.onType, required this.onSelect,this.lockedIssuer});
   final String type, selected;
   final bool lockedType, enabled;
+  final String? lockedIssuer;
   final ValueChanged<String> onType;
   final ValueChanged<CardPreset> onSelect;
   @override
@@ -17,6 +19,7 @@ class WalletCardGallery extends StatefulWidget {
 class _WalletCardGalleryState extends State<WalletCardGallery> {
   final query = TextEditingController();
   String search = '';
+  String? provider;
 
   @override
   void dispose() { query.dispose(); super.dispose(); }
@@ -24,8 +27,11 @@ class _WalletCardGalleryState extends State<WalletCardGallery> {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
-    final visible = CardCatalog.forType(widget.type).where((p) =>
-      '${p.issuer} ${p.label}'.toLowerCase().contains(search.trim().toLowerCase())).toList();
+    final all=CardCatalog.forType(widget.type);
+    final issuers=all.map((p)=>p.issuer).toSet().toList();
+    final effective=widget.lockedIssuer??provider;
+    final visible = all.where((p) =>
+      (effective==null||p.issuer==effective)&&'${p.issuer} ${p.label}'.toLowerCase().contains(search.trim().toLowerCase())).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Pilih jenis dompet', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
       const SizedBox(height: 8),
@@ -36,17 +42,25 @@ class _WalletCardGalleryState extends State<WalletCardGallery> {
               ShadButton(height: 36, padding: const EdgeInsets.symmetric(horizontal: 11),
                 enabled: widget.enabled, onPressed: () {
                   query.clear();
-                  setState(() => search = '');
+                  setState(() {search='';provider=null;});
                 }, child: Text(type))
             else
               ShadButton.outline(height: 36, padding: const EdgeInsets.symmetric(horizontal: 11),
                 enabled: widget.enabled, onPressed: () {
                   query.clear();
-                  setState(() => search = '');
+                  setState(() {search='';provider=null;});
                   widget.onType(type);
                 }, child: Text(type)),
       ]),
-      const SizedBox(height: 16),
+      const SizedBox(height:16),
+      if(widget.lockedIssuer!=null)
+        Text('Desain khusus ${widget.lockedIssuer}',style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600))
+      else HorizontalDragRegion(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+        for(final issuer in <String?>[null,...issuers])Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(
+          label:Text(issuer??'Semua bank'),selected:provider==issuer,
+          onSelected:widget.enabled?(_)=>setState((){provider=issuer;search='';query.clear();}):null)),
+      ]))),
+      const SizedBox(height: 10),
       Row(children: [
         const Expanded(child: Text('Pilih desain kartu', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
         Text('${visible.length} desain', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),

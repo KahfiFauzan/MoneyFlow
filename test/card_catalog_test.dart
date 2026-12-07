@@ -27,4 +27,13 @@ void main() {
     expect(preset.id,'bca-xpresi');
     expect(CardCatalog.resolveStyle(preset,'bca-xpresi','Blue'),'Blue');
   });
+  test('issuer-specific variants never mix bank brands',(){
+    final bca=CardCatalog.byId('bca-xpresi')!;
+    final mandiri=CardCatalog.byId('mandiri-gpn-gold')!;
+    expect(CardCatalog.forIssuer('Bank','BCA').map((p)=>p.id),contains('bca-gpn-blue'));
+    expect(CardCatalog.forIssuer('Bank','BCA').every((p)=>p.issuer=='BCA'),isTrue);
+    expect(CardCatalog.sameIssuer(bca,mandiri),isFalse);
+    expect(CardCatalog.forIssuer('Bank','Mandiri').map((p)=>p.id),contains('mandiri-visa-platinum'));
+  });
+
 }

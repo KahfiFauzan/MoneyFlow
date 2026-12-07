@@ -38,13 +38,21 @@ class BrandLogo extends StatelessWidget {
       style:TextStyle(color:cardInk??Theme.of(context).colorScheme.onSurface,fontWeight:FontWeight.w700,fontSize:fallbackSize)));
   @override Widget build(BuildContext context){
     if(asset==null)return SizedBox(width:width,height:height,child:Center(child:fallback(context)));
+    final superbank=asset=='superbank';
+    final preserveColor=superbank||(asset=='mandiri'&&cardInk!=null&&cardInk!=Colors.white);
+    final mark=SvgPicture.asset('assets/brands/$asset.svg',fit:BoxFit.contain,excludeFromSemantics:true,
+      colorFilter:cardInk!=null&&!preserveColor?ColorFilter.mode(cardInk!,BlendMode.srcIn):asset=='youtube'?const ColorFilter.mode(Color(0xFFFF0000),BlendMode.srcIn):null,
+      errorBuilder:(context,error,stack)=>fallback(context));
     return Semantics(label:'Logo $label',image:true,child:Container(
       key:ValueKey('brand-logo-$asset'),width:width,height:height,
       padding:EdgeInsets.symmetric(horizontal:width>90?7:5,vertical:4),
       decoration:BoxDecoration(color:cardInk==null?Colors.white:Colors.transparent,borderRadius:BorderRadius.circular(8)),
-      child:SvgPicture.asset('assets/brands/$asset.svg',fit:BoxFit.contain,excludeFromSemantics:true,
-        colorFilter:cardInk!=null?ColorFilter.mode(cardInk!,BlendMode.srcIn):asset=='youtube'?const ColorFilter.mode(Color(0xFFFF0000),BlendMode.srcIn):null,
-        errorBuilder:(context,error,stack)=>fallback(context)),
+      child:superbank&&cardInk!=null?Row(children:[
+        SizedBox(width:height*.78,height:height*.78,child:mark),
+        const SizedBox(width:5),
+        Expanded(child:FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+          child:Text('superbank',style:TextStyle(color:cardInk,fontSize:17,fontWeight:FontWeight.w700)))),
+      ]):mark,
     ));
   }
 }
