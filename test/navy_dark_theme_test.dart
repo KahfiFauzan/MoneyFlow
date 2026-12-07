@@ -34,7 +34,7 @@ void main(){
     await tester.pumpAndSettle();
     final panel=find.byKey(const ValueKey('home-overview-stage'));
     expect(tester.widget<GlassHero>(panel).radius,24);
-    expect(find.descendant(of:panel,matching:find.byType(BackdropFilter)),findsOneWidget);
+    expect(find.descendant(of:panel,matching:find.byType(BackdropFilter)),findsNothing);
     final amount=find.text('Rp 0').first;
     expect(tester.widget<Text>(amount).style?.fontSize,42);
     final button=tester.widget<IconButton>(find.byKey(const ValueKey('dashboard-balance-privacy')));

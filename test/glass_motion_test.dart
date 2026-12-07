@@ -6,14 +6,14 @@ import 'package:moneyflow/shared/fintech_surface.dart';
 import 'package:moneyflow/shared/workspace_motion.dart';
 
 void main() {
-  testWidgets('glass hero uses a bounded blur, respects high contrast and settles', (tester) async {
+  testWidgets('glass hero uses lightweight painting and respects high contrast', (tester) async {
     await tester.pumpWidget(ShadApp(theme: AppTheme.dark, materialThemeBuilder: AppTheme.material,
       home: Scaffold(body: Builder(builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(highContrast: false),
         child: const SizedBox(width: 300, child: GlassHero(child: Text('Recorded amount'))),
       )))));
     await tester.pumpAndSettle();
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(find.text('Recorded amount'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(ShadApp(theme: AppTheme.dark, materialThemeBuilder: AppTheme.material,
@@ -25,6 +25,20 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.text('Recorded amount'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('light hero and repeated glass surfaces have no live blur',(tester)async{
+    await tester.pumpWidget(ShadApp(theme:AppTheme.light,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:GlassWorkspace(animateColors:false,child:Column(children:[
+        const GlassHero(child:Text('Light balance')),
+        for(var i=0;i<4;i++)const FrostedSurface(liquid:true,child:Text('Action')),
+      ])))));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter),findsNothing);
+    expect(find.byKey(const ValueKey('moneyflow-workspace-light')),findsOneWidget);
+    expect(find.byKey(const ValueKey('moneyflow-ambient-colors')),findsOneWidget);
+    expect(tester.hasRunningAnimations,isFalse);
+    expect(tester.takeException(),isNull);
   });
 
   testWidgets('ambient color motion stops when paused or the page is hidden', (tester) async {

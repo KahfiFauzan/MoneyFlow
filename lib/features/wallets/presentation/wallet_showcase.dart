@@ -310,9 +310,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               widget.onAnalyticsFor==null?widget.onAnalytics:()=>widget.onAnalyticsFor!(active)),
           ]),
             ]);
-            return Theme.of(context).brightness==Brightness.dark
-              ?GlassHero(radius:23,padding:const EdgeInsets.fromLTRB(12,7,12,16),child:actions)
-              :_WalletSurface(child:actions);
+            return GlassHero(radius:23,padding:const EdgeInsets.fromLTRB(12,7,12,16),child:actions);
           }),
         ],
         if(!wide)...[const SizedBox(height:12),cardStrip()],

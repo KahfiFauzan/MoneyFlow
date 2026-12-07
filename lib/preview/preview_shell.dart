@@ -329,7 +329,7 @@ class _PreviewShellState extends State<PreviewShell> {
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:desktopLayout ? double.infinity : 430),
       child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
-        ColoredBox(color:widget.dark?Colors.transparent:page==0&&!wide?const Color(0xFFE5EFF8):Theme.of(context).scaffoldBackgroundColor,
+        ColoredBox(color:Colors.transparent,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,9,8,8),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

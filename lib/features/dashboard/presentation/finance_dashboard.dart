@@ -373,10 +373,7 @@ class _CompactBalance extends StatelessWidget{
         ]))),
       ]);
     const padding=EdgeInsets.fromLTRB(17,12,17,15);
-    if(dark)return GlassHero(key:const ValueKey('home-overview-stage'),radius:24,padding:padding,child:content);
-    return Container(key:const ValueKey('home-overview-stage'),padding:padding,
-      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border),borderRadius:BorderRadius.circular(24)),
-      child:content);
+    return GlassHero(key:const ValueKey('home-overview-stage'),radius:24,padding:padding,child:content);
   }
 }
 

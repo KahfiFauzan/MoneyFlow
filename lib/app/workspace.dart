@@ -252,7 +252,7 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 820;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor:!widget.dark&&!wide&&selected==0?const Color(0xFFE5EFF8):null,
+        backgroundColor:Theme.of(context).scaffoldBackgroundColor,
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
           : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
           : selected == 0 ? const BrandLockup() : Text(labels[selected],maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
