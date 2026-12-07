@@ -13,7 +13,7 @@ void main(){
       tester.view.devicePixelRatio=1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      var opened=0;
+      var opened=0,explored=0;
       var hidden=false;
       final summary=FinanceSummary([
         FinanceEntry(id:'1',title:'Income',category:'Gaji',wallet:'Bank A',amount:1000000,date:DateTime(2026,12,1)),
@@ -24,10 +24,16 @@ void main(){
           wallets:const [Wallet(id:'bank',name:'Bank A',type:'Bank')],plans:const [],hidden:hidden,
           onToggle:()=>update(()=>hidden=!hidden),budget:const Text('Budget panel'),onAdd:(){},
           onWallets:(){},onTransactions:(){},onAnalytics:(){},onSubscriptions:(){},
-          onBills:(){},onSimulation:()=>opened++)))));
+          onBills:(){},onSimulation:()=>opened++,onExplore:()=>explored++)))));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('moneyflow-dashboard-v5')),findsOneWidget);
-      if(width<660)expect(find.text('Fitur utama'),findsOneWidget);
+      if(width<660){
+        expect(find.text('Fitur utama'),findsOneWidget);
+        final all=find.text('Semua fitur');
+        await tester.ensureVisible(all);await tester.pumpAndSettle();
+        await tester.tap(all.hitTestable());await tester.pumpAndSettle();
+        expect(explored,1);
+      }
       final calculate=find.text('Simulasi');
       await tester.ensureVisible(calculate);
       await tester.pumpAndSettle();

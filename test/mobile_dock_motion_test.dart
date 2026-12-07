@@ -10,11 +10,11 @@ void main(){
     tester.view.devicePixelRatio=1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    var selected=0, records=0, explore=0;
+    var selected=0, records=0;
     await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
       home:Scaffold(body:StatefulBuilder(builder:(context,update)=>Align(
-        alignment:Alignment.bottomCenter,child:MobileDock(selected:selected,assistantIndex:6,
-          onSelect:(i)=>update(()=>selected=i),onAdd:()=>records++,onExplore:()=>explore++))))));
+        alignment:Alignment.bottomCenter,child:MobileDock(selected:selected,
+          onSelect:(i)=>update(()=>selected=i),onAdd:()=>records++))))));
     await tester.pumpAndSettle();
     final capsule=find.byKey(const ValueKey('dock-sliding-selection'));
     final before=tester.widget<AnimatedPositioned>(capsule).left!;
@@ -24,10 +24,10 @@ void main(){
     expect(selected,2);
     expect(tester.widget<AnimatedPositioned>(capsule).left!,greaterThan(before));
     await tester.tap(find.text('Catat'));
-    await tester.tap(find.text('Jelajah'));
     await tester.pumpAndSettle();
     expect(records,1);
-    expect(explore,1);
+    expect(selected,2);
+    expect(tester.getCenter(find.text('Catat')).dx,closeTo(160,.5));
     expect(tester.takeException(),isNull);
   });
 }

@@ -24,7 +24,7 @@ class FinanceDashboard extends StatelessWidget {
     required this.budget,required this.onAdd,required this.onWallets,
     required this.onTransactions,required this.onAnalytics,required this.onSubscriptions,
     this.accountName,this.onTransfer,this.onBills,this.onSimulation,this.onCalendar,
-    this.onAssistant,this.onGuide,this.onEdit,this.profilePhoto,this.onProfile});
+    this.onAssistant,this.onGuide,this.onEdit,this.profilePhoto,this.onProfile,this.onExplore});
   final FinanceSummary summary;
   final List<Wallet> wallets;
   final List<FinancingPlan>? plans;
@@ -34,7 +34,7 @@ class FinanceDashboard extends StatelessWidget {
   final ProfilePhoto? profilePhoto;
   final VoidCallback? onProfile;
   final VoidCallback onToggle,onAdd,onWallets,onTransactions,onAnalytics,onSubscriptions;
-  final VoidCallback? onTransfer,onBills,onSimulation,onCalendar,onAssistant,onGuide;
+  final VoidCallback? onTransfer,onBills,onSimulation,onCalendar,onAssistant,onGuide,onExplore;
   final ValueChanged<FinanceEntry>? onEdit;
   @override
   Widget build(BuildContext context){
@@ -124,7 +124,7 @@ class FinanceDashboard extends StatelessWidget {
             const SizedBox(height:18),
             hero,
             if(medium)...[const SizedBox(height:12),actions(true)]
-            else ...[const SizedBox(height:22),_HomeFeatureGrid(features:quickFeatures)],
+            else ...[const SizedBox(height:22),_HomeFeatureGrid(features:quickFeatures,onExplore:onExplore)],
             const SizedBox(height:24),
             if(hidden)...[
               ?planning,
@@ -177,8 +177,9 @@ class _HomeFeature {
 
 /// Compact banking shortcuts: the icon tile is the accent, not another card.
 class _HomeFeatureGrid extends StatelessWidget {
-  const _HomeFeatureGrid({required this.features});
+  const _HomeFeatureGrid({required this.features,this.onExplore});
   final List<_HomeFeature> features;
+  final VoidCallback? onExplore;
   @override Widget build(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
     final dark=Theme.of(context).brightness==Brightness.dark;
@@ -187,9 +188,18 @@ class _HomeFeatureGrid extends StatelessWidget {
     const lightTiles=[Color(0xFFDCE9F4),Color(0xFFF1E7D7),Color(0xFFE0EDE6)];
     const lightInk=[Color(0xFF284C6E),Color(0xFF6B4823),Color(0xFF2B5948)];
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(tr(context,'Fitur utama','Quick actions'),
-        style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-      const SizedBox(height:14),
+      Row(children:[
+        Expanded(child:Text(tr(context,'Fitur utama','Quick actions'),
+          style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600,letterSpacing:-.2))),
+        if(onExplore!=null) TextButton(onPressed:onExplore,
+          style:TextButton.styleFrom(minimumSize:const Size(44,44),
+            padding:const EdgeInsets.symmetric(horizontal:6)),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[
+            Text(tr(context,'Semua fitur','All features'),style:const TextStyle(fontSize:13)),
+            const SizedBox(width:3),const Icon(Icons.chevron_right_rounded,size:17),
+          ])),
+      ]),
+      const SizedBox(height:8),
       LayoutBuilder(builder:(context,bounds){
         final columns=bounds.maxWidth<250?2:3;
         final width=(bounds.maxWidth-8*(columns-1))/columns;

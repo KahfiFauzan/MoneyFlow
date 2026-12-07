@@ -5,12 +5,12 @@ import 'package:moneyflow/core/app_theme.dart';
 import 'package:moneyflow/shared/mobile_dock.dart';
 
 void main(){
-  testWidgets('assistant does not falsely select Explore in the mobile dock',(tester)async{
+  testWidgets('secondary pages have no false active destination',(tester)async{
     var page=6;
     await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
       home:Scaffold(body:StatefulBuilder(builder:(context,update)=>Align(
-        alignment:Alignment.bottomCenter,child:MobileDock(selected:page,assistantIndex:6,
-          onSelect:(i)=>update(()=>page=i),onAdd:(){},onExplore:(){}))))));
+        alignment:Alignment.bottomCenter,child:MobileDock(selected:page,
+          onSelect:(i)=>update(()=>page=i),onAdd:(){}))))));
     await tester.pumpAndSettle();
     final opacity=find.byKey(const ValueKey('dock-selection-opacity'));
     expect(tester.widget<AnimatedOpacity>(opacity).opacity,0);

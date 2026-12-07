@@ -144,6 +144,22 @@ class _WorkspaceState extends State<Workspace> {
       onRecurring: () => openSubscriptions(values), financing:financing.watch(),
       onBills:(){Navigator.of(context).pop();setState(()=>selected=5);})));
 
+  void openExplore()=>openExploreSheet(context, [
+            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>setState(()=>selected=5)),
+            ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
+            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
+            ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
+            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
+            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
+            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
+            ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(guideWallets)),
+            ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(guideWallets)),
+            ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
+            ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
+             ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
+  ]);
+
   Widget pages() => StreamBuilder<List<Wallet>>(stream: wallets, builder: (context, walletSnapshot) {
     if (walletSnapshot.hasError) return const Center(child: Text('Dompet gagal dimuat. Periksa koneksi dan aturan Firestore.'));
     if (!walletSnapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -166,7 +182,7 @@ class _WorkspaceState extends State<Workspace> {
           onSubscriptions: () => openSubscriptions(values),
           onBills: () => setState(() => selected = 5), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
-          onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,
+          onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,onExplore:openExplore,
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
@@ -192,23 +208,9 @@ class _WorkspaceState extends State<Workspace> {
       if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
       return sync(Column(children: [
         Expanded(child: stack),
-        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected,assistantIndex:4, onSelect: (value) => setState(() => selected = value),
-          onAdd: () => addEntry(values),
-          onExplore: () => openExploreSheet(context, [
-            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>setState(()=>selected=5)),
-            ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
-            ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
-            ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
-            ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
-            ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
-            ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
-            ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
-            ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
-            ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
-            ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
-            ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
-             ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
-          ])),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) MobileDock(selected: selected, onSelect: (value) => setState(() => selected = value),
+          onAdd: () => addEntry(values)),
+
       ]));
       });
       });
@@ -239,6 +241,7 @@ class _WorkspaceState extends State<Workspace> {
         if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
         PopupMenuButton<String>(tooltip: 'Akun',icon:selected==0?const Icon(Icons.more_horiz_rounded):ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
           if (v == 'profile') await editProfilePhoto();
+          if (v == 'explore' && context.mounted) openExplore();
           if (v == 'spending' && context.mounted) openReview();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
@@ -248,6 +251,7 @@ class _WorkspaceState extends State<Workspace> {
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
+          PopupMenuItem(value:'explore',child:Text(tr(context,'Jelajah semua fitur','Explore all features'))),
           PopupMenuItem(value:'profile',child:Text(tr(context,'Edit profil','Edit profile'))),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),

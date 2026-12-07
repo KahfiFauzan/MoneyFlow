@@ -12,19 +12,20 @@ void main(){
       tester.view.devicePixelRatio=1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      int selected=0, added=0, explored=0;
+      int selected=0, added=0;
       await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
         home:Scaffold(body:Align(alignment:Alignment.bottomCenter,child:StatefulBuilder(
-          builder:(context,update)=>MobileDock(selected:selected,assistantIndex:6,
-            onSelect:(i)=>update(()=>selected=i),onAdd:()=>added++,onExplore:()=>explored++))))));
+          builder:(context,update)=>MobileDock(selected:selected,
+            onSelect:(i)=>update(()=>selected=i),onAdd:()=>added++))))));
       await tester.pumpAndSettle();
-      expect(find.byType(FlowGlyph),findsNWidgets(4));
+      expect(find.byType(FlowGlyph),findsNWidgets(3));
       expect(find.byType(BackdropFilter),findsOneWidget);
       await tester.tap(find.text('Dompet'));await tester.pumpAndSettle();expect(selected,2);
       expect(find.text('Tagihan'),findsNothing);
       await tester.tap(find.text('Beranda'));await tester.pumpAndSettle();expect(selected,0);
-      await tester.tap(find.text('Jelajah'));await tester.pumpAndSettle();expect(explored,1);
-      await tester.tap(find.text('Catat'));await tester.pumpAndSettle();expect(added,1);
+      expect(find.text('Jelajah'),findsNothing);
+      expect(tester.getCenter(find.text('Catat')).dx,closeTo(width/2,.5));
+      await tester.tap(find.text('Catat'));await tester.pumpAndSettle();expect(added,1);expect(selected,0);
       expect(tester.takeException(),isNull);
     });
   }
