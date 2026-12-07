@@ -7,7 +7,7 @@ abstract final class AppTheme {
   // Use the actual Apple platform system font; never redistribute SF files.
   static bool get appleNative => !kIsWeb && (defaultTargetPlatform==TargetPlatform.iOS || defaultTargetPlatform==TargetPlatform.macOS);
   static const appleFont = '.SF UI Text';
-  static String get interfaceFont => appleNative ? appleFont : !kIsWeb && defaultTargetPlatform==TargetPlatform.windows ? 'Segoe UI' : 'Roboto';
+  static String get interfaceFont => appleNative ? appleFont : 'Figtree';
   static const brand = Color(0xFF203142);
   static const income = Color(0xFF246650);
   static const expense = Color(0xFFAD4946);
@@ -39,16 +39,15 @@ abstract final class AppTheme {
     brightness: Brightness.dark,
     textTheme: ShadTextTheme(family: interfaceFont),
     colorScheme: const ShadBlueColorScheme.dark(
-      // Low-chroma midnight slate. Reserve stronger blue for interaction
-      // and bank artwork, not the entire canvas.
-      background: Color(0xFF141B25), foreground: Color(0xFFF1F4F9),
-      card: Color(0xFF222D3A), popover: Color(0xFF283442),
-      primary: Color(0xFFB2CEEE), primaryForeground: Color(0xFF172839),
-      secondary: Color(0xFF2B3746), secondaryForeground: Color(0xFFF1F4F9),
-      muted: Color(0xFF2B3746), mutedForeground: Color(0xFFB8C4D2),
-      accent: Color(0xFF34465A), accentForeground: Color(0xFFE7EFF9),
-      border: Color(0xFF3B4858), input: Color(0xFF3B4858),
-      ring: Color(0xFFB2CEEE),
+      // Midnight glass: dark navy canvas, brighter translucent layers and restrained blue highlights.
+      background: Color(0xFF0C1523), foreground: Color(0xFFF1F4F9),
+      card: Color(0xFF18283D), popover: Color(0xFF203149),
+      primary: Color(0xFFA9CFFF), primaryForeground: Color(0xFF112844),
+      secondary: Color(0xFF22344B), secondaryForeground: Color(0xFFF1F4F9),
+      muted: Color(0xFF22344B), mutedForeground: Color(0xFFBAC9DD),
+      accent: Color(0xFF2A4768), accentForeground: Color(0xFFE7EFF9),
+      border: Color(0xFF354B64), input: Color(0xFF354B64),
+      ring: Color(0xFFA9CFFF),
     ),
     radius: const BorderRadius.all(Radius.circular(12)),
   );

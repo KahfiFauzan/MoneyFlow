@@ -329,12 +329,12 @@ class _PreviewShellState extends State<PreviewShell> {
     return Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(
       constraints:BoxConstraints(maxWidth:desktopLayout ? double.infinity : 430),
       child:GlassWorkspace(animateColors:animateColors,child:Column(children:[
-        ColoredBox(color:!widget.dark&&page==0&&!wide?const Color(0xFFE5EFF8):Theme.of(context).scaffoldBackgroundColor,
+        ColoredBox(color:widget.dark?Colors.transparent:page==0&&!wide?const Color(0xFFE5EFF8):Theme.of(context).scaffoldBackgroundColor,
           child:Padding(padding:const EdgeInsets.fromLTRB(20,9,8,8),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text(tr(context,'Mode demo · UI r14','Demo mode · UI r14'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r15','Demo mode · UI r15'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(CupertinoIcons.chevron_left)),

@@ -189,6 +189,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           },
         ))),
       ]);
+      Widget mainCard(Widget child)=>wide?_WalletSurface(child:child):child;
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Icon(CupertinoIcons.rectangle_stack,size:28,color:colors.primary),
@@ -203,7 +204,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         ])),
         if(widget.extra!=null&&!hidden)...[const SizedBox(height:16),widget.extra!],
       ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        mainCard(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(wide) Row(children:[
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
@@ -245,7 +246,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 child:Text(tr(context,'Detail rekening','Account details'))),
             ]);
             if(stacked){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:340),child:preview)),
+              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:380),child:preview)),
               if(!wide && widget.wallets.length>1) Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                 IconButton(tooltip:tr(context,'Kartu sebelumnya','Previous card'),
                   onPressed:widget.wallets.first.id==active.id?null:()=>moveCard(-1),
@@ -256,13 +257,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                   onPressed:widget.wallets.last.id==active.id?null:()=>moveCard(1),
                   icon:const Icon(CupertinoIcons.chevron_right,size:21)),
               ]),
-              const SizedBox(height:4),Row(children:[
-                if(wide)Expanded(child:money) else Expanded(child:Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
-                  style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600))),
-                if(!wide&&widget.onStyle!=null) IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
-                  onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
-                if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
-                  child:Text(tr(context,'Detail','Details'))),
+              if(wide)Row(children:[Expanded(child:money),
+                if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),child:Text(tr(context,'Detail','Details'))),
               ]),
             ]);}
             return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
@@ -270,8 +266,29 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               const SizedBox(width:14),Expanded(flex:5,child:money),
             ]);
           }),
-          const SizedBox(height:16),
-          Row(children:[
+          if(wide)...[const SizedBox(height:16),Row(children:[
+            WalletQuickAction(tr(context,'Catat','Record'),Icons.edit_note_rounded,()=>widget.onRecord(active),primary:true),
+            WalletQuickAction(tr(context,'Transfer','Transfer'),Icons.swap_horiz,
+              widget.onTransfer==null?null:()=>widget.onTransfer!(active)),
+            WalletQuickAction(tr(context,'Langganan','Recurring'),Icons.repeat_rounded,
+              widget.onRecurringFor==null?widget.onRecurring:()=>widget.onRecurringFor!(active)),
+            WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,
+              widget.onAnalyticsFor==null?widget.onAnalytics:()=>widget.onAnalyticsFor!(active)),
+          ])],
+        ])),
+        if(!wide)...[
+          const SizedBox(height:12),
+          Builder(builder:(context){
+            final actions=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Row(children:[
+                Expanded(child:Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(fontSize:20,fontWeight:FontWeight.w600))),
+                if(widget.onStyle!=null)IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
+                  onPressed:()=>widget.onStyle!(active),icon:const Icon(CupertinoIcons.paintbrush,size:20)),
+                if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),child:Text(tr(context,'Detail','Details'))),
+              ]),
+              const SizedBox(height:10),
+              Row(children:[
             WalletQuickAction(tr(context,'Catat','Record'),Icons.edit_note_rounded,()=>widget.onRecord(active),primary:true),
             WalletQuickAction(tr(context,'Transfer','Transfer'),Icons.swap_horiz,
               widget.onTransfer==null?null:()=>widget.onTransfer!(active)),
@@ -280,7 +297,12 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,
               widget.onAnalyticsFor==null?widget.onAnalytics:()=>widget.onAnalyticsFor!(active)),
           ]),
-        ])),
+            ]);
+            return Theme.of(context).brightness==Brightness.dark
+              ?GlassHero(radius:23,padding:const EdgeInsets.fromLTRB(12,7,12,16),child:actions)
+              :_WalletSurface(child:actions);
+          }),
+        ],
         if(!wide)...[const SizedBox(height:12),cardStrip()],
         const SizedBox(height:14),
         _WalletSurface(child:WalletActivityPanel(controller:desktopScroll,embedded:true,
@@ -331,7 +353,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         ));
       }
       return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
-        header,const SizedBox(height:8),
+        header,const SizedBox(height:12),
         detail,
       ]);
     });

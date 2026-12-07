@@ -47,7 +47,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
       else ...[
         LayoutBuilder(builder:(context,bounds){
           // Keep the real card aspect ratio; use the available phone width.
-          final width=(bounds.maxWidth-4).clamp(0.0,340.0).toDouble();
+          final width=(bounds.maxWidth-4).clamp(0.0,widget.compact?380.0:340.0).toDouble();
           final wallet=widget.wallets[index];
           final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
           return GestureDetector(
@@ -67,7 +67,10 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
               child:Center(child:Transform.translate(
                 offset:Offset((drag*.15).clamp(-14.0,14.0).toDouble(),0),
                 child:AnimatedSwitcher(
-                  duration:motionDuration(context,200),
+                  duration:motionDuration(context,240),
+                  switchInCurve:Curves.easeOutCubic,switchOutCurve:Curves.easeInCubic,
+                  transitionBuilder:(child,animation)=>FadeTransition(opacity:animation,
+                    child:ScaleTransition(scale:Tween<double>(begin:.97,end:1).animate(animation),child:child)),
                   child:SizedBox(
                     key:ValueKey('home-wallet-art-${wallet.id}'),
                     width:width,height:width*202/320,

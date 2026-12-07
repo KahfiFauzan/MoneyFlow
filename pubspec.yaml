@@ -35,6 +35,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf
   assets:
     - assets/images/moneyflow_logo.png
     - assets/brands/

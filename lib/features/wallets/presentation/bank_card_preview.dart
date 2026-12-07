@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../core/formatters.dart';
+import '../../../core/app_theme.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/brand_logo.dart';
 import '../domain/card_catalog.dart';
@@ -22,6 +23,7 @@ class BankCardPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius=animatedLight?20.0:16.0;
     final card = preset ?? CardCatalog.resolve(type, name, null);
     final finish = CardFinish.resolve(card, style);
     final ink = finish.foreground;
@@ -38,10 +40,10 @@ class BankCardPreview extends StatelessWidget {
     return Semantics(label: 'Ilustrasi ${card.issuer} ${card.label} · $name', child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: AspectRatio(aspectRatio: 320 / 202, child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .13),
             blurRadius: 7, offset: const Offset(0, 3))]),
-        child: ClipRRect(borderRadius: BorderRadius.circular(16),
+        child: ClipRRect(borderRadius: BorderRadius.circular(radius),
           child: Stack(fit: StackFit.expand, children: [
             RepaintBoundary(child: CustomPaint(painter: CardSurface(finish))),
             CustomPaint(painter: CardArtwork(preset: card.id, issuer: card.issuer,
@@ -51,7 +53,7 @@ class BankCardPreview extends StatelessWidget {
             MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.contain,
               child: SizedBox(width: 320, height: 202,
               child: Padding(padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
-                child: DefaultTextStyle(style: TextStyle(color: ink, fontSize: 12),
+                child: DefaultTextStyle(style: TextStyle(fontFamily:AppTheme.interfaceFont,color: ink, fontSize: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Align(alignment:Alignment.centerLeft,child:BrandLogo.wallet(
@@ -69,7 +71,7 @@ class BankCardPreview extends StatelessWidget {
                       const SizedBox(height: 4),
                       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                         child: Text(hideBalance ? '••••••••' : idr(balance!), style: const TextStyle(
-                          fontSize: 27, fontWeight: FontWeight.w600, letterSpacing: -.7,
+                          fontSize: 29, fontWeight: FontWeight.w600, letterSpacing: -.7,
                           fontFeatures: [ui.FontFeature.tabularFigures()]))),
                     ] else if (physical)
                       const _MaterialInlay()
@@ -89,7 +91,7 @@ class BankCardPreview extends StatelessWidget {
               ),
             ))),
             IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(radius),
               border: Border.all(color: ink.withValues(alpha: .16))))),
           ]),
         ),

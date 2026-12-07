@@ -52,16 +52,17 @@ class FrostedSurface extends StatelessWidget {
     final tint = navy && !dark ? const Color(0xFF233C54) : colors.card;
     final border = navy && !dark ? const Color(0xFF516D85) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
-      color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
+      color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .64 : .92)),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: highContrast ? border : liquid ? (dark ? colors.border : const Color(0xFFA3BCD3)).withValues(alpha:dark ? .95 : .65) : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors: liquid ? [Colors.white.withValues(alpha:dark ? .055 : .32),Colors.white.withValues(alpha:dark ? .015 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
+        colors: liquid ? [Colors.white.withValues(alpha:dark ? .12 : .32),Colors.white.withValues(alpha:dark ? .025 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
       child: highContrast ? surface : BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma), child: surface));
+        filter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        child: liquid&&dark?CustomPaint(foregroundPainter:_GlassBevel(radius),child:surface):surface));
   }
 }
 
@@ -110,7 +111,7 @@ class GlassHero extends StatelessWidget {
         if (!contrast) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(
           child: _GlassColorLayer(),
         ))),
-        FrostedSurface(navy: true, radius: radius, tintOpacity: .28, blurSigma: 5, padding: padding,liquid:true,
+        FrostedSurface(navy: true, radius: radius, tintOpacity: .30, blurSigma: 7, padding: padding,liquid:true,
           child: Material(type: MaterialType.transparency, child: child)),
       ],
     ));
@@ -178,43 +179,66 @@ class _GlassColorLayerState extends State<_GlassColorLayer>
     painter:widget.background?_WorkspaceLightPainter(_phase,Theme.of(context).brightness==Brightness.dark):_GlassReflection(_phase));
 }
 
+/// Animated, clipped curved reflections. Paint only: ledger text remains static.
 class _GlassReflection extends CustomPainter {
-  _GlassReflection(this.phase) : super(repaint: phase);
+  _GlassReflection(this.phase):super(repaint:phase);
   final Animation<double> phase;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) { return; }
-    final rect = Offset.zero & size;
-    final angle = phase.value * math.pi * 2;
-    // Restrained blue/steel lighting. No purple ribbon, neon or rainbow.
-    final blend = (1 - math.cos(angle)) / 2;
-    final drift = math.sin(angle) * .26;
-    final top = Color.lerp(const Color(0xFF23598A),const Color(0xFF376783),blend)!;
-    canvas.drawRect(rect,Paint()..shader=LinearGradient(
-      begin: Alignment(-1+drift,-1),end:const Alignment(1,1),
-      colors:[top,const Color(0xFF214769),const Color(0xFF17334E)],
-      stops:const [0,.55,1],
-    ).createShader(rect));
-    final glow=Color.lerp(const Color(0x397DA8CA),const Color(0x278EADB9),blend)!;
+  @override void paint(Canvas canvas,Size size){
+    if(size.isEmpty)return;
+    final rect=Offset.zero&size;
+    final w=size.width,h=size.height;
+    final a=phase.value*2*math.pi;
+    final drift=math.sin(a)*.10;
+    canvas.drawRect(rect,Paint()..shader=const LinearGradient(
+      begin:Alignment.topLeft,end:Alignment.bottomRight,
+      colors:[Color(0xFF30475F),Color(0xFF15273E),Color(0xFF102038)],
+      stops:[0,.43,1]).createShader(rect));
+    // Soft curved glass veil across the upper edge; no bright line behind numbers.
+    final upper=Path()..moveTo(0,0)..lineTo(w,0)..lineTo(w,h*(.13+drift))
+      ..cubicTo(w*.78,h*.10,w*.62,h*.46,w*.30,h*.24)
+      ..quadraticBezierTo(w*.08,h*.14,0,h*.25)..close();
+    canvas.drawPath(upper,Paint()..shader=const LinearGradient(
+      begin:Alignment.topLeft,end:Alignment.bottomRight,
+      colors:[Color(0x449FC4ED),Color(0x08749FD5),Color(0x005C9CFC)]).createShader(rect));
+    final lower=Path()..moveTo(0,h)..lineTo(w,h)..lineTo(w,h*(.48-drift))
+      ..cubicTo(w*.83,h*.70,w*.56,h*.67,w*.28,h*.92)
+      ..quadraticBezierTo(w*.10,h*1.04,0,h*.88)..close();
+    canvas.drawPath(lower,Paint()..shader=const LinearGradient(
+      begin:Alignment.bottomRight,end:Alignment.topLeft,
+      colors:[Color(0x385A95E0),Color(0x0B89B6F5),Color(0x003C6EA8)]).createShader(rect));
+    final arc=Path()..moveTo(w*.19,h*1.03)
+      ..cubicTo(w*.50,h*.72,w*.78,h*.79,w*1.05,h*(.43-drift));
+    canvas.drawPath(arc,Paint()..style=PaintingStyle.stroke..strokeWidth=8
+      ..maskFilter=const MaskFilter.blur(BlurStyle.normal,7)..color=const Color(0x333C83EC));
+    canvas.drawPath(arc,Paint()..style=PaintingStyle.stroke..strokeWidth=.9
+      ..shader=const LinearGradient(colors:[Color(0x007BB5FF),Color(0x709AC6FF),Color(0x007BB5FF)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(
-      center:Alignment(.65*math.sin(angle),-.75),
-      radius:.88,colors:[glow,glow.withValues(alpha:0)],
-    ).createShader(rect));
-    // Engraved concentric lines, localized at the edge, like card artwork.
-    // They move only with the existing slow light cycle, never over the text.
-    final center=Offset(size.width*1.12,size.height*(-.12+drift*.20));
-    final ink=Paint()..style=PaintingStyle.stroke..strokeWidth=1
-      ..color=const Color(0x21DAECFA);
-    for(var i=0;i<4;i++){
-      canvas.drawCircle(center,size.width*(.22+i*.10),ink);
-    }
+      center:Alignment(.76*math.cos(a),-1),radius:1.1,
+      colors:const [Color(0x4283B8FF),Color(0x0083B8FF)]).createShader(rect));
   }
-
-  @override
-  bool shouldRepaint(covariant _GlassReflection oldDelegate) => oldDelegate.phase != phase;
+  @override bool shouldRepaint(covariant _GlassReflection oldDelegate)=>oldDelegate.phase!=phase;
 }
 
+/// A bright, thin glass lip with an inset highlight; never overlays text
+/// or intercepts the pointer. The rounded geometry matches the clipped blur.
+class _GlassBevel extends CustomPainter{
+  _GlassBevel(this.radius);
+  final double radius;
+  @override void paint(Canvas canvas,Size size){
+    if(size.width<3||size.height<3)return;
+    final rect=Offset.zero&size;
+    final outer=RRect.fromRectAndRadius(rect.deflate(.7),Radius.circular(radius));
+    canvas.drawRRect(outer,Paint()..style=PaintingStyle.stroke..strokeWidth=1.35
+      ..shader=const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Color(0xD1D7EBFF),Color(0x486E9AD3),Color(0x286B9FE1),Color(0xA178B5F7)],
+        stops:[0,.32,.66,1]).createShader(rect));
+    final inner=RRect.fromRectAndRadius(rect.deflate(2.4),Radius.circular(math.max(0.0,radius-2.4)));
+    canvas.drawRRect(inner,Paint()..style=PaintingStyle.stroke..strokeWidth=.7
+      ..shader=const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,
+        colors:[Color(0x55FFFFFF),Color(0x00FFFFFF),Color(0x307DAFFF)]).createShader(rect));
+  }
+  @override bool shouldRepaint(covariant _GlassBevel oldDelegate)=>oldDelegate.radius!=radius;
+}
 
 /// Repeated content uses translucent edge lighting; expensive live blur
 /// is reserved for heroes, dock, overlays and sidebar.
@@ -279,6 +303,11 @@ class _CardLightPainter extends CustomPainter{
   @override void paint(Canvas canvas,Size size){
     if(size.isEmpty)return;
     final progress=phase.value;
+    final rect=Offset.zero&size;
+    final rim=RRect.fromRectAndRadius(rect.deflate(.9),const Radius.circular(19));
+    canvas.drawRRect(rim,Paint()..style=PaintingStyle.stroke..strokeWidth=1.5
+      ..shader=const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Color(0x99FFFFFF),Color(0x16FFFFFF),Color(0x52FFFFFF)]).createShader(rect));
     // Leave a natural pause between passes; a steady diagonal specular reflection.
     if(progress>.72)return;
     final t=progress/.72;
@@ -286,15 +315,14 @@ class _CardLightPainter extends CustomPainter{
     final half=size.width*.23;
     final paint=Paint()..shader=ui.Gradient.linear(
       Offset(x-half,size.height*.15),Offset(x+half,size.height*.85),
-      [const Color(0x00FFFFFF),const Color(0x2BFFFFFF),const Color(0x00FFFFFF)],[0,.5,1]);
+      [const Color(0x00FFFFFF),const Color(0x35FFFFFF),const Color(0x00FFFFFF)],[0,.5,1]);
     canvas.drawRect(Offset.zero&size,paint);
   }
   @override bool shouldRepaint(covariant _CardLightPainter oldDelegate)=>oldDelegate.phase!=phase;
 }
 
 
-/// Slowly moving light pools; the background repaints without a full-screen
-/// filter. The existing motion setting and lifecycle controller stop animation.
+/// Two broad, slowly drifting curved ribbons behind the workspace.
 class _WorkspaceLightPainter extends CustomPainter{
   _WorkspaceLightPainter(this.phase,this.dark):super(repaint:phase);
   final Animation<double> phase;
@@ -303,14 +331,37 @@ class _WorkspaceLightPainter extends CustomPainter{
     if(size.isEmpty)return;
     final rect=Offset.zero&size;
     final angle=phase.value*2*math.pi;
-    final a=Alignment(.86*math.sin(angle),-.82+.19*math.cos(angle));
-    final b=Alignment(-.95+.22*math.cos(angle),.70+.20*math.sin(angle));
-    final blue=dark?const Color(0x28465E7E):const Color(0x305D9ED9);
-    final steel=dark?const Color(0x1A576F94):const Color(0x1C84BFDA);
-    for(final (center,ink,radius) in [(a,blue,1.25),(b,steel,1.05)]){
-      canvas.drawRect(rect,Paint()..shader=RadialGradient(center:center,radius:radius,
-        colors:[ink,ink.withValues(alpha:0)]).createShader(rect));
+    if(!dark){
+      canvas.drawRect(rect,Paint()..shader=RadialGradient(
+        center:Alignment(.86*math.sin(angle),-.82),radius:1.25,
+        colors:const [Color(0x225D9ED9),Color(0x005D9ED9)]).createShader(rect));
+      return;
     }
+    final w=size.width,h=size.height;
+    final drift=math.sin(angle)*h*.065;
+    canvas.drawRect(rect,Paint()..shader=const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+      colors:[Color(0xFF0B1321),Color(0xFF101D30),Color(0xFF091321)]).createShader(rect));
+    // Each path is a broad translucent veil, not an image or full-screen blur.
+    for(var i=0;i<2;i++){
+      final y=h*(.20+i*.55)+drift*(i==0?1:-1);
+      final wave=Path()..moveTo(-w*.18,y+h*.20)
+        ..cubicTo(w*.23,y+h*.11,w*.51,y-h*.12,w*1.12,y-h*.17)
+        ..lineTo(w*1.12,y-h*.32)
+        ..cubicTo(w*.60,y-h*.18,w*.21,y+h*.08,-w*.18,y+h*.15)..close();
+      canvas.drawPath(wave,Paint()..shader=LinearGradient(
+        begin:Alignment.bottomLeft,end:Alignment.topRight,
+        colors:const [Color(0x00396BA9),Color(0x2C376FAE),Color(0x063F7BCA),Color(0x003F7BCA)],
+        stops:const [0,.42,.74,1]).createShader(rect));
+      final rim=Path()..moveTo(-w*.18,y+h*.20)
+        ..cubicTo(w*.23,y+h*.11,w*.51,y-h*.12,w*1.12,y-h*.17);
+      canvas.drawPath(rim,Paint()..style=PaintingStyle.stroke..strokeWidth=11
+        ..maskFilter=const MaskFilter.blur(BlurStyle.normal,13)..color=const Color(0x243B78D8));
+      canvas.drawPath(rim,Paint()..style=PaintingStyle.stroke..strokeWidth=1.15
+        ..shader=const LinearGradient(colors:[Color(0x004B8DFF),Color(0x477DAFFF),Color(0x004B8DFF)]).createShader(rect));
+    }
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(
+      center:Alignment(.85*math.cos(angle),-.75),radius:.8,
+      colors:const [Color(0x25447EC6),Color(0x00447EC6)]).createShader(rect));
   }
   @override bool shouldRepaint(covariant _WorkspaceLightPainter oldDelegate)=>oldDelegate.dark!=dark||oldDelegate.phase!=phase;
 }

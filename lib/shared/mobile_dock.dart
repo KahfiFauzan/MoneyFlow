@@ -20,7 +20,7 @@ class MobileDock extends StatelessWidget {
     return SafeArea(top:false,child:Padding(
       padding:const EdgeInsets.fromLTRB(12,5,12,8),
       child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-        child:FrostedSurface(radius:26,tintOpacity:.84,blurSigma:20,liquid:true,
+        child:FrostedSurface(radius:29,tintOpacity:.63,blurSigma:19,liquid:true,
           padding:const EdgeInsets.symmetric(horizontal:5,vertical:4),
           child:SizedBox(height:60,child:LayoutBuilder(builder:(context,bounds){
             final slot=bounds.maxWidth/5;
@@ -32,7 +32,7 @@ class MobileDock extends StatelessWidget {
                   opacity:active<0?0:1,duration:motionDuration(context,180),
                   child:DecoratedBox(decoration:BoxDecoration(
                     borderRadius:BorderRadius.circular(17),
-                    color:contrast?c.primary:c.accent)))),
+                    color:contrast?c.primary:c.accent.withValues(alpha:.78))))),
               Positioned.fill(child:Material(type:MaterialType.transparency,child:Row(children:[
                 Expanded(child:_DockItem(label:tr(context,'Beranda','Home'),
                   glyph:FlowGlyphKind.home,selected:active==0,onTap:()=>onSelect(0))),
@@ -82,18 +82,19 @@ class _RecordAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
-    final ink = c.primaryForeground;
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    final ink = dark&&!contrast?Colors.white:c.primaryForeground;
     return Semantics(button: true, child: Tooltip(message: tr(context,'Catat transaksi','Record transaction'),
       child: PressMotion(depth:.055,child: Material(color: Colors.transparent, shape: const CircleBorder(),
         child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: Container(
           width: 56, height: 56, decoration: BoxDecoration(shape: BoxShape.circle,
             color: c.primary,
-            gradient: contrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(c.primary,Colors.white,.07)!,c.primary]),
+            gradient: contrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:dark?const [Color(0xFFA3CAFF),Color(0xFF3A78C8),Color(0xFF214F9B)]:[Color.lerp(c.primary,Colors.white,.07)!,c.primary]),
             border: Border.all(color: c.primaryForeground.withValues(alpha:.12)),
             boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: .14),
               blurRadius: 8, offset: const Offset(0,3))]),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            FlowGlyph(FlowGlyphKind.record, size: 22, color: ink),
+            FlowGlyph(FlowGlyphKind.add, size: 25, color: ink),
             const SizedBox(height: 2),
             Text(tr(context,'Catat','Record'), style: TextStyle(color: ink,
               fontWeight: FontWeight.w600, fontSize: 10, height: 1.05)),

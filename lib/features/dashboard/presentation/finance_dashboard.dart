@@ -335,46 +335,48 @@ class _CompactBalance extends StatelessWidget{
   @override Widget build(BuildContext context){
     final c=ShadTheme.of(context).colorScheme;
     final dark=Theme.of(context).brightness==Brightness.dark;
-    final highContrast=MediaQuery.highContrastOf(context);
     String value(double n)=>hidden?'••••••':idr(n);
-    Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Column(
-      crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[FlowGlyph.fromMaterial(icon,size:16,color:ink),const SizedBox(width:4),
-          Expanded(child:Text(label,style:TextStyle(fontSize:13,color:c.mutedForeground),maxLines:1,overflow:TextOverflow.ellipsis))]),
+    Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Row(children:[
+      Container(width:29,height:29,decoration:BoxDecoration(
+        borderRadius:BorderRadius.circular(9),color:ink.withValues(alpha:dark?.13:.10),
+        border:Border.all(color:ink.withValues(alpha:.24))),
+        child:Center(child:FlowGlyph.fromMaterial(icon,size:19,color:ink))),
+      const SizedBox(width:7),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:12,color:c.mutedForeground)),
         const SizedBox(height:4),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(n),
           style:TextStyle(fontSize:19,fontFeatures:_figures,fontWeight:FontWeight.w600,color:c.foreground))),
-      ]));
-    return Container(key:const ValueKey('home-overview-stage'),
-      padding:const EdgeInsets.fromLTRB(17,7,17,14),
-      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border.withValues(alpha:highContrast?1:.78)),
-        borderRadius:BorderRadius.circular(20),
-        gradient:dark&&!highContrast?LinearGradient(
-          begin:Alignment.topLeft,end:Alignment.bottomRight,
-          colors:[Color.lerp(c.card,c.accent,.32)!,c.card],
-        ):null),
-      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      ])),
+    ]));
+    final content=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
           Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:13,color:c.mutedForeground))),
-          IconButton(key:const ValueKey('dashboard-balance-privacy'),tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
+          Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),color:dark?Colors.white.withValues(alpha:.08):Colors.transparent),
+            child:IconButton(key:const ValueKey('dashboard-balance-privacy'),tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
             onPressed:onToggle,icon:Icon(hidden?CupertinoIcons.eye_slash:CupertinoIcons.eye,color:c.mutedForeground,size:21),
-            constraints:const BoxConstraints(minWidth:36,minHeight:36),padding:EdgeInsets.zero),
+            constraints:const BoxConstraints(minWidth:42,minHeight:36),padding:EdgeInsets.zero)),
         ]),
         FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(summary.balance),
-          style:TextStyle(fontSize:39,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
-        const SizedBox(height:10),
+          style:TextStyle(fontSize:42,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
+        const SizedBox(height:16),
         Row(children:[
           metric(tr(context,'Pemasukan','Income'),summary.monthIncome,Icons.south_west_rounded,AppTheme.incomeColor(context)),
+          Container(width:1,height:32,margin:const EdgeInsets.symmetric(horizontal:8),color:c.border),
           metric(tr(context,'Pengeluaran','Expenses'),summary.monthExpense,Icons.north_east_rounded,AppTheme.expenseColor(context)),
         ]),
-        const SizedBox(height:8),Divider(height:1,color:c.border),
+        const SizedBox(height:15),Divider(height:1,color:c.border),
         InkWell(onTap:onAnalytics,child:Padding(padding:const EdgeInsets.only(top:8,bottom:2),child:Row(children:[
           Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
           Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:15,fontFeatures:_figures)))),
           const SizedBox(width:6),Icon(CupertinoIcons.chevron_right,size:17,color:c.primary),
         ]))),
-      ]),
-    );
+      ]);
+    const padding=EdgeInsets.fromLTRB(17,12,17,15);
+    if(dark)return GlassHero(key:const ValueKey('home-overview-stage'),radius:24,padding:padding,child:content);
+    return Container(key:const ValueKey('home-overview-stage'),padding:padding,
+      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border),borderRadius:BorderRadius.circular(24)),
+      child:content);
   }
 }
 
