@@ -16,6 +16,14 @@ void main() {
     expect(creatorCredit, 'Created by Kahfi Fauzan Habibi');
   });
 
+  test('daily greeting changes with the local calendar day, not each rebuild',(){
+    final day=DateTime(2026,12,7,8);
+    expect(dailyGreeting(day),dailyGreeting(DateTime(2026,12,7,21)));
+    expect(dailyGreeting(day),isNot(dailyGreeting(DateTime(2026,12,8,8))));
+    expect(dailyGreeting(day,english:true),isNot(dailyGreeting(day)));
+    expect(dailyGreeting(day),isNotEmpty);
+  });
+
   testWidgets('profile, card label and credit are separate at mobile width', (tester) async {
     tester.view.physicalSize = const Size(320, 720);
     tester.view.devicePixelRatio = 1;

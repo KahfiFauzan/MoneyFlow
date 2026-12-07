@@ -29,26 +29,32 @@ class ProfileAvatar extends StatelessWidget {
 
 Future<void> openProfilePhoto(BuildContext context, {required String name, String? email,
   required ProfilePhoto? photo,required Future<void> Function(ProfilePhoto?) onSave,
-  Future<ProfilePhoto?> Function()? onPick,bool preview=false}) =>
+  Future<ProfilePhoto?> Function()? onPick, Future<void> Function(String)? onSaveName,bool preview=false}) =>
   Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>ProfilePhotoPage(
-    name:name,email:email,photo:photo,onSave:onSave,onPick:onPick,preview:preview)));
+    name:name,email:email,photo:photo,onSave:onSave,onPick:onPick,onSaveName:onSaveName,preview:preview)));
 
 class ProfilePhotoPage extends StatefulWidget {
   const ProfilePhotoPage({super.key,required this.name,this.email,required this.photo,
-    required this.onSave,this.onPick,this.preview=false});
+    required this.onSave,this.onPick,this.onSaveName,this.preview=false});
   final String name;
   final String? email;
   final ProfilePhoto? photo;
   final Future<void> Function(ProfilePhoto?) onSave;
   final Future<ProfilePhoto?> Function()? onPick;
+  final Future<void> Function(String)? onSaveName;
   final bool preview;
   @override State<ProfilePhotoPage> createState()=>_ProfilePhotoPageState();
 }
 class _ProfilePhotoPageState extends State<ProfilePhotoPage> {
   late ProfilePhoto? draft=widget.photo;
+  late ProfilePhoto? savedPhoto=widget.photo;
+  late String savedName=widget.name.trim();
+  late final nameController=TextEditingController(text:savedName);
   bool busy=false;
   String? error;
-  bool get changed=>!identical(draft,widget.photo);
+  bool get nameChanged=>widget.onSaveName!=null && nameController.text.trim()!=savedName;
+  bool get changed=>nameChanged || !identical(draft,savedPhoto);
+  @override void dispose(){nameController.dispose();super.dispose();}
 
   Future<void> choose() async {
     if(busy) { return; }
@@ -64,12 +70,35 @@ class _ProfilePhotoPageState extends State<ProfilePhotoPage> {
   }
   Future<void> save() async {
     if(busy||!changed) { return; }
+    final nextName=nameController.text.trim();
+    if(nameChanged&&(nextName.length<2||nextName.length>40)){
+      setState(()=>error=tr(context,'Nama harus 2–40 karakter.','Name must be 2–40 characters.'));
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final nextPhoto=draft;
+    final updateName=nameChanged;
     setState((){busy=true;error=null;});
+    if(updateName){
+      try{
+        await widget.onSaveName!(nextName);
+        savedName=nextName;
+      }catch(_){
+        if(mounted){setState((){busy=false;error=tr(context,'Nama gagal disimpan. Coba lagi.','Could not save name. Try again.');});}
+        return;
+      }
+    }
+    if(!mounted)return;
     try {
-      await widget.onSave(draft);
+      if(!identical(nextPhoto,savedPhoto)){
+        await widget.onSave(nextPhoto);
+        savedPhoto=nextPhoto;
+      }
       if(mounted) { Navigator.pop(context); }
     } catch (_) {
-      if(mounted) { setState((){busy=false;error=tr(context,'Foto gagal disimpan. Coba lagi.','Could not save photo. Try again.');}); }
+      if(mounted) { setState((){busy=false;error=updateName
+        ? tr(context,'Nama sudah tersimpan, tetapi foto gagal. Coba simpan foto lagi.','Name saved, but the photo failed. Try saving the photo again.')
+        : tr(context,'Foto gagal disimpan. Coba lagi.','Could not save photo. Try again.');}); }
     }
   }
   @override Widget build(BuildContext context) {
@@ -77,9 +106,9 @@ class _ProfilePhotoPageState extends State<ProfilePhotoPage> {
     return Scaffold(appBar:AppBar(title:Text(tr(context,'Profil','Profile'))),
       body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
         child:ListView(padding:const EdgeInsets.fromLTRB(24,28,24,24),children:[
-          Center(child:ProfileAvatar(name:widget.name,photo:draft,size:104)),
+          Center(child:ProfileAvatar(name:nameController.text,photo:draft,size:92)),
           const SizedBox(height:14),
-          Text(widget.name.isEmpty?tr(context,'Akun MoneyFlow','MoneyFlow account'):widget.name,
+          Text(nameController.text.trim().isEmpty?tr(context,'Akun MoneyFlow','MoneyFlow account'):nameController.text.trim(),
             textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w700)),
           if(widget.email!=null&&widget.email!.isNotEmpty) ...[
             const SizedBox(height:4),
@@ -92,10 +121,21 @@ class _ProfilePhotoPageState extends State<ProfilePhotoPage> {
           if(draft!=null) TextButton(onPressed:busy?null:()=>setState((){draft=null;error=null;}),
             child:Text(tr(context,'Hapus foto profil','Remove profile photo'),style:TextStyle(color:c.destructive))),
           const SizedBox(height:20),const Divider(height:1),const SizedBox(height:16),
+          if(widget.onSaveName!=null)...[
+            Text(tr(context,'Nama lengkap','Full name'),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600)),
+            const SizedBox(height:8),
+            ShadInput(key:const ValueKey('profile-name'),controller:nameController,enabled:!busy,
+              placeholder:Text(tr(context,'Masukkan nama lengkap','Enter full name')),
+              onChanged:(_)=>setState(()=>error=null)),
+            const SizedBox(height:7),
+            Text(tr(context,'Nama ini digunakan pada sapaan dan kartu dompet.','This name appears in your greeting and wallet cards.'),
+              style:TextStyle(fontSize:12,color:c.mutedForeground,height:1.4)),
+            const SizedBox(height:20),const Divider(height:1),const SizedBox(height:16),
+          ],
           Text(tr(context,'Penyimpanan foto','Photo storage'),style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)),
           const SizedBox(height:7),
           Text(widget.preview
-            ? tr(context,'Ini demo. Foto hanya berlaku selama sesi preview.','This is a demo. Photos last for this preview session.')
+            ? tr(context,'Ini demo. Nama dan foto hanya berlaku selama sesi preview.','This is a demo. Name and photo last for this preview session.')
             : tr(context,'Foto disimpan hanya di perangkat ini untuk akun yang sedang masuk. Foto tidak diunggah ke cloud.','Your photo is saved on this device for the signed-in account. It is not uploaded to the cloud.'),
             style:TextStyle(fontSize:13,height:1.5,color:c.mutedForeground)),
           if(error!=null) ...[const SizedBox(height:12),Text(error!,style:TextStyle(color:c.destructive,fontSize:13))],

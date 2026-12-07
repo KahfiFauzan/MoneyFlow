@@ -47,14 +47,14 @@ class FrostedSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     final highContrast = MediaQuery.of(context).highContrast;
-    final tint = navy ? const Color(0xFF17283F) : colors.card;
+    final tint = navy ? const Color(0xFF18283C) : colors.card;
     final border = navy ? const Color(0xFF3D506B) : colors.border;
     final surface = DecoratedBox(decoration: BoxDecoration(
       color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .80 : .92)),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: highContrast ? border : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors:[Colors.white.withValues(alpha:.075),Colors.transparent,Colors.white.withValues(alpha:.025)],
+        colors:[Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     return ClipRRect(borderRadius: BorderRadius.circular(radius),
@@ -76,21 +76,21 @@ class GlassWorkspace extends StatelessWidget {
       return _AmbientColorScope(enabled: false, child: ColoredBox(color: colors.background, child: child));
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if(dark){return _AmbientColorScope(enabled:animateColors,child:ColoredBox(color:colors.background,child:child));}
     return _AmbientColorScope(enabled: animateColors, child: Stack(fit: StackFit.passthrough, children: [
       Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.background,
           gradient: RadialGradient(
             center: const Alignment(-.85, -.8), radius: 1.1,
-            colors: [dark ? const Color(0xFF1E2E48) : const Color(0xFFE9F0F9), colors.background],
+            colors: [const Color(0xFFE9F0F9), colors.background],
           ),
         ),
       ))),
       Positioned.fill(child: IgnorePointer(child: DecoratedBox(
         decoration: BoxDecoration(gradient: RadialGradient(
           center: const Alignment(.95, .25), radius: .85,
-          colors: [dark ? const Color(0x304F468A) : const Color(0x187A8BC6),
-            const Color(0x007A8BC6)],
+          colors: [const Color(0x107A8BC6), const Color(0x007A8BC6)],
         )),
       ))),
       child,
@@ -123,7 +123,7 @@ class GlassHero extends StatelessWidget {
         if (!contrast) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(
           child: _GlassColorLayer(),
         ))),
-        FrostedSurface(navy: true, radius: radius, tintOpacity: .34, blurSigma: 18, padding: padding,
+        FrostedSurface(navy: true, radius: radius, tintOpacity: .52, blurSigma: 18, padding: padding,
           child: Material(type: MaterialType.transparency, child: child)),
       ],
     ));
@@ -198,37 +198,19 @@ class _GlassReflection extends CustomPainter {
     if (size.isEmpty) { return; }
     final rect = Offset.zero & size;
     final angle = phase.value * math.pi * 2;
-    final violet = (1 - math.cos(angle)) / 2;
-    final teal = (1 + math.sin(angle)) / 2;
-    final drift = math.sin(angle) * .28;
-    final top = Color.lerp(const Color(0xFF245FA4), const Color(0xFF5D478D), violet)!;
-    final bottom = Color.lerp(const Color(0xFF303C72), const Color(0xFF246E7F), teal)!;
-    canvas.drawRect(rect, Paint()..shader = LinearGradient(
-      begin: Alignment(-1 + drift, -1), end: Alignment(1 - drift, 1),
-      colors: [top, const Color(0xFF23324F), bottom],
-      stops: const [0, .48, 1],
+    // Restrained blue/steel lighting. No purple ribbon, neon or rainbow.
+    final blend = (1 - math.cos(angle)) / 2;
+    final drift = math.sin(angle) * .26;
+    final top = Color.lerp(const Color(0xFF2D527D),const Color(0xFF3A536F),blend)!;
+    canvas.drawRect(rect,Paint()..shader=LinearGradient(
+      begin: Alignment(-1+drift,-1),end:const Alignment(1,1),
+      colors:[top,const Color(0xFF192A40),const Color(0xFF172337)],
+      stops:const [0,.55,1],
     ).createShader(rect));
-
-    // A wide, softly moving color pool rather than a saturated neon outline.
-    final glow = Color.lerp(const Color(0x886AABEF), const Color(0x889E80E0), violet)!;
-    canvas.drawRect(rect, Paint()..shader = RadialGradient(
-      center: Alignment(.65 * math.sin(angle), -.6 * math.cos(angle)),
-      radius: .85,
-      colors: [glow, glow.withValues(alpha: 0)],
-    ).createShader(rect));
-
-    final w = size.width, h = size.height;
-    final shift = drift * w;
-    final ribbon = Path()
-      ..moveTo(w * .48 + shift, h * 1.14)
-      ..cubicTo(w * .86 + shift, h * .70, w * .57 + shift, h * .37, w * 1.07 + shift, -h * .16)
-      ..lineTo(w * 1.29 + shift, -h * .16)
-      ..cubicTo(w * .81 + shift, h * .49, w * 1.02 + shift, h * .80, w * .69 + shift, h * 1.14)
-      ..close();
-    final reflection = Color.lerp(const Color(0xAA93D8E2), const Color(0xAAADA0EE), violet)!;
-    canvas.drawPath(ribbon, Paint()..shader = LinearGradient(
-      begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [reflection, reflection.withValues(alpha: .25), reflection.withValues(alpha: .04)],
+    final glow=Color.lerp(const Color(0x527AB5F4),const Color(0x3C8FA8C4),blend)!;
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(
+      center:Alignment(.65*math.sin(angle),-.75),
+      radius:.88,colors:[glow,glow.withValues(alpha:0)],
     ).createShader(rect));
   }
 
@@ -252,9 +234,9 @@ class GlassPanel extends StatelessWidget {
     final contrast = MediaQuery.highContrastOf(context);
     return DecoratedBox(decoration: BoxDecoration(
       // Quiet surfaces keep the financial information more prominent than decoration.
-      color: contrast ? c.card : dark ? const Color(0xE51A2639) : const Color(0xF7FFFFFF),
+      color: contrast || dark ? c.card : const Color(0xF7FFFFFF),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: contrast ? c.border : c.border.withValues(alpha: dark ? .48 : .60)),
+      border: Border.all(color: contrast ? c.border : c.border.withValues(alpha: dark ? .36 : .60)),
     ), child: Material(type: MaterialType.transparency, borderRadius: BorderRadius.circular(radius),
       child: Padding(padding: padding, child: child)));
   }

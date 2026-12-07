@@ -78,7 +78,7 @@ class _WorkspaceState extends State<Workspace> {
     await profileLoaded;
     if(!mounted) { return; }
     await openProfilePhoto(context,name:widget.user.displayName??'',email:widget.user.email,
-      photo:profilePhoto,onSave:(photo) async {
+      photo:profilePhoto,onSaveName:(name)=>widget.auth.updateName(name,expectedUid:widget.user.uid),onSave:(photo) async {
         await photoStore.save(photo);
         if(mounted) { setState(()=>profilePhoto=photo); }
       });
@@ -133,19 +133,6 @@ class _WorkspaceState extends State<Workspace> {
     if (ok != true || !mounted) return;
     try { await repository.deleteEntry(entry); }
     catch (_) { if (mounted) notify(context, 'Transaksi gagal dihapus.'); }
-  }
-  Future<void> editName() async {
-    final controller = TextEditingController(text: widget.user.displayName ?? '');
-    try {
-      final name = await showDialog<String>(context: context, builder: (c) => AlertDialog(
-        title: const Text('Ubah nama'), content: ShadInput(controller: controller),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Batal')),
-          ShadButton(onPressed: () => Navigator.pop(c, controller.text.trim()), child: const Text('Simpan'))]));
-      if (name == null || !mounted) return;
-      if (name.length < 2 || name.length > 40) { notify(context, 'Nama harus 2–40 karakter.'); return; }
-      await widget.auth.updateName(name);
-    } catch (_) { if (mounted) notify(context, 'Nama gagal diperbarui.'); }
-    finally { Future<void>.delayed(const Duration(milliseconds: 350), controller.dispose); }
   }
   Future<void> openSubscriptions(List<Wallet> values) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
@@ -217,8 +204,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(values)),
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(values)),
             ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
-            ExploreAction('Ubah nama', Icons.person_outline, editName,group:ExploreGroup.settings),
-            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
              ExploreAction(animateColors?tr(context,'Matikan animasi warna','Pause color motion'):tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,toggleColorMotion,group:ExploreGroup.settings),
           ])),
@@ -250,9 +236,8 @@ class _WorkspaceState extends State<Workspace> {
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
         if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
-        PopupMenuButton<String>(tooltip: 'Akun',icon:ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
-          if (v == 'name') await editName();
-          if (v == 'photo') await editProfilePhoto();
+        PopupMenuButton<String>(tooltip: 'Akun',icon:selected==0?const Icon(Icons.more_horiz_rounded):ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
+          if (v == 'profile') await editProfilePhoto();
           if (v == 'spending' && context.mounted) openReview();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
@@ -262,8 +247,7 @@ class _WorkspaceState extends State<Workspace> {
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
-          PopupMenuItem(value:'photo',child:Text(tr(context,'Ubah foto profil','Edit profile photo'))),
-          const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
+          PopupMenuItem(value:'profile',child:Text(tr(context,'Edit profil','Edit profile'))),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),
           PopupMenuItem(value:'spending',child:Text(tr(context,'Notifikasi & evaluasi','Notifications & review'))),

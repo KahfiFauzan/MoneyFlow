@@ -97,13 +97,25 @@ class AuthRepository implements AuthActions {
       if (e.code != 'user-not-found') rethrow;
     }
   }
-  Future<void> updateName(String name) async {
+  Future<void> updateName(String name, {String? expectedUid}) async {
+    final value = name.trim();
+    if (value.length < 2 || value.length > 40) {
+      throw ArgumentError('Nama harus 2–40 karakter.');
+    }
     final user = _auth.currentUser;
-    if (user == null) throw StateError('Sesi sudah berakhir.');
-    await user.updateDisplayName(name);
-    await _firestore.collection('users').doc(user.uid)
-        .set({'displayName': name}, SetOptions(merge: true));
-    await user.reload();
+    if (user == null || (expectedUid != null && user.uid != expectedUid)) {
+      throw StateError('Sesi sudah berakhir.');
+    }
+    // Firebase Auth is the authoritative display name. Its userChanges stream
+    // updates the dashboard, wallet label and assistant without a restart.
+    await user.updateDisplayName(value);
+    try {
+      await _firestore.collection('users').doc(user.uid)
+        .set({'displayName': value}, SetOptions(merge: true))
+        .timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('MoneyFlow profile metadata: ${e.runtimeType}');
+    }
   }
   Future<void> signOut() async {
     await _auth.signOut();

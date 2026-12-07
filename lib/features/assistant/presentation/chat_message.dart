@@ -23,15 +23,12 @@ class ChatQuestion extends StatelessWidget {
     return Align(alignment: Alignment.centerRight,
       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width * .74).clamp(160.0, 520.0).toDouble()),
         child: DecoratedBox(decoration: BoxDecoration(
-          color: colors.primary, gradient: MediaQuery.highContrastOf(context) ? null : LinearGradient(
-            begin: Alignment.topLeft,end: Alignment.bottomRight,
-            colors:[colors.primary,Color.lerp(colors.primary,Theme.of(context).brightness==Brightness.dark
-              ? const Color(0xFFC7BCEB) : const Color(0xFF51498F),.30)!]),
+          color: colors.accent,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(18), topRight: Radius.circular(18),
             bottomLeft: Radius.circular(18), bottomRight: Radius.circular(5))),
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Text(text, style: TextStyle(color: colors.primaryForeground, fontSize: 14, height: 1.45))),
+            child: Text(text, style: TextStyle(color: colors.foreground, fontSize: 14, height: 1.45))),
         ),
       ));
   }

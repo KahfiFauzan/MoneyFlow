@@ -52,8 +52,10 @@ class _PreviewShellState extends State<PreviewShell> {
   late int page = widget.initialPage;
   int sequence = 0;
   ProfilePhoto? profilePhoto;
-  Future<void> editProfilePhoto()=>openProfilePhoto(context,name:demoAccountName,
-    photo:profilePhoto,preview:true,onSave:(photo)async{if(mounted){setState(()=>profilePhoto=photo);}});
+  String profileName=demoAccountName;
+  Future<void> editProfilePhoto()=>openProfilePhoto(context,name:profileName,
+    photo:profilePhoto,preview:true,onSaveName:(name)async{if(mounted){setState(()=>profileName=name);}},
+    onSave:(photo)async{if(mounted){setState(()=>profilePhoto=photo);}});
   int demoSession = 0;
   bool animateColors = Uri.base.queryParameters['motion'] != 'off';
   int? demoBudget = 2500000;
@@ -106,7 +108,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Kalender',Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors),group:ExploreGroup.settings),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context),group:ExploreGroup.settings),
-            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
+            ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context),group:ExploreGroup.settings),
           ]);
 
@@ -222,7 +224,7 @@ class _PreviewShellState extends State<PreviewShell> {
       });
 
   Future<void> editWallet([Wallet? existing, CardPreset? initialPreset]) => openWalletEditor(context,
-    existing: existing, initialPreset: initialPreset, accountName: demoAccountName, onSave: (draft) async {
+    existing: existing, initialPreset: initialPreset, accountName: profileName, onSave: (draft) async {
       if (existing == null && wallets.any((w) => w.name.toLowerCase() == draft.name.toLowerCase())) {
         throw StateError('Nama dompet sudah digunakan.');
       }
@@ -276,7 +278,7 @@ class _PreviewShellState extends State<PreviewShell> {
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
     final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Bills & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Tagihan & cicilan','Kartu NFC'];
     final views=[
-      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
+      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:profileName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
         budget:BudgetProgress(spent:summary.monthExpense,budget:demoBudget,now:summary.now,
           onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
@@ -287,17 +289,17 @@ class _PreviewShellState extends State<PreviewShell> {
         onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),
         onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onEdit:(entry)=>record(entry:entry)),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
-      WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,
+      WalletShowcase(wallets:wallets,summary:summary,accountName:profileName,
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
-        onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:demoAccountName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
+        onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
       AnalyticsPage(summary:summary,financing:financing,onCalendar:()=>select(5)),
       SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,financing:financing,onBills:()=>select(7),onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
       AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,
-        wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: demoAccountName, financing: financing),
+        wallets: wallets, subscriptions: subscriptions, previewMode: true, accountName: profileName, financing: financing),
       FinancingPage(plans:financing,onSave:saveFinancing,onPaid:paidFinancing,onRemove:removeFinancing,
         onRecurring:()=>select(4),onAssistant:()=>select(6),preview:true),
       const PageBody(children: [NfcIntro(onScan: null, onAdd: null, preview: true)]),
@@ -310,7 +312,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · Ledger v2',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · MoneyFlow',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (!wide && page != 6) Tooltip(message:tr(context,'Buka MoneyFlow AI','Open MoneyFlow AI'),child:ShadButton.ghost(
              height:42,padding:const EdgeInsets.symmetric(horizontal:8),onPressed:()=>select(6),

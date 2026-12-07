@@ -16,7 +16,6 @@ class MobileDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
     final active = selected == assistantIndex ? -1 : selected == 0 ? 0 : selected == 2 ? 1 : selected == (billsIndex ?? 3) ? 2 : 3;
     final items = [
@@ -30,7 +29,7 @@ class MobileDock extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
       child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
         child: Row(children: [
-          Expanded(child: FrostedSurface(radius: 32, tintOpacity: .48, blurSigma: 22,
+          Expanded(child: FrostedSurface(radius: 32, tintOpacity: .82, blurSigma: 22,
             padding: const EdgeInsets.all(5), child: SizedBox(height: 60,
               child: LayoutBuilder(builder: (context, b) {
                 final slot = b.maxWidth / 4;
@@ -41,12 +40,8 @@ class MobileDock extends StatelessWidget {
                     child: AnimatedOpacity(key:const ValueKey('dock-selection-opacity'),opacity:active<0?0:1,
                       duration:motionDuration(context,180),child:DecoratedBox(decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(27),
-                      color: contrast ? c.accent : null,
-                      gradient: contrast ? null : LinearGradient(
-                        begin: Alignment.topLeft, end: Alignment.bottomRight,
-                        colors: dark ? const [Color(0xB44E709E),Color(0x80463F7A)]
-                          : const [Color(0xFFE0ECFF),Color(0xFFE8E5F5)]),
-                      border: Border.all(color: c.primary.withValues(alpha: .32)),
+                      color: c.accent,
+                      border: Border.all(color: c.primary.withValues(alpha: contrast ? .65 : .18)),
                     )))),
                   Positioned.fill(child: Material(type: MaterialType.transparency, child: Row(
                     children: [
@@ -96,20 +91,16 @@ class _RecordAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ShadTheme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
-    final ink = contrast ? c.primaryForeground : dark ? const Color(0xFF162C4A) : Colors.white;
+    final ink = c.primaryForeground;
     return Semantics(button: true, child: Tooltip(message: tr(context,'Catat transaksi','Record transaction'),
       child: Material(color: Colors.transparent, shape: const CircleBorder(),
         child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: Container(
           width: 62, height: 62, decoration: BoxDecoration(shape: BoxShape.circle,
-            color: c.primary, gradient: contrast ? null : LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: dark ? const [Color(0xFFDAF0FF),Color(0xFF89B7F3)]
-                : const [Color(0xFF467DCF),Color(0xFF3E55AD)]),
-            border: Border.all(color: const Color(0x88FFFFFF)),
-            boxShadow: contrast ? null : [BoxShadow(color: c.primary.withValues(alpha: .22),
-              blurRadius: 12, offset: const Offset(0,4))]),
+            color: c.primary,
+            border: Border.all(color: c.primaryForeground.withValues(alpha:.12)),
+            boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: .14),
+              blurRadius: 8, offset: const Offset(0,3))]),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FlowGlyph(FlowGlyphKind.add, size: 25, color: ink),
             const SizedBox(height: 2),

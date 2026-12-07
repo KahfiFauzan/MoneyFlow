@@ -31,6 +31,26 @@ void main(){
     expect(await a.load(),isNull);
     expect(ProfilePhoto.decode('not an image'),isNull);
   });
+  testWidgets('profile name is editable and only saved on explicit confirmation',(tester)async{
+    tester.view.physicalSize=const Size(390,844);tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+    String? savedName;
+    var photoWrites=0;
+    await tester.pumpWidget(ShadApp(theme:AppTheme.dark,materialThemeBuilder:AppTheme.material,
+      home:Scaffold(body:Builder(builder:(context)=>TextButton(
+        onPressed:()=>openProfilePhoto(context,name:'Kahfi',photo:null,preview:true,
+          onSaveName:(name)async{savedName=name;},onSave:(_)async{photoWrites++;}),
+        child:const Text('Open profile'))))));
+    await tester.tap(find.text('Open profile'));await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText),'  Kahfi Fauzan Habibi  ');
+    expect(savedName,isNull);
+    FocusManager.instance.primaryFocus?.unfocus();await tester.pumpAndSettle();
+    final submit=find.text('Simpan perubahan');
+    await tester.scrollUntilVisible(submit,100,scrollable:find.byType(Scrollable).first);
+    await tester.tap(submit);await tester.pumpAndSettle();
+    expect(savedName,'Kahfi Fauzan Habibi');expect(photoWrites,0);
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('profile gallery selection requires an explicit save',(tester)async{
     final photo=await tester.runAsync(samplePhoto);
     expect(photo,isNotNull);
