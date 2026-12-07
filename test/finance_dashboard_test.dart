@@ -27,6 +27,12 @@ void main(){
           onBills:(){},onSimulation:()=>opened++)))));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('moneyflow-dashboard-v5')),findsOneWidget);
+      if(width<660){
+        final more=find.byKey(const ValueKey('dashboard-more'));
+        await tester.ensureVisible(more);await tester.pumpAndSettle();
+        expect(find.text('Simulasi').hitTestable(),findsNothing);
+        await tester.tap(find.text('Ringkasan & fitur lainnya').hitTestable());await tester.pumpAndSettle();
+      }
       final calculate=find.text('Simulasi');
       await tester.ensureVisible(calculate);
       await tester.pumpAndSettle();

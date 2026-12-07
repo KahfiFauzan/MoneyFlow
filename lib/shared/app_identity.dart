@@ -55,7 +55,8 @@ class CreatorCredit extends StatelessWidget {
 }
 
 class AccountGreeting extends StatefulWidget {
-  const AccountGreeting({super.key, this.displayName,this.photo,this.onProfile});
+  const AccountGreeting({super.key, this.displayName,this.photo,this.onProfile,this.showTimestamp=true});
+  final bool showTimestamp;
   final String? displayName;
   final ProfilePhoto? photo;
   final VoidCallback? onProfile;
@@ -90,8 +91,10 @@ class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingOb
         const SizedBox(height: 4),
         Text(dailyGreeting(now,english:english),maxLines:2,overflow:TextOverflow.ellipsis,
           style:TextStyle(fontSize:13,height:1.35,color:colors.foreground.withValues(alpha:.85))),
-        const SizedBox(height:4),
-        Text(localTimestamp(now,english:english), style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
+        if(widget.showTimestamp)...[
+          const SizedBox(height:4),
+          Text(localTimestamp(now,english:english), style: TextStyle(fontSize: 11, color: colors.mutedForeground)),
+        ],
       ])),
       if (name.isNotEmpty || widget.onProfile!=null) ...[
         const SizedBox(width: 8),

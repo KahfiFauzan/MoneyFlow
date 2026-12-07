@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
-import '../../../shared/brand_lockup.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
+import '../../../shared/workspace_motion.dart';
 import '../../finance/domain/finance_summary.dart';
 import 'savings_scenario_panel.dart';
 
@@ -35,53 +35,30 @@ class ChatWelcome extends StatelessWidget {
       if (online) ('Tanya Cloudflare AI', 'Bagaimana membangun dana darurat?', Icons.cloud_outlined),
       ...suggestions,
     ];
+    Widget promptRow((String,String,IconData) item)=>Material(type:MaterialType.transparency,
+      child:PressMotion(child:InkWell(onTap:()=>onPrompt(item.$2),borderRadius:BorderRadius.circular(10),
+        child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:13),child:Row(children:[
+          FlowGlyph.fromMaterial(item.$3,size:22,color:colors.primary),const SizedBox(width:13),
+          Expanded(child:Text(item.$1,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w500))),
+          Icon(Icons.arrow_outward_rounded,size:17,color:colors.mutedForeground),
+        ])))));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      FrostedSurface(radius: 24,tintOpacity:.68,blurSigma:20,padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const MoneyFlowMark(size:42),const SizedBox(width:10),
-            Expanded(child:Text('Asisten keuangan pribadi',style:TextStyle(
-              color:colors.foreground,fontSize:14,fontWeight:FontWeight.w600))),
-          ]),
-          const SizedBox(height: 12),
-          Text(name.isEmpty ? 'Mau cek apa hari ini?' : 'Halo, $name.',
-            style: TextStyle(color: colors.foreground, fontSize: 26,
-              fontWeight: FontWeight.w600, letterSpacing: -.7)),
-          const SizedBox(height: 5),
-          Text(previewMode ? 'Tanya berdasarkan transaksi contoh MoneyFlow.' :
-            'Pahami saldo, pengeluaran, dan rencana keuangan dari catatanmu.',
-            style: TextStyle(color: colors.mutedForeground, fontSize: 13, height: 1.45)),
-        ])),
-      const SizedBox(height: 20),
-      Text('Coba tanyakan ini', style: TextStyle(fontSize: 13,
-        color: colors.mutedForeground, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 10),
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 460 ? 2 : 1;
-        final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
-        return Wrap(spacing: 10, runSpacing: 8, children: [
-          for (final (label, question, icon) in prompts)
-            SizedBox(width: width, child: Material(type:MaterialType.transparency,child:InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onPrompt(question),
-                child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  constraints: const BoxConstraints(minHeight: 48),
-                  decoration: BoxDecoration(color:colors.card.withValues(alpha:.55),
-                    borderRadius: BorderRadius.circular(12)),
-                  child: Row(children: [
-                    Container(width: 30, height: 30, decoration: BoxDecoration(
-                      color: colors.accent, borderRadius: BorderRadius.circular(8)),
-                      child: FlowGlyph.fromMaterial(icon, size: 19, color: colors.primary)),
-                    const SizedBox(width: 10),
-                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Text(label,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600)),
-                      const SizedBox(height:3),Text(question,style:TextStyle(fontSize:11,color:colors.mutedForeground),maxLines:2,overflow:TextOverflow.ellipsis),
-                    ])),
-                    const SizedBox(width: 5),
-                    Icon(Icons.arrow_forward_rounded, size: 16, color: colors.mutedForeground),
-                  ])),
-              ))),
-        ]);
-      }),
+      const SizedBox(height:8),
+      Text(name.isEmpty ? 'Mau cek apa hari ini?' : 'Halo, $name.',
+        style:TextStyle(color:colors.foreground,fontSize:29,fontWeight:FontWeight.w600,letterSpacing:-.8)),
+      const SizedBox(height:10),
+      Text(previewMode?'Tanya berdasarkan transaksi contoh MoneyFlow.':
+        'Tanyakan saldo, pengeluaran atau rencana keuanganmu.',
+        style:TextStyle(fontSize:15,height:1.5,color:colors.mutedForeground)),
+      const SizedBox(height:28),
+      Text('Coba tanyakan ini',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:colors.mutedForeground)),
+      const SizedBox(height:8),
+      for(final item in prompts.take(3))...[promptRow(item),const Divider(height:1)],
+      Material(type:MaterialType.transparency,child:ExpansionTile(
+        key:const ValueKey('assistant-more-prompts'),tilePadding:EdgeInsets.zero,
+        expansionAnimationStyle:AnimationStyle(duration:motionDuration(context,260)),
+        title:const Text('Pertanyaan lainnya',style:TextStyle(fontSize:14)),
+        children:[for(final item in prompts.skip(3))promptRow(item)])),
       if (showInsights) ...[
         const SizedBox(height: 18),
         Material(type: MaterialType.transparency, child: ExpansionTile(tilePadding: const EdgeInsets.symmetric(horizontal: 4),
