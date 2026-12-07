@@ -3,7 +3,7 @@ name: MoneyFlow iPhone IPA (unsigned)
 on:
   workflow_dispatch:
   push:
-    branches: [main, moneyflow-v3-refactor]
+    branches: [main, moneyflow-v3-refactor, moneyflow-v3-financing-review]
     paths:
       - 'lib/**'
       - 'ios/**'
@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   iphone-ipa:
+    if: github.ref_name != 'moneyflow-v3-financing-review' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-r17]')
     name: Build unsigned iPhone IPA
     runs-on: macos-26
     timeout-minutes: 60
@@ -68,16 +69,16 @@ jobs:
           ditto "$app" build/ios/unsigned-ipa/Payload/Runner.app
           (
             cd build/ios/unsigned-ipa
-            /usr/bin/zip -qry MoneyFlow-unsigned.ipa Payload
+            /usr/bin/zip -qry moneyflow-unsigned.ipa Payload
           )
-          unzip -t build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa | tail -n 2
-          ls -lh build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa
+          unzip -t build/ios/unsigned-ipa/moneyflow-unsigned.ipa | tail -n 2
+          ls -lh build/ios/unsigned-ipa/moneyflow-unsigned.ipa
 
       - name: Upload iPhone IPA
         uses: actions/upload-artifact@v4
         with:
           name: MoneyFlow-iPhone-unsigned-IPA
-          path: build/ios/unsigned-ipa/MoneyFlow-unsigned.ipa
+          path: build/ios/unsigned-ipa/moneyflow-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
 

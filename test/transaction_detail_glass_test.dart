@@ -24,6 +24,7 @@ void main(){
       await tester.pumpAndSettle();
       final surface=find.byKey(const ValueKey('transaction-detail-surface'));
       expect(surface,findsOneWidget);
+      expect(tester.widget<FrostedSurface>(surface).tintOpacity,1);
       expect(tester.getSize(surface).width,lessThanOrEqualTo(400));
       expect(tester.getSize(surface).height,lessThanOrEqualTo(492));
       final fills=tester.widgetList<DecoratedBox>(find.descendant(of:surface,matching:find.byType(DecoratedBox)))

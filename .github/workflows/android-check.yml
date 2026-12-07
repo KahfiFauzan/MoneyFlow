@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   android-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
-            if flutter build apk --release 2>&1 | tee android-build.log; then exit 0; fi
+            if flutter build apk --release --target=lib/main.dart 2>&1 | tee android-build.log; then exit 0; fi
             if ! grep -Eq '429|Too Many Requests' android-build.log || [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
@@ -46,9 +46,57 @@ jobs:
           path: android-build.log
           if-no-files-found: ignore
           retention-days: 7
+      - name: Prepare installable MoneyFlow APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/moneyflow.apk
+          cd dist
+          sha256sum moneyflow.apk > moneyflow.apk.sha256
       - uses: actions/upload-artifact@v6
         with:
           name: MoneyFlow-android-ci-test
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            dist/moneyflow.apk
+            dist/moneyflow.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+  publish-preview-r17:
+    # Explicit opt-in for this specific requested release; ordinary pushes
+    # never publish binaries. The existing stable release remains intact.
+    if: github.event_name == 'push' && github.ref_name == 'moneyflow-v3-financing-review' && contains(github.event.head_commit.message, '[publish-moneyflow-r17]')
+    needs: android-apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-android-ci-test
+          path: dist
+      - name: Publish verified Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c moneyflow.apk.sha256
+          tag=v0.3.0-preview.17
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published files."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          MoneyFlow r17 — Android test/portfolio build, not a production release.
+          
+          Download moneyflow.apk under Assets. This is the full application, not the web demo.
+          
+          Signed with the existing CI debug key for sideload testing. Do not use as a production financial application. Different signing keys may prevent an in-place update; back up data before uninstalling. Firebase and Cloud AI need the configured services and sign-in. NFC support depends on the device and card. Brand marks are for non-commercial demo/portfolio use; see docs/BRAND-ASSETS.md.
+          
+          The SHA-256 checksum is provided alongside the APK. iOS requires a separately signed IPA.
+          EOF
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 \
+            --target "$GITHUB_SHA" --title "MoneyFlow 0.3.0 (r17 preview)" \
+            --prerelease --notes-file notes.md
