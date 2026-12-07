@@ -21,7 +21,7 @@ class NfcIntro extends StatelessWidget {
         Text(tr(context,'Tempelkan kartu di belakang ponsel','Hold your card behind the phone'),textAlign:TextAlign.center,
           style: const TextStyle(color: Color(0xFFF1F5FF), fontSize:21,fontWeight:FontWeight.w600)),
         const SizedBox(height: 6),
-        Text(tr(context,'Baca saldo kartu yang kompatibel. Tidak mengubah atau mengisi ulang saldo.','Read compatible card balances. No balance changes or top-ups.'),textAlign:TextAlign.center,
+        Text(tr(context,'Lihat saldo kartu yang kompatibel atau simpan saldo terbaru ke MoneyFlow. Tidak mengisi ulang kartu.','View a compatible card balance or save it to MoneyFlow. No card top-ups.'),textAlign:TextAlign.center,
           style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 13, height: 1.45)),
         const SizedBox(height: 16),
         ShadButton(expands: true, height: 45, onPressed: onScan,
@@ -55,7 +55,7 @@ class NfcIntro extends StatelessWidget {
           (Icons.contactless_outlined, tr(context,'Tempelkan kartu','Hold the card nearby'),
             tr(context,'Tempelkan satu kartu yang kompatibel dan tunggu tag dikenali.','Hold one compatible card near the reader and wait for identification.')),
           (Icons.credit_card, tr(context,'Konfirmasi catatan','Confirm the record'),
-            tr(context,'Periksa saldo yang terbaca, lalu simpan bila sesuai. Kartu lain dapat dicatat manual.','Review the balance before saving. Other cards may be recorded manually.')),
+            tr(context,'Bandingkan saldo sebelumnya, lalu pilih cek saja atau perbarui catatan. Kartu lain dapat dicatat manual.','Compare the previous balance, then view only or update the record. Other cards can be recorded manually.')),
         ]) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(width: 40, height: 40, decoration: BoxDecoration(

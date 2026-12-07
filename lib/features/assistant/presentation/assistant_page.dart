@@ -162,7 +162,7 @@ class _AssistantPageState extends State<AssistantPage> {
         source = reply.source == 'scope' ? 'Batas topik' : 'AI online';
         if (mounted) setState(() {
           connectionError = null;
-          if (source == 'AI online') cloudAnswered = true;
+          if (source == 'AI online') { cloudAnswered = true; }
         });
         if (source == 'AI online') {
           model = reply.model;
