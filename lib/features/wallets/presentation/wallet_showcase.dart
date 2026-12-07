@@ -52,7 +52,9 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   }
 
   Future<void> pick() async {
-    final id=await chooseWallet(context,widget.wallets,selected?.id??'');
+    final balances=<String,double>{for(final wallet in widget.wallets)wallet.name:0};
+    for(final entry in widget.summary.entries){balances.update(entry.wallet,(v)=>v+entry.amount,ifAbsent:()=>entry.amount);}
+    final id=await chooseWallet(context,widget.wallets,selected?.id??'',balances:balances,hidden:hidden);
     if(!mounted||id==null){return;}
     for(final wallet in widget.wallets) {
       if(wallet.id==id){select(wallet);break;}
@@ -139,7 +141,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(active.name,maxLines:1,overflow:TextOverflow.ellipsis,
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w700)),
-              Text(active.type,style:TextStyle(color:colors.mutedForeground,fontSize:12)),
+              Text(tr(context,'Rekening dipilih','Selected account'),style:TextStyle(color:colors.mutedForeground,fontSize:12)),
             ])),
             if(widget.onStyle!=null) IconButton(
               tooltip:tr(context,'Ubah desain kartu','Edit card design'),
@@ -162,8 +164,8 @@ class _WalletShowcaseState extends State<WalletShowcase> {
                 style:TextButton.styleFrom(padding:EdgeInsets.zero,alignment:Alignment.centerLeft),
                 child:Text(tr(context,'Detail rekening','Account details'))),
             ]);
-            if(c.maxWidth<260){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:250),child:preview)),
+            if(!wide||c.maxWidth<260){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:preview)),
               const SizedBox(height:12),money,
             ]);}
             return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
@@ -194,7 +196,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         Expanded(child:Text(tr(context,'Rekening saya','My accounts'),
           style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
         TextButton(onPressed:widget.wallets.isEmpty?null:pick,
-          child:Text(tr(context,'Daftar dompet','All wallets'))),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(Icons.expand_more,size:17)])),
       ]);
       if(wide){
         final filtered=widget.wallets.where((w)=>'${w.name} ${w.type}'.toLowerCase().contains(query.trim().toLowerCase())).toList();

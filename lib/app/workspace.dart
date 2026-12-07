@@ -33,6 +33,8 @@ import '../shared/moneyflow_language.dart';
 import '../shared/fintech_surface.dart';
 import '../shared/workspace_motion.dart';
 import '../shared/getting_started.dart';
+import '../features/profile/data/profile_photo_store.dart';
+import '../features/profile/presentation/profile_photo_page.dart';
 import '../features/financing/presentation/financing_editor.dart';
 
 class Workspace extends StatefulWidget {
@@ -57,6 +59,22 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
+  ProfilePhoto? profilePhoto;
+  late final photoStore=ProfilePhotoStore(widget.user.uid);
+  late final Future<void> profileLoaded;
+  Future<void> loadProfilePhoto() async {
+    await ProfilePhotoStore.discardInterruptedSelection();
+    try { final photo=await photoStore.load(); if(mounted) { setState(()=>profilePhoto=photo); } } catch (_) {}
+  }
+  Future<void> editProfilePhoto() async {
+    await profileLoaded;
+    if(!mounted) { return; }
+    await openProfilePhoto(context,name:widget.user.displayName??'',email:widget.user.email,
+      photo:profilePhoto,onSave:(photo) async {
+        await photoStore.save(photo);
+        if(mounted) { setState(()=>profilePhoto=photo); }
+      });
+  }
   bool animateColors = true;
   static const _motionPreference = 'moneyflow_ambient_colors';
   Future<void> loadColorMotion() async {
@@ -71,7 +89,7 @@ class _WorkspaceState extends State<Workspace> {
     try { final prefs = await SharedPreferences.getInstance(); await prefs.setBool(_motionPreference, enabled); } catch (_) {}
   }
   List<Wallet> guideWallets=const [];
-  @override void initState(){super.initState();loadColorMotion();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,widget.user.uid,navigateGuide);});}
+  @override void initState(){super.initState();profileLoaded=loadProfilePhoto();loadColorMotion();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,widget.user.uid,navigateGuide);});}
   void navigateGuide(GuideDestination destination){
     if(!mounted)return;
     switch(destination){
@@ -144,7 +162,7 @@ class _WorkspaceState extends State<Workspace> {
       return StreamBuilder<List<FinancingPlan>>(stream: financingStream, builder: (context, billSnapshot) {
       final bills = billSnapshot.hasError ? null : billSnapshot.data;
       final stack = MotionPageStack(index: selected, children: [
-        DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, onAdd: () => addEntry(values),
+        DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, profilePhoto:profilePhoto,onProfile:editProfilePhoto,onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
@@ -191,6 +209,7 @@ class _WorkspaceState extends State<Workspace> {
             ExploreAction('Dompet & e-money', Icons.account_balance_wallet_outlined, () => setState(() => selected = 2)),
             ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
             ExploreAction('Ubah nama', Icons.person_outline, editName),
+            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
             ExploreAction(widget.dark ? 'Mode terang' : 'Mode gelap', widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               () => widget.onThemeChanged(!widget.dark)),
@@ -222,8 +241,9 @@ class _WorkspaceState extends State<Workspace> {
           icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
         if(wide) IconButton(tooltip:'Language',icon:CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),onPressed:()=>openLanguageMenu(context)),
         if(selected==2) IconButton(tooltip:'NFC',icon:const Icon(Icons.nfc),onPressed:()=>openEmoneyCards(context,cards)),
-        PopupMenuButton<String>(tooltip: 'Akun', onSelected: (v) async {
+        PopupMenuButton<String>(tooltip: 'Akun',icon:ProfileAvatar(name:widget.user.displayName??'',photo:profilePhoto,size:30), onSelected: (v) async {
           if (v == 'name') await editName();
+          if (v == 'photo') await editProfilePhoto();
           if (v == 'about' && context.mounted) await openAboutMoneyFlow(context);
           if(v=='language' && context.mounted) await openLanguageMenu(context);
           if(v=='guide' && context.mounted) openGuide();
@@ -232,6 +252,7 @@ class _WorkspaceState extends State<Workspace> {
         }, itemBuilder: (_) => [
           PopupMenuItem(enabled: false, child: Text(accountFirstName(widget.user.displayName).isNotEmpty
             ? accountFirstName(widget.user.displayName) : 'Akun')),
+          PopupMenuItem(value:'photo',child:Text(tr(context,'Ubah foto profil','Edit profile photo'))),
           const PopupMenuItem(value: 'name', child: Text('Ubah nama')),
           PopupMenuItem(value:'language',child:Row(children:[CountryFlag(english:MoneyFlowLanguage.maybeOf(context)?.english??false),const SizedBox(width:10),Text(tr(context,'Bahasa','Language'))])),
           PopupMenuItem(value:'guide',child:Text(tr(context,'Panduan pengguna','User guide'))),

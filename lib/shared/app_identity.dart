@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'moneyflow_language.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'brand_lockup.dart';
+import '../features/profile/data/profile_photo_store.dart';
+import '../features/profile/presentation/profile_photo_page.dart';
 
 const creatorCredit = 'Created by Kahfi Fauzan Habibi';
 const demoAccountName = 'Kahfi';
@@ -21,8 +23,10 @@ class CreatorCredit extends StatelessWidget {
 }
 
 class AccountGreeting extends StatefulWidget {
-  const AccountGreeting({super.key, this.displayName});
+  const AccountGreeting({super.key, this.displayName,this.photo,this.onProfile});
   final String? displayName;
+  final ProfilePhoto? photo;
+  final VoidCallback? onProfile;
   @override
   State<AccountGreeting> createState()=>_AccountGreetingState();
 }
@@ -50,11 +54,9 @@ class _AccountGreetingState extends State<AccountGreeting> with WidgetsBindingOb
         const SizedBox(height: 4),
         Text(localTimestamp(now,english:english), style: TextStyle(fontSize: 13, color: colors.mutedForeground)),
       ])),
-      if (name.isNotEmpty) ...[
+      if (name.isNotEmpty || widget.onProfile!=null) ...[
         const SizedBox(width: 8),
-        Semantics(label: 'Akun $name', child: CircleAvatar(radius: 17,
-          backgroundColor: colors.accent, foregroundColor: colors.accentForeground,
-          child: Text(String.fromCharCode(name.runes.first).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600)))),
+        ProfileAvatar(name:widget.displayName??'',photo:widget.photo,size:34,onTap:widget.onProfile),
       ],
     ]);
   }

@@ -4,13 +4,14 @@ import '../../finance/domain/finance_summary.dart';
 import '../../finance/data/finance_repository.dart';
 import 'budget_progress.dart';
 import 'finance_dashboard.dart';
+import '../../profile/data/profile_photo_store.dart';
 import '../../financing/domain/financing_plan.dart';
 import '../../wallets/domain/wallet.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.summary, required this.repository,
     required this.wallets, required this.onAdd, required this.onTransactions, required this.onWallets, required this.onAnalytics, required this.onSubscriptions,
-    this.onTransfer, this.accountName, this.onBills, this.financing,this.onSimulation,this.onCalendar,this.onGuide,this.onAssistant});
+    this.onTransfer, this.accountName, this.onBills, this.financing,this.onSimulation,this.onCalendar,this.onGuide,this.onAssistant,this.profilePhoto,this.onProfile});
   final FinanceSummary summary;
   final FinanceRepository repository;
   final List<Wallet> wallets;
@@ -18,6 +19,8 @@ class DashboardPage extends StatefulWidget {
   final VoidCallback? onTransfer, onBills,onSimulation,onCalendar,onGuide,onAssistant;
   final List<FinancingPlan>? financing;
   final String? accountName;
+  final ProfilePhoto? profilePhoto;
+  final VoidCallback? onProfile;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -26,7 +29,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return FinanceDashboard(summary:widget.summary,wallets:widget.wallets,plans:widget.financing,
-      accountName:widget.accountName,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
+      accountName:widget.accountName,profilePhoto:widget.profilePhoto,onProfile:widget.onProfile,hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
       budget:_Budget(summary:widget.summary,repository:widget.repository),onAdd:widget.onAdd,
       onTransfer:widget.onTransfer,onWallets:widget.onWallets,onTransactions:widget.onTransactions,
       onAnalytics:widget.onAnalytics,onSubscriptions:widget.onSubscriptions,onBills:widget.onBills,

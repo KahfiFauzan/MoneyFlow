@@ -27,6 +27,8 @@ import 'preview_auth.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
 import '../shared/getting_started.dart';
+import '../features/profile/data/profile_photo_store.dart';
+import '../features/profile/presentation/profile_photo_page.dart';
 import '../shared/moneyflow_language.dart';
 import '../shared/fintech_surface.dart';
 import '../shared/workspace_motion.dart';
@@ -47,6 +49,9 @@ class PreviewShell extends StatefulWidget {
 class _PreviewShellState extends State<PreviewShell> {
   late int page = widget.initialPage;
   int sequence = 0;
+  ProfilePhoto? profilePhoto;
+  Future<void> editProfilePhoto()=>openProfilePhoto(context,name:demoAccountName,
+    photo:profilePhoto,preview:true,onSave:(photo)async{if(mounted){setState(()=>profilePhoto=photo);}});
   int demoSession = 0;
   bool animateColors = Uri.base.queryParameters['motion'] != 'off';
   int? demoBudget = 2500000;
@@ -60,6 +65,7 @@ class _PreviewShellState extends State<PreviewShell> {
   void initState() {
     super.initState();
     final preset = widget.initialPreset;
+    if(Uri.base.queryParameters['page']=='profile'){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){editProfilePhoto();}});}
     if(widget.showGuideOnStart && preset==null){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)maybeShowMoneyFlowGuide(context,'preview',navigateGuide);});}
     if (preset != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -249,7 +255,7 @@ class _PreviewShellState extends State<PreviewShell> {
     final wide = widget.desktopPreview && MediaQuery.sizeOf(context).width >= 820;
     final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow Assistant','Bills & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow Assistant','Tagihan & cicilan','Kartu NFC'];
     final views=[
-      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,
+      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:demoAccountName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
         budget:BudgetProgress(spent:summary.monthExpense,budget:demoBudget,now:summary.now,
           onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
@@ -282,7 +288,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · Ledger',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · Ledger & profile',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
@@ -320,6 +326,7 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction('Mode tema',Icons.dark_mode_outlined,widget.onTheme),
             ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors)),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context)),
+            ExploreAction('Foto profil',Icons.person_outline,editProfilePhoto),
             ExploreAction('Tentang MoneyFlow', Icons.info_outline, () => openAboutMoneyFlow(context)),
           ])),
       ])),

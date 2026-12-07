@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/app_identity.dart';
+import '../../profile/data/profile_photo_store.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/flow_glyph.dart';
 import '../../../shared/workspace_motion.dart';
@@ -22,13 +23,15 @@ class FinanceDashboard extends StatelessWidget {
     required this.budget,required this.onAdd,required this.onWallets,
     required this.onTransactions,required this.onAnalytics,required this.onSubscriptions,
     this.accountName,this.onTransfer,this.onBills,this.onSimulation,this.onCalendar,
-    this.onAssistant,this.onGuide,this.onEdit});
+    this.onAssistant,this.onGuide,this.onEdit,this.profilePhoto,this.onProfile});
   final FinanceSummary summary;
   final List<Wallet> wallets;
   final List<FinancingPlan>? plans;
   final bool hidden;
   final Widget budget;
   final String? accountName;
+  final ProfilePhoto? profilePhoto;
+  final VoidCallback? onProfile;
   final VoidCallback onToggle,onAdd,onWallets,onTransactions,onAnalytics,onSubscriptions;
   final VoidCallback? onTransfer,onBills,onSimulation,onCalendar,onAssistant,onGuide;
   final ValueChanged<FinanceEntry>? onEdit;
@@ -93,7 +96,7 @@ class FinanceDashboard extends StatelessWidget {
         padding:EdgeInsets.fromLTRB(medium?22:14,12,medium?22:14,28),children:[
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1450),child:group([
             Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
-              Expanded(child:AccountGreeting(displayName:accountName)),
+              Expanded(child:AccountGreeting(displayName:accountName,photo:profilePhoto,onProfile:onProfile)),
               if(onGuide!=null) IconButton(onPressed:onGuide,tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline_rounded,size:20)),
             ]),
             const SizedBox(height:10),
