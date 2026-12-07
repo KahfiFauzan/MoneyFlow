@@ -20,6 +20,7 @@ void main(){
       expect(find.byType(GlassHero),findsOneWidget);
       expect(find.byType(BackdropFilter),findsNothing);
       await tester.enterText(find.byKey(const ValueKey('assistant-message-input')),'Bagaimana arus kas saya?');
+      await tester.pumpAndSettle(); // Let the text listener enable the send control.
       await tester.tap(find.byTooltip('Kirim pesan'));
       await tester.pumpAndSettle();
       expect(find.textContaining('arus kas bersih Rp 0'),findsOneWidget);

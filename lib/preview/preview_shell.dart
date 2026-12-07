@@ -112,6 +112,11 @@ class _PreviewShellState extends State<PreviewShell> {
             ExploreAction(tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,()=>select(5)),
             ExploreAction(animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'),Icons.motion_photos_on_outlined,()=>setState(()=>animateColors=!animateColors),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Bahasa','Language'),Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
+            if(MediaQuery.sizeOf(context).width>=820)
+              ExploreAction(desktopLayout?tr(context,'Preview layout HP','Preview phone layout'):
+                tr(context,'Preview layout desktop','Preview desktop layout'),
+                desktopLayout?Icons.smartphone_outlined:Icons.desktop_windows_outlined,
+                ()=>setState(()=>desktopLayout=!desktopLayout),group:ExploreGroup.settings),
             ExploreAction('Preview login', Icons.login, () => openPreviewAuth(context),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Reset data contoh','Reset demo data'),Icons.refresh,()=>setState((){wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;}),group:ExploreGroup.settings),
             ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
@@ -334,20 +339,16 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 32), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text(tr(context,'Mode demo · UI r16','Demo mode · UI r16'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text(tr(context,'Mode demo · UI r17','Demo mode · UI r17'),key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(CupertinoIcons.chevron_left)),
-           if(MediaQuery.sizeOf(context).width>=820) IconButton(
-             tooltip:desktopLayout?'Tampilan HP':'Tampilan desktop',
-             onPressed:()=>setState(()=>desktopLayout=!desktopLayout),
-             icon:Icon(desktopLayout?CupertinoIcons.device_phone_portrait:CupertinoIcons.device_desktop)),
            IconButton(onPressed:widget.onTheme,tooltip:widget.dark?'Mode terang':'Mode gelap',
             icon:Icon(widget.dark?CupertinoIcons.sun_max:CupertinoIcons.moon)),
           if(wide) IconButton(tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(CupertinoIcons.info_circle),onPressed:openGuide),
           if(wide) IconButton(tooltip:animateColors ? tr(context,'Matikan animasi warna','Pause color motion') : tr(context,'Aktifkan animasi warna','Enable color motion'), icon: Icon(animateColors ? CupertinoIcons.pause_circle : CupertinoIcons.play_circle),onPressed:()=>setState(()=>animateColors=!animateColors)),
           const LanguageSwitch(),
-          if(!wide) IconButton(tooltip:tr(context,'Jelajah semua fitur','Explore all features'),
+          IconButton(tooltip:tr(context,'Jelajah semua fitur','Explore all features'),
             icon:const Icon(CupertinoIcons.ellipsis),onPressed:openExplore),
           if(wide) IconButton(tooltip:'Reset data contoh',icon:const Icon(CupertinoIcons.arrow_clockwise),onPressed:()=>setState((){
             wallets=sampleWallets();entries=sampleEntries();subscriptions=sampleSubscriptions();financing=sampleFinancing();demoBudget=2500000;demoSession++;

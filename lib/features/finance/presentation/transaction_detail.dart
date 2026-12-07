@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../core/app_theme.dart';
@@ -12,15 +13,20 @@ Future<void> openTransactionDetail(BuildContext context, FinanceEntry entry, {
   Future<String?>? closed;
   final action = await showModalBottomSheet<String>(
     context: context, isScrollControlled: true, useSafeArea: true,
-    showDragHandle:false,constraints:const BoxConstraints(maxWidth:520),
-    backgroundColor:Colors.transparent,sheetAnimationStyle:sheetMotion(context),
+    showDragHandle:false,constraints:const BoxConstraints(maxWidth:420),
+    backgroundColor:Colors.transparent,
+    barrierColor:const Color(0x99050B14),sheetAnimationStyle:sheetMotion(context),
     builder:(sheet){
       closed=ModalRoute.of<String>(sheet)?.completed;
-      return FrostedSurface(radius:26,tintOpacity:.88,blurSigma:24,liquid:true,child:Material(type:MaterialType.transparency,child:SafeArea(top:false,child:Padding(
-      padding:const EdgeInsets.fromLTRB(24,24,24,24),
-      child: SingleChildScrollView(child: _Detail(entry: entry,
-        canEdit:onEdit!=null&&!entry.isTransfer,canDelete:onDelete!=null)),
-    ))));},
+      return Padding(padding:const EdgeInsets.symmetric(horizontal:10),
+        child:ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(sheet).height*.82),
+          child:FrostedSurface(key:const ValueKey('transaction-detail-surface'),
+            radius:24,tintOpacity:1,liquid:true,child:Material(type:MaterialType.transparency,
+              child:SafeArea(top:false,child:SingleChildScrollView(
+                padding:const EdgeInsets.fromLTRB(18,9,18,16),
+                child:_Detail(entry:entry,canEdit:onEdit!=null&&!entry.isTransfer,canDelete:onDelete!=null),
+              ))))));
+    },
   );
   if(action!=null)await closed;
   if (!context.mounted) return;
@@ -37,13 +43,24 @@ class _Detail extends StatelessWidget {
     final color = entry.isTransfer ? Theme.of(context).colorScheme.onSurface :
       entry.isIncome ? AppTheme.incomeColor(context) : AppTheme.expenseColor(context);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr(context,'Detail transaksi','Transaction details'), style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 24),
-      Text(entry.title, style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 6),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-        child: Text(idr(entry.amount), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: color))),
-      const SizedBox(height: 24), const Divider(height: 1),
+      Center(child:Container(width:32,height:4,decoration:BoxDecoration(
+        color:ShadTheme.of(context).colorScheme.mutedForeground.withValues(alpha:.45),
+        borderRadius:BorderRadius.circular(3)))),
+      const SizedBox(height:5),
+      Row(children:[
+        Expanded(child:Text(tr(context,'Detail transaksi','Transaction details'),
+          style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600))),
+        IconButton(key:const ValueKey('close-transaction-detail'),
+          tooltip:tr(context,'Tutup','Close'),onPressed:()=>Navigator.pop(context),
+          icon:const Icon(CupertinoIcons.xmark,size:18)),
+      ]),
+      const SizedBox(height:6),
+      Text(entry.title,maxLines:3,overflow:TextOverflow.ellipsis,
+        style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
+      const SizedBox(height:6),
+      FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+        child:Text(idr(entry.amount),style:TextStyle(fontSize:28,fontWeight:FontWeight.w600,color:color))),
+      const SizedBox(height:17),const Divider(height:1),
       _DetailRow(tr(context,'Jenis','Type'), entry.isTransfer ? 'Transfer' : entry.isIncome ? tr(context,'Pemasukan','Income') : tr(context,'Pengeluaran','Expense')),
       _DetailRow(tr(context,'Tanggal','Date'), dateLabel(entry.date,english:MoneyFlowLanguage.maybeOf(context)?.english??false)),
       _DetailRow(tr(context,'Dompet','Wallet'), entry.wallet),
@@ -51,7 +68,7 @@ class _Detail extends StatelessWidget {
       if (entry.isTransfer) Padding(padding:const EdgeInsets.only(top:12),child:Text(tr(context,
         'Transfer merupakan pemindahan catatan saldo antar dompet, bukan transaksi bank sungguhan.',
         'Transfers move recorded balances between wallets; no bank payment is initiated.'))),
-      const SizedBox(height: 24),
+      const SizedBox(height: 16),
       if (canEdit) ShadButton(onPressed: () => Navigator.pop(context, 'edit'), child: Text(tr(context,'Ubah transaksi','Edit transaction'))),
       if (canDelete) TextButton(onPressed: () => Navigator.pop(context, 'delete'),
         child: Text(entry.isTransfer ? tr(context,'Hapus kedua sisi transfer','Delete both transfer entries') : tr(context,'Hapus transaksi','Delete transaction'),
@@ -63,9 +80,9 @@ class _DetailRow extends StatelessWidget {
   const _DetailRow(this.label, this.value);
   final String label, value;
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 9),
     child: Row(children: [
-      Expanded(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
-      Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w500))),
+      Expanded(child: Text(label, style: TextStyle(fontSize:13,color: Theme.of(context).colorScheme.onSurfaceVariant))),
+      Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontSize:13,fontWeight: FontWeight.w500))),
     ]));
 }

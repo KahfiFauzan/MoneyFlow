@@ -21,11 +21,11 @@ Future<void> openExploreSheet(BuildContext context, List<ExploreAction> actions)
   final chosen=await showModalBottomSheet<ExploreAction>(context:context,
     backgroundColor:Colors.transparent,showDragHandle:false,
     sheetAnimationStyle:sheetMotion(context),barrierColor:Colors.black.withValues(alpha:.42),
-    isScrollControlled:true,useSafeArea:true,constraints:const BoxConstraints(maxWidth:520),
+    isScrollControlled:true,useSafeArea:true,constraints:const BoxConstraints(maxWidth:430),
     builder:(sheet){
       closed=ModalRoute.of<ExploreAction>(sheet)?.completed;
       final colors=ShadTheme.of(sheet).colorScheme;
-      return FrostedSurface(radius:26,tintOpacity:.78,blurSigma:26,liquid:true,
+      return FrostedSurface(radius:24,tintOpacity:1,liquid:true,
         child:SafeArea(top:false,child:SingleChildScrollView(
           padding:const EdgeInsets.fromLTRB(18,12,18,18),
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[

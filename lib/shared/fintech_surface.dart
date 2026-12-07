@@ -52,12 +52,17 @@ class FrostedSurface extends StatelessWidget {
     final dark=Theme.of(context).brightness==Brightness.dark;
     final tint = navy && !dark ? const Color(0xFF233C54) : colors.card;
     final border = navy && !dark ? const Color(0xFF516D85) : colors.border;
+    // BoxDecoration's gradient supplies the fill paint. Blend highlights
+    // into the actual base color instead of letting clear stops expose text
+    // and controls on the page behind this surface.
+    final base=highContrast?tint:tint.withValues(alpha:tintOpacity??(navy ? .82 : .96));
+    Color highlight(double alpha)=>Color.alphaBlend(Colors.white.withValues(alpha:alpha),base);
     final surface = DecoratedBox(decoration: BoxDecoration(
-      color: highContrast ? tint : tint.withValues(alpha: tintOpacity ?? (navy ? .64 : .92)),
+      color: highContrast ? base : null,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: highContrast ? border : liquid ? (dark ? colors.border : const Color(0xFFA3BCD3)).withValues(alpha:dark ? .95 : .65) : border.withValues(alpha:.65)),
       gradient: highContrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-        colors: liquid ? [Colors.white.withValues(alpha:dark ? .12 : .32),Colors.white.withValues(alpha:dark ? .025 : .09),Colors.transparent] : [Colors.white.withValues(alpha:.04),Colors.transparent,Colors.white.withValues(alpha:.015)],
+        colors: liquid ? [highlight(dark ? .085 : .32),highlight(dark ? .02 : .09),base] : [highlight(.04),base,highlight(.015)],
         stops:const [0,.48,1]),
     ), child: Padding(padding: padding, child: child));
     final glass=liquid&&!highContrast?CustomPaint(foregroundPainter:_GlassBevel(radius,dark),child:surface):surface;
