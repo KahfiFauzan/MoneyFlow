@@ -1,4 +1,7 @@
 import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import '../../../shared/action_feedback.dart';
+import '../domain/finance_summary.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
@@ -25,6 +28,7 @@ Future<void> openQuickEntry(BuildContext context, {
     wallets:wallets,walletCards:walletCards,recent:recent,entry:entry,initialWallet:initialWallet,initialDate:initialDate,
     transfer:transfer,onSave:onSave,canOpenSubscription:onSubscription!=null,canOpenInstallment:onInstallment!=null));
   if(!context.mounted||destination==null)return;
+  if(destination.kind=='saved'){showActionFeedback(context,tr(context,'Transaksi berhasil disimpan','Transaction saved'));return;}
   if(destination.kind=='subscription')onSubscription?.call(destination.wallet);
   if(destination.kind=='installment')onInstallment?.call();
 }
@@ -62,6 +66,37 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
   bool busy = false;
   late bool details = widget.entry != null;
 
+  late final recorded=FinanceSummary(widget.recent);
+  Map<String,double> get balances=>{for(final name in names)name:recorded.walletBalance(name)};
+  double projected(String name,int amount){
+    final old=widget.entry;
+    final before=recorded.walletBalance(name)-(old?.wallet==name?(old?.amount??0):0);
+    final delta=name==wallet?(mode==EntryMode.income?amount.toDouble():-amount.toDouble()):mode==EntryMode.transfer&&name==target?amount.toDouble():0.0;
+    return before+delta;
+  }
+  Widget balancePreview(BuildContext context,int? amount){
+    final c=ShadTheme.of(context).colorScheme;
+    if(wallet.isEmpty)return const SizedBox.shrink();
+    final sources=[wallet,if(mode==EntryMode.transfer&&target!=null)target!];
+    final warning=amount!=null&&mode!=EntryMode.income&&projected(wallet,amount)<0;
+    return Container(key:const ValueKey('entry-balance-preview'),padding:const EdgeInsets.all(11),
+      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border),borderRadius:BorderRadius.circular(12)),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text(tr(context,'Saldo tercatat · estimasi setelah transaksi','Recorded balance · estimated after transaction'),
+          style:TextStyle(fontSize:11,color:c.mutedForeground,fontWeight:FontWeight.w500)),
+        for(final name in sources)Padding(padding:const EdgeInsets.only(top:7),child:Row(children:[
+          Expanded(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600))),
+          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(idr(recorded.walletBalance(name)),
+            style:TextStyle(fontSize:12,color:c.mutedForeground)))),
+          if(amount!=null)...[Icon(CupertinoIcons.chevron_right,size:12,color:c.mutedForeground),
+            Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(idr(projected(name,amount)),
+              key:ValueKey('entry-projected-$name'),style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,
+                color:projected(name,amount)<0?c.destructive:c.primary))))],
+        ])),
+        if(warning)Padding(padding:const EdgeInsets.only(top:7),child:Text(tr(context,'Saldo catatan akan negatif. Periksa nominal atau catatan saldo awal.','Recorded balance will be negative. Check amount or opening balance.'),
+          style:TextStyle(fontSize:11,color:c.destructive))),
+      ]));
+  }
   List<String> get recent => recentCategories(widget.recent, mode, wallet: wallet, now: DateTime.now());
   String defaultCategory() => recent.firstOrNull ?? entryCategories(mode).first;
 
@@ -134,7 +169,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       const SizedBox(height:5),
       Text(tr(context,'Pilih sumber atau penerima dana sebelum mencatat.','Choose an account before recording.'),style:TextStyle(fontSize:12,color:c.mutedForeground)),
       const SizedBox(height:12),
-      WalletCardSelector(label:'',names:names,wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-wallet',
+      WalletCardSelector(label:'',names:names,wallets:widget.walletCards,balances:balances,selected:wallet,keyPrefix:'entry-wallet',
         enabled:!busy,onSelect:(name)=>setState((){wallet=name;target=null;error=null;})),
       const SizedBox(height:24),
       Text(tr(context,'Pilih jenis transaksi','Choose transaction type'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
@@ -177,6 +212,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
 
   void keyPressed(String key) {
     if (busy) return;
+    HapticFeedback.selectionClick();
     setState(() {
       error = null;
       if (key == 'C') {
@@ -224,7 +260,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
         wallet: wallet, target: target, date: date, id: widget.entry?.id));
       if (mounted) {
         setState(() => busy = false);
-        Navigator.pop(context);
+        Navigator.pop(context,(wallet:wallet,kind:'saved'));
       }
     } catch (_) {
       if (mounted) {
@@ -356,7 +392,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               ],
               AnimatedSize(duration:motionDuration(context,280),curve:Curves.easeOutCubic,alignment:Alignment.topCenter,child:LayoutBuilder(builder: (context, bounds) {
                 final source = WalletCardSelector(label:isTransfer?tr(context,'Dari dompet','From wallet'):tr(context,'Dompet','Wallet'),names:names,
-                  wallets:widget.walletCards,selected:wallet,keyPrefix:'entry-source',enabled:!busy,
+                  wallets:widget.walletCards,balances:balances,selected:wallet,keyPrefix:'entry-source',enabled:!busy,
                   onSelect:(value)=>setState((){
                     wallet=value;
                     if(target==wallet)target=null;
@@ -364,7 +400,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                   }));
                 final destination = isTransfer
                   ? WalletCardSelector(label:tr(context,'Ke dompet','To wallet'),names:names.where((n)=>n!=wallet).toList(),
-                      wallets:widget.walletCards,selected:target,keyPrefix:'entry-target',enabled:!busy,
+                      wallets:widget.walletCards,balances:balances,selected:target,keyPrefix:'entry-target',enabled:!busy,
                       onSelect:(value)=>setState((){target=value;error=null;}))
                   : select(tr(context,'Kategori','Category'), categories, category, (value) => setState(() => category = value));
                 // ShadSelect has an intrinsic minimum; do not force two controls
@@ -375,7 +411,9 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       source, const SizedBox(height: 8), destination]);
               })),
-              const SizedBox(height: 15),
+              const SizedBox(height: 9),
+              balancePreview(context,amount),
+              const SizedBox(height: 12),
               AmountKeypad(onKey: keyPressed, enabled: !busy),
               if (hasOperators)
                 _EntryAction(
@@ -417,7 +455,10 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
                   style: TextStyle(fontSize: 12, color: colors.destructive)))),
               ShadButton(expands: true, height: 48, enabled: !busy && names.isNotEmpty,
                 onPressed: save, child: FittedBox(fit: BoxFit.scaleDown,
-                  child: Text(busy ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan transaksi','Save transaction'), maxLines: 1))),
+                  child: Row(mainAxisSize:MainAxisSize.min,children:[
+                    if(busy)...[const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)),const SizedBox(width:9)],
+                    Text(busy ? tr(context,'Menyimpan...','Saving...') : tr(context,'Simpan transaksi','Save transaction'), maxLines: 1),
+                  ]))),
             ])),
         ]),
       ))),

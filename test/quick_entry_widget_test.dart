@@ -27,6 +27,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
     expect(find.byKey(const ValueKey('entry-wallet-GoPay')),findsOneWidget);
+    expect(find.byKey(const ValueKey('entry-wallet-balance-GoPay')),findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('entry-type-expense')));
     await tester.tap(find.byKey(const ValueKey('entry-type-expense')));
     await tester.pumpAndSettle();
     for(final digit in ['2','5','0','0','0','+','5','0','0','0']){
@@ -77,6 +79,7 @@ void main() {
     expect(find.byKey(const ValueKey('entry-source-BCA')),findsOneWidget);
     expect(find.byKey(const ValueKey('entry-target-BCA')),findsNothing);
     expect(find.byType(BankCardPreview),findsWidgets);
+    await tester.ensureVisible(find.byKey(const ValueKey('entry-target-Mandiri')));
     await tester.tap(find.byKey(const ValueKey('entry-target-Mandiri')));await tester.pumpAndSettle();
     for(final digit in ['1','0','0','0']){
       final key=find.byKey(ValueKey('amount-$digit'));

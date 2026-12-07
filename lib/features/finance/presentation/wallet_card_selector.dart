@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import '../../../shared/moneyflow_language.dart';
+import '../../../core/formatters.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/horizontal_drag_region.dart';
 import '../../../shared/workspace_motion.dart';
@@ -12,13 +14,14 @@ import '../../wallets/presentation/bank_card_preview.dart';
 /// touch/mouse scrolling reveals accounts; selection requires an explicit tap.
 class WalletCardSelector extends StatefulWidget {
   const WalletCardSelector({super.key,required this.label,required this.names,required this.wallets,
-    required this.selected,required this.onSelect,required this.keyPrefix,this.enabled=true});
+    required this.selected,required this.onSelect,required this.keyPrefix,this.enabled=true,this.balances});
   final String label,keyPrefix;
   final List<String> names;
   final List<Wallet> wallets;
   final String? selected;
   final ValueChanged<String> onSelect;
   final bool enabled;
+  final Map<String,double>? balances;
   @override State<WalletCardSelector> createState()=>_WalletCardSelectorState();
 }
 class _WalletCardSelectorState extends State<WalletCardSelector>{
@@ -76,7 +79,7 @@ class _WalletCardSelectorState extends State<WalletCardSelector>{
               return SizedBox(width:width,child:Semantics(button:true,selected:selected,label:'Pilih $name',
                 child:Material(type:MaterialType.transparency,child:InkWell(
                   key:ValueKey('${widget.keyPrefix}-$name'),borderRadius:BorderRadius.circular(13),
-                  onTap:widget.enabled?()=>widget.onSelect(name):null,
+                  onTap:widget.enabled?(){HapticFeedback.selectionClick();widget.onSelect(name);}:null,
                   child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                     AnimatedContainer(duration:motionDuration(context,180),
                       padding:const EdgeInsets.all(3),
@@ -95,6 +98,12 @@ class _WalletCardSelectorState extends State<WalletCardSelector>{
                     Text(name,maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
                       style:TextStyle(fontSize:11,fontWeight:selected?FontWeight.w600:FontWeight.w400,
                         color:selected?c.primary:c.foreground)),
+                    if(widget.balances!=null)...[
+                      const SizedBox(height:3),
+                      FittedBox(fit:BoxFit.scaleDown,child:Text(
+                        idr(widget.balances![name]??0),key:ValueKey('${widget.keyPrefix}-balance-$name'),
+                        style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:selected?c.primary:c.foreground))),
+                    ],
                   ]),
                 )),
               ));
