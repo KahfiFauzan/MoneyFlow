@@ -21,7 +21,7 @@ class MobileDock extends StatelessWidget {
     return SafeArea(top:false,child:Padding(
       padding:const EdgeInsets.fromLTRB(12,5,12,8),
       child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-        child:FrostedSurface(radius:28,tintOpacity:.70,blurSigma:24,liquid:true,
+        child:FrostedSurface(radius:26,tintOpacity:.84,blurSigma:20,liquid:true,
           padding:const EdgeInsets.symmetric(horizontal:5,vertical:4),
           child:SizedBox(height:60,child:LayoutBuilder(builder:(context,bounds){
             final slot=bounds.maxWidth/5;
@@ -89,7 +89,7 @@ class _RecordAction extends StatelessWidget {
         child: InkWell(onTap: onTap, customBorder: const CircleBorder(), child: Container(
           width: 56, height: 56, decoration: BoxDecoration(shape: BoxShape.circle,
             color: c.primary,
-            gradient: contrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(c.primary,Colors.white,.20)!,c.primary]),
+            gradient: contrast ? null : LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(c.primary,Colors.white,.07)!,c.primary]),
             border: Border.all(color: c.primaryForeground.withValues(alpha:.12)),
             boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: .14),
               blurRadius: 8, offset: const Offset(0,3))]),

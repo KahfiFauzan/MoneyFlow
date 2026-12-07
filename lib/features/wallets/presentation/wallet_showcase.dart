@@ -14,17 +14,17 @@ import 'wallet_picker.dart';
 
 /// Wallet workspace v4. One selected account and one activity view.
 /// Narrow screens scroll normally; wide screens show a searchable account
-/// list beside the selected account. No carousel or overlay sheet.
+/// list beside the selected account. The narrow card supports horizontal swipes.
 class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.onDetail,
-    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.showPickerOnStart=false});
+    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.onRecurringFor, this.onAnalyticsFor, this.showPickerOnStart=false});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
   final ValueChanged<Wallet> onRecord, onDetail;
-  final ValueChanged<Wallet>? onTransfer, onStyle;
+  final ValueChanged<Wallet>? onTransfer, onStyle, onRecurringFor, onAnalyticsFor;
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
   final String? accountName;
@@ -38,6 +38,13 @@ class _WalletShowcaseState extends State<WalletShowcase> {
   String? selectedId;
   bool hidden=false;
   String query='';
+  double swipeDistance=0;
+
+  void moveCard(int delta) {
+    final index=widget.wallets.indexWhere((w)=>w.id==selected?.id);
+    final next=index+delta;
+    if(index>=0 && next>=0 && next<widget.wallets.length) select(widget.wallets[next]);
+  }
   final desktopScroll=ScrollController();
 
   Wallet? get selected {
@@ -166,9 +173,22 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           ]),
           if(wide)const SizedBox(height:14),
           LayoutBuilder(builder:(context,c){
-            final preview=PressMotion(enabled:!hidden,depth:.018,child:InkWell(key:ValueKey('wallet-card-${active.id}'),
+            final face=PressMotion(enabled:!hidden,depth:.018,child:InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
               borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active))));
+            final preview=wide ? face : GestureDetector(
+              key: const ValueKey('wallet-swipe-area'),
+              onHorizontalDragStart: (_)=>swipeDistance=0,
+              onHorizontalDragUpdate: (d)=>swipeDistance+=d.delta.dx,
+              onHorizontalDragEnd: (d){
+                final v=d.primaryVelocity??0;
+                if(swipeDistance.abs()>36 || v.abs()>250) {
+                  moveCard((swipeDistance.abs()>36?swipeDistance:v)<0?1:-1);
+                }
+                swipeDistance=0;
+              },
+              onHorizontalDragCancel: ()=>swipeDistance=0,
+              child: face);
             final stacked=!wide||c.maxWidth<260;
             final money=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(tr(context,'Saldo tersedia (catatan)','Recorded balance'),
@@ -183,7 +203,17 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             ]);
             if(stacked){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:preview)),
-              const SizedBox(height:12),Row(children:[
+              if(!wide && widget.wallets.length>1) Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                IconButton(tooltip:tr(context,'Kartu sebelumnya','Previous card'),
+                  onPressed:widget.wallets.first.id==active.id?null:()=>moveCard(-1),
+                  icon:const Icon(Icons.chevron_left_rounded,size:21)),
+                Text('${widget.wallets.indexWhere((w)=>w.id==active.id)+1} / ${widget.wallets.length}',
+                  style:TextStyle(fontSize:12,color:colors.mutedForeground)),
+                IconButton(tooltip:tr(context,'Kartu berikutnya','Next card'),
+                  onPressed:widget.wallets.last.id==active.id?null:()=>moveCard(1),
+                  icon:const Icon(Icons.chevron_right_rounded,size:21)),
+              ]),
+              const SizedBox(height:8),Row(children:[
                 Expanded(child:money),
                 if(!wide&&widget.onStyle!=null) IconButton(tooltip:tr(context,'Ubah desain kartu','Edit card design'),
                   onPressed:()=>widget.onStyle!(active),icon:const Icon(Icons.style_outlined,size:20)),
@@ -201,14 +231,10 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             WalletQuickAction(tr(context,'Catat','Record'),Icons.add_rounded,()=>widget.onRecord(active),primary:true),
             WalletQuickAction(tr(context,'Transfer','Transfer'),Icons.swap_horiz,
               widget.onTransfer==null?null:()=>widget.onTransfer!(active)),
-            if(wide)...[
-              WalletQuickAction(tr(context,'Rutin','Recurring'),Icons.repeat_rounded,widget.onRecurring),
-              WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,widget.onAnalytics),
-            ] else Expanded(child:PopupMenuButton<String>(tooltip:tr(context,'Opsi dompet','Wallet options'),
-              onSelected:(value){if(value=='recurring'){widget.onRecurring();}else{widget.onAnalytics();}},
-              itemBuilder:(_)=>[PopupMenuItem(value:'recurring',child:Text(tr(context,'Transaksi rutin','Recurring'))),
-                PopupMenuItem(value:'reports',child:Text(tr(context,'Laporan','Reports')))],
-              icon:const Icon(Icons.more_horiz_rounded))),
+            WalletQuickAction(tr(context,'Langganan','Recurring'),Icons.repeat_rounded,
+              widget.onRecurringFor==null?widget.onRecurring:()=>widget.onRecurringFor!(active)),
+            WalletQuickAction(tr(context,'Laporan','Reports'),Icons.pie_chart_outline,
+              widget.onAnalyticsFor==null?widget.onAnalytics:()=>widget.onAnalyticsFor!(active)),
           ]),
         ])),
         const SizedBox(height:14),

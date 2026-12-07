@@ -22,7 +22,7 @@ abstract final class AppTheme {
     brightness: Brightness.light,
     textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.light(
-      background: Color(0xFFF7F9FC), foreground: Color(0xFF172A3D),
+      background: Color(0xFFF6F7F9), foreground: Color(0xFF19232F),
       card: Color(0xFFFFFFFF), popover: Color(0xFFFFFFFF),
       primary: Color(0xFF205C92), primaryForeground: Color(0xFFFFFFFF),
       secondary: Color(0xFFEAF0F6), secondaryForeground: Color(0xFF172A3D),
@@ -39,10 +39,10 @@ abstract final class AppTheme {
     textTheme: appleNative ? ShadTextTheme(family: appleFont) : null,
     colorScheme: const ShadBlueColorScheme.dark(
       background: Color(0xFF111820), foreground: Color(0xFFF1F5F9),
-      card: Color(0xFF1D2733), popover: Color(0xFF1D2733),
+      card: Color(0xFF1B232D), popover: Color(0xFF1B232D),
       primary: Color(0xFFA9D1F5), primaryForeground: Color(0xFF142F48),
-      secondary: Color(0xFF293747), secondaryForeground: Color(0xFFF1F5F9),
-      muted: Color(0xFF293747), mutedForeground: Color(0xFFABBCCD),
+      secondary: Color(0xFF252F3A), secondaryForeground: Color(0xFFF1F5F9),
+      muted: Color(0xFF252F3A), mutedForeground: Color(0xFFB0BDC9),
       accent: Color(0xFF294663), accentForeground: Color(0xFFD8EBFF),
       border: Color(0xFF374959), input: Color(0xFF374959),
       ring: Color(0xFFA9D1F5),

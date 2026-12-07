@@ -157,7 +157,8 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
               decoration: BoxDecoration(border: Border.all(color: colors.border),
                 borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
-                Expanded(child: Text(value ?? 'Pilih', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if(label.toLowerCase().contains('dompet')) ...[Icon(Icons.account_balance_wallet_outlined,size:19,color:colors.primary),const SizedBox(width:8)],
+                Expanded(child: Text(value == null || value.isEmpty ? 'Pilih' : value, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: 8),
                 Icon(Icons.expand_more_rounded, size: 18, color: colors.mutedForeground),
               ])),

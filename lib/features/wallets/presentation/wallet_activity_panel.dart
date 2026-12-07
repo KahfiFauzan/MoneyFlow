@@ -116,8 +116,8 @@ class WalletQuickAction extends StatelessWidget {
         foregroundColor: primary ? colors.primaryForeground : colors.foreground,
         child: FlowGlyph.fromMaterial(icon, size: 23, color: primary ? colors.primaryForeground : colors.foreground))),
       const SizedBox(height: 7),
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: colors.mutedForeground, fontWeight: FontWeight.w500)),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:FittedBox(fit:BoxFit.scaleDown,
+        child:Text(label,maxLines:1,style:TextStyle(fontSize:12,color:colors.foreground,fontWeight:FontWeight.w500)))),
     ]));
   }
 }

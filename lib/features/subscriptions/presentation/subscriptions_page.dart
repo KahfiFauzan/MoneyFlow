@@ -8,9 +8,10 @@ import 'subscription_carousel.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   const SubscriptionsPage({super.key, required this.rows, required this.wallets,
-    required this.onSave, required this.onActive, required this.onDelete, required this.onPaid});
+    required this.onSave, required this.onActive, required this.onDelete, required this.onPaid, this.initialWallet});
   final List<Subscription> rows;
   final List<String> wallets;
+  final String? initialWallet;
   final Future<void> Function(Subscription) onSave, onDelete, onPaid;
   final Future<void> Function(Subscription, bool) onActive;
 
@@ -21,6 +22,7 @@ class SubscriptionsPage extends StatefulWidget {
 class _SubscriptionsPageState extends State<SubscriptionsPage> {
   bool showPaused = false;
   bool busy = false;
+  late String? walletFilter=widget.initialWallet;
 
   Future<void> run(Future<void> Function() action, String success) async {
     if (busy) return;
@@ -39,7 +41,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   }
 
   Future<void> edit([Subscription? row]) async {
-    final value = await openSubscriptionEditor(context, widget.wallets, existing: row);
+    final value = await openSubscriptionEditor(context, widget.wallets, existing: row, initialWallet:walletFilter);
     if (value != null && mounted) {
       await run(() => widget.onSave(value), 'Langganan tersimpan.');
     }
@@ -102,7 +104,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = ShadTheme.of(context).colorScheme;
-    final rows = orderedSubscriptions(widget.rows);
+    final names={...widget.wallets,...widget.rows.map((row)=>row.wallet)}.where((n)=>n.isNotEmpty).toList()..sort();
+    final scope=names.contains(walletFilter)?walletFilter:null;
+    final rows = orderedSubscriptions(widget.rows.where((row)=>scope==null||row.wallet==scope));
     final active = rows.where((row) => row.active).toList();
     final paused = rows.where((row) => !row.active).toList();
     final visible = showPaused ? paused : active;
@@ -123,7 +127,13 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 Icon(Icons.add, size: 18), SizedBox(width: 4), Text('Tambah'),
               ])),
           ]),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(key:ValueKey(scope),initialValue:scope??'',isExpanded:true,
+            decoration:const InputDecoration(labelText:'Dompet pembayaran',prefixIcon:Icon(Icons.account_balance_wallet_outlined,size:20)),
+            items:[const DropdownMenuItem(value:'',child:Text('Semua dompet')),
+              for(final name in names)DropdownMenuItem(value:name,child:Text(name,overflow:TextOverflow.ellipsis))],
+            onChanged:busy?null:(v)=>setState(()=>walletFilter=v==''?null:v)),
+          const SizedBox(height: 24),
           Text('Estimasi biaya per bulan', style: TextStyle(color: scheme.mutedForeground, fontSize: 13)),
           const SizedBox(height: 6),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,

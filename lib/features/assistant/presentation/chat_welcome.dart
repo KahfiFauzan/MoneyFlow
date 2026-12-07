@@ -37,7 +37,7 @@ class ChatWelcome extends StatelessWidget {
     ];
     Widget promptRow((String,String,IconData) item)=>Material(type:MaterialType.transparency,
       child:PressMotion(child:InkWell(onTap:()=>onPrompt(item.$2),borderRadius:BorderRadius.circular(10),
-        child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:13),child:Row(children:[
+        child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:15),child:Row(children:[
           FlowGlyph.fromMaterial(item.$3,size:22,color:colors.primary),const SizedBox(width:13),
           Expanded(child:Text(item.$1,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w500))),
           Icon(Icons.arrow_outward_rounded,size:17,color:colors.mutedForeground),
@@ -45,7 +45,7 @@ class ChatWelcome extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height:8),
       Text(name.isEmpty ? 'Mau cek apa hari ini?' : 'Halo, $name.',
-        style:TextStyle(color:colors.foreground,fontSize:29,fontWeight:FontWeight.w600,letterSpacing:-.8)),
+        style:TextStyle(color:colors.foreground,fontSize:27,fontWeight:FontWeight.w600,letterSpacing:-.45)),
       const SizedBox(height:10),
       Text(previewMode?'Tanya berdasarkan transaksi contoh MoneyFlow.':
         'Tanyakan saldo, pengeluaran atau rencana keuanganmu.',

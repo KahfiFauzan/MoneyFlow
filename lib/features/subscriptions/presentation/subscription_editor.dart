@@ -8,20 +8,21 @@ import '../domain/service_catalog.dart';
 import '../domain/subscription.dart';
 
 Future<Subscription?> openSubscriptionEditor(BuildContext context, List<String> wallets,
-    {Subscription? existing}) {
+    {Subscription? existing, String? initialWallet}) {
   return showModalBottomSheet<Subscription>(
     context: context, isScrollControlled: true, useSafeArea: true,
     showDragHandle:false,constraints:const BoxConstraints(maxWidth:540),
     sheetAnimationStyle:sheetMotion(context),backgroundColor:Colors.transparent,
     builder:(_) => FrostedSurface(radius:26,tintOpacity:.88,blurSigma:24,liquid:true,
-      child:Material(type:MaterialType.transparency,child:_SubscriptionEditor(wallets:wallets,existing:existing))),
+      child:Material(type:MaterialType.transparency,child:_SubscriptionEditor(wallets:wallets,existing:existing,initialWallet:initialWallet))),
   );
 }
 
 class _SubscriptionEditor extends StatefulWidget {
-  const _SubscriptionEditor({required this.wallets, this.existing});
+  const _SubscriptionEditor({required this.wallets, this.existing, this.initialWallet});
   final List<String> wallets;
   final Subscription? existing;
+  final String? initialWallet;
 
   @override
   State<_SubscriptionEditor> createState() => _SubscriptionEditorState();
@@ -31,7 +32,7 @@ class _SubscriptionEditorState extends State<_SubscriptionEditor> {
   late final name = TextEditingController(text: widget.existing?.name ?? '');
   late final amount = TextEditingController(text: widget.existing?.amount.toString() ?? '');
   late final names = {...widget.wallets, if (widget.existing != null) widget.existing!.wallet}.toList();
-  late String wallet = widget.existing?.wallet ?? (names.isEmpty ? '' : names.first);
+  late String wallet = widget.existing?.wallet ?? (names.contains(widget.initialWallet) ? widget.initialWallet! : names.isEmpty ? '' : names.first);
   late String service = serviceById(widget.existing?.service ?? '')?.id ?? 'custom';
   late BillingCycle cycle = widget.existing?.cycle ?? BillingCycle.monthly;
   late DateTime due = widget.existing?.due ?? calendarDay(DateTime.now());
@@ -71,7 +72,7 @@ class _SubscriptionEditorState extends State<_SubscriptionEditor> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(top: false, child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(widget.existing == null ? 'Langganan baru' : 'Ubah langganan',
             style: style.headlineSmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -.7)),
@@ -105,7 +106,7 @@ class _SubscriptionEditorState extends State<_SubscriptionEditor> {
             onChanged: (value) => setState(() => cycle = value ?? cycle)),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(initialValue: names.contains(wallet) ? wallet : null,
-            isExpanded: true, decoration: const InputDecoration(labelText: 'Dompet pembayaran'),
+            isExpanded: true, decoration: const InputDecoration(labelText: 'Dompet pembayaran',prefixIcon:Icon(Icons.account_balance_wallet_outlined,size:20)),
             items: names.map((item) => DropdownMenuItem(value: item, child: Text(item, overflow: TextOverflow.ellipsis))).toList(),
             onChanged: (value) => setState(() => wallet = value ?? '')),
           const SizedBox(height: 12),

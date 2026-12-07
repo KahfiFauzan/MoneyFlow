@@ -24,6 +24,15 @@ void main(){
       await tester.pumpAndSettle();
       expect(find.byType(DraggableScrollableSheet),findsNothing);
       expect(find.byType(PageView),findsNothing);
+      final swipe=find.byKey(const ValueKey('wallet-swipe-area'));
+      await tester.ensureVisible(swipe);
+      await tester.drag(swipe,const Offset(-100,0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wallet-card-mandiri')),findsOneWidget);
+      await tester.drag(swipe,const Offset(100,0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wallet-card-bca')),findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('mobile-wallet-mandiri')));
       await tester.tap(find.byKey(const ValueKey('mobile-wallet-mandiri')));
       await tester.pumpAndSettle();
       final card=find.byKey(const ValueKey('wallet-card-mandiri'));

@@ -5,9 +5,10 @@ import '../domain/subscription.dart';
 import 'subscriptions_page.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key, required this.repository, required this.wallets});
+  const SubscriptionScreen({super.key, required this.repository, required this.wallets, this.initialWallet});
   final SubscriptionRepository repository;
   final List<String> wallets;
+  final String? initialWallet;
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
@@ -25,7 +26,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: EmptyState('Langganan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')));
         }
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        return SubscriptionsPage(rows: snapshot.data!, wallets: widget.wallets,
+        return SubscriptionsPage(rows: snapshot.data!, wallets: widget.wallets, initialWallet:widget.initialWallet,
           onSave: widget.repository.save, onActive: widget.repository.setActive,
           onPaid: widget.repository.confirmPayment, onDelete: widget.repository.delete);
       },

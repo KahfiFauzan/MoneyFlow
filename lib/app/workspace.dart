@@ -133,9 +133,9 @@ class _WorkspaceState extends State<Workspace> {
     try { await repository.deleteEntry(entry); }
     catch (_) { if (mounted) notify(context, 'Transaksi gagal dihapus.'); }
   }
-  Future<void> openSubscriptions(List<Wallet> values) => Navigator.of(context).push<void>(
+  Future<void> openSubscriptions(List<Wallet> values, {String? initialWallet}) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
-      wallets: values.map((wallet) => wallet.name).toList())));
+      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet)));
 
   Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => CalendarScreen(finance: repository, subscriptions: subscriptions,
@@ -188,9 +188,13 @@ class _WorkspaceState extends State<Workspace> {
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
           onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
           onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
+          onRecurringFor:(wallet)=>openSubscriptions(values,initialWallet:wallet.name),
+          onAnalyticsFor:(wallet)=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>Scaffold(
+            appBar:AppBar(title:Text(wallet.name)),body:SafeArea(top:false,child:AnalyticsPage(
+              summary:summary,initialWallet:wallet.name,wallets:values.map((w)=>w.name).toList()))))),
           onEdit: (entry) => addEntry(values, entry: entry), onDelete: deleteEntry,
           onStyle: (wallet) => addWalletDialog(context, repository, existing: wallet, accountName: widget.user.displayName), cards: CardsSection(repository: cards)),
-        AnalyticsPage(summary: summary, financing:bills,onCalendar: () => openCalendar(values)),
+        AnalyticsPage(summary: summary, financing:bills,wallets:values.map((w)=>w.name).toList(),onCalendar: () => openCalendar(values)),
         StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
             AssistantPage(summary: summary, accountName: widget.user.displayName, budget: activeBudget,
               wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills)),

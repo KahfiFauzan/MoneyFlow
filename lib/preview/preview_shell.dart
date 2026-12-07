@@ -192,7 +192,8 @@ class _PreviewShellState extends State<PreviewShell> {
   Future<void> removeFinancing(FinancingPlan row) async => setState(()=>financing.removeWhere((p)=>p.id==row.id));
 
   int beforeAssistant=0;
-  void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}page=value;});
+  String? subscriptionScope,reportScope;
+  void select(int value)=>setState((){if(value==6&&page!=6){beforeAssistant=page;}if(value==3)reportScope=null;if(value==4)subscriptionScope=null;page=value;});
 
   Future<void> record({Wallet? wallet, DateTime? date, bool transfer = false, FinanceEntry? entry}) =>
     openQuickEntry(context, wallets: wallets.map((w) => w.name).toList(),
@@ -295,9 +296,11 @@ class _PreviewShellState extends State<PreviewShell> {
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
+         onRecurringFor:(wallet)=>setState((){subscriptionScope=wallet.name;page=4;}),
+         onAnalyticsFor:(wallet)=>setState((){reportScope=wallet.name;page=3;}),
         onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
-      AnalyticsPage(summary:summary,financing:financing,onCalendar:()=>select(5)),
-      SubscriptionsPage(rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),
+      AnalyticsPage(key:ValueKey('report-$reportScope'),summary:summary,financing:financing,initialWallet:reportScope,wallets:wallets.map((w)=>w.name).toList(),onCalendar:()=>select(5)),
+      SubscriptionsPage(key:ValueKey('subscriptions-$subscriptionScope'),rows:subscriptions,wallets:wallets.map((w)=>w.name).toList(),initialWallet:subscriptionScope,
         onSave:saveSubscription,onActive:setActive,onDelete:deleteSubscription,onPaid:pay),
       FinanceCalendar(summary:summary,subscriptions:subscriptions,financing:financing,onBills:()=>select(7),onRecord:(date)=>record(date:date),onRecurring:()=>select(4)),
       AssistantPage(key: ValueKey(demoSession), summary: summary, budget: demoBudget,

@@ -184,7 +184,7 @@ class _AssistantPageState extends State<AssistantPage> {
     return LayoutBuilder(builder: (context, bounds) {
       final wide = bounds.maxWidth >= 880;
       final conversation = Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      Padding(padding: const EdgeInsets.fromLTRB(18, 10, 14, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             if(wide) Expanded(child: Text('MoneyFlow AI', style: TextStyle(
@@ -198,7 +198,7 @@ class _AssistantPageState extends State<AssistantPage> {
               padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
               onPressed: clear, child: const Icon(Icons.edit_note_rounded, size: 22))),
           ]),
-          FrostedSurface(radius: 18, tintOpacity: .62, blurSigma: 16, padding: const EdgeInsets.all(4),
+          FrostedSurface(radius: 14, tintOpacity: .88, blurSigma: 12, padding: const EdgeInsets.all(4),
             child: Row(children: [
               Expanded(child: _ModeChoice(label: 'Lokal', selected: !online,
                 enabled: !busy && !checking, onTap: chooseLocal)),
@@ -220,7 +220,7 @@ class _AssistantPageState extends State<AssistantPage> {
           child: Text(connectionError!, style: TextStyle(color: colors.destructive, fontSize: 12))),
       Expanded(child: ListView(key: const ValueKey('assistant-transcript'), controller: scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(wide?24:22,24,wide?24:22,24),
+        padding: EdgeInsets.fromLTRB(wide?28:18,18,wide?28:18,24),
         children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)
@@ -261,7 +261,7 @@ class _AssistantPageState extends State<AssistantPage> {
             if (inputError != null) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(liveRegion: true,
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
-            FrostedSurface(radius: 24, tintOpacity: .65, blurSigma: 20, padding: const EdgeInsets.all(7),
+            FrostedSurface(radius: 24, tintOpacity: .92, blurSigma: 18, liquid:true,padding: const EdgeInsets.all(7),
               child: Row(children: [
                 Expanded(child: ShadInput(controller: input, enabled: !busy && !checking && !voiceOpen,
                   placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
