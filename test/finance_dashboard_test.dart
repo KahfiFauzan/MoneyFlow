@@ -41,11 +41,6 @@ void main(){
       await tester.tap(calculate.hitTestable());
       await tester.pumpAndSettle();
       expect(opened,1);
-      if(width<660){
-        final more=find.byKey(const ValueKey('dashboard-more'));
-        await tester.ensureVisible(more);await tester.pumpAndSettle();
-        await tester.tap(find.text('Anggaran & ringkasan').hitTestable());await tester.pumpAndSettle();
-      }
       await tester.ensureVisible(find.text('Makanan'));
       await tester.pumpAndSettle();
       expect(find.text('100%'),findsOneWidget);

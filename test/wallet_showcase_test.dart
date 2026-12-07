@@ -39,13 +39,15 @@ void main(){
       await tester.ensureVisible(card);
       await tester.tap(card);
       expect(opened?.id,'mandiri');
-      await tester.ensureVisible(find.byTooltip('Sembunyikan nominal'));
+      await tester.scrollUntilVisible(find.byTooltip('Sembunyikan nominal'),-200,scrollable:find.byType(Scrollable).first,maxScrolls:30);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Sembunyikan nominal'));
       await tester.pumpAndSettle();
       expect(find.text('Rp 1.200.000'),findsNothing);
       await tester.ensureVisible(find.text('Daftar dompet'));
       await tester.tap(find.text('Daftar dompet'));await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('pick-wallet-bca')));await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('wallet-card-bca')),150,scrollable:find.byType(Scrollable).first,maxScrolls:30);
       expect(find.byKey(const ValueKey('wallet-card-bca')),findsOneWidget);
       expect(find.text('Rp 1.200.000'),findsNothing);
       expect(tester.takeException(),isNull);

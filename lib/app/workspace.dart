@@ -182,6 +182,7 @@ class _WorkspaceState extends State<Workspace> {
           onBills: () => setState(() => selected = 5), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
           onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,onExplore:openExplore,
+          onNfc:()=>openEmoneyCards(context,cards),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
         TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),

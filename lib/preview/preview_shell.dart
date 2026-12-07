@@ -290,7 +290,7 @@ class _PreviewShellState extends State<PreviewShell> {
         onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),
         onTransactions:()=>select(1),onAnalytics:()=>select(3),onSubscriptions:()=>select(4),
         onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),
-        onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onExplore:openExplore,onEdit:(entry)=>record(entry:entry)),
+        onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onExplore:openExplore,onNfc:()=>select(8),onEdit:(entry)=>record(entry:entry)),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
       WalletShowcase(wallets:wallets,summary:summary,accountName:profileName,
         showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
