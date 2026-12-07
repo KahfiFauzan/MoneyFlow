@@ -23,13 +23,13 @@ class BudgetProgress extends StatelessWidget {
     final daysLeft = daysRemainingInMonth(today);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-        ShadButton.ghost(onPressed: onEdit, height: 40, child: Text(configured ? 'Ubah' : 'Atur')),
+        const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+        ShadButton.ghost(onPressed: onEdit, height: 34, child: Text(configured ? 'Ubah' : 'Atur')),
       ]),
       if (!configured)
         Text('Tetapkan batas pengeluaran untuk bulan ini.', style: TextStyle(fontSize: 13, color: colors.mutedForeground))
       else ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
             child: Text(idr(spent), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600,
@@ -42,7 +42,7 @@ class BudgetProgress extends StatelessWidget {
         const SizedBox(height: 4),
         Text('dari ${idr(limit)}', style: TextStyle(fontSize: 12, color: colors.mutedForeground,
           fontFeatures: const [ui.FontFeature.tabularFigures()])),
-        const SizedBox(height: 12),
+        const SizedBox(height: 9),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0).toDouble()),
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),

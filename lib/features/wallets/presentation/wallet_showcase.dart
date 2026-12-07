@@ -19,7 +19,7 @@ class WalletShowcase extends StatefulWidget {
   const WalletShowcase({super.key, required this.wallets, required this.summary,
     required this.onAdd, required this.onRecord, required this.onTransfer,
     required this.onRecurring, required this.onAnalytics, required this.onDetail,
-    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName});
+    this.onStyle, this.onEdit, this.onDelete, this.extra, this.accountName,this.showPickerOnStart=false});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onAdd, onRecurring, onAnalytics;
@@ -28,6 +28,7 @@ class WalletShowcase extends StatefulWidget {
   final ValueChanged<FinanceEntry>? onEdit, onDelete;
   final Widget? extra;
   final String? accountName;
+  final bool showPickerOnStart;
 
   @override
   State<WalletShowcase> createState() => _WalletShowcaseState();
@@ -61,6 +62,10 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     }
   }
 
+  @override void initState(){
+    super.initState();
+    if(widget.showPickerOnStart){WidgetsBinding.instance.addPostFrameCallback((_){if(mounted){pick();}});}
+  }
   @override void dispose(){desktopScroll.dispose();super.dispose();}
 
   Widget card(Wallet wallet) {
@@ -96,9 +101,11 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       final header=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(tr(context,'Dompet & rekening','Wallets & accounts'),
-              style:TextStyle(fontSize:wide?27:22,fontWeight:FontWeight.w700,letterSpacing:-.65)),
-            const SizedBox(height:4),
+            if(wide)...[
+              Text(tr(context,'Dompet & rekening','Wallets & accounts'),
+                style:const TextStyle(fontSize:27,fontWeight:FontWeight.w600,letterSpacing:-.65)),
+              const SizedBox(height:4),
+            ],
             Text('${widget.wallets.length} ${tr(context,'dompet tercatat','recorded wallets')}',
               style:TextStyle(color:colors.mutedForeground,fontSize:12)),
           ])),
@@ -152,6 +159,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             final preview=InkWell(key:ValueKey('wallet-card-${active.id}'),
               onTap:hidden?null:()=>widget.onDetail(active),
               borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active)));
+            final stacked=!wide||c.maxWidth<260;
             final money=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(tr(context,'Saldo tersedia (catatan)','Recorded balance'),
                 style:TextStyle(color:colors.mutedForeground,fontSize:11)),
@@ -159,14 +167,17 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
                 child:Text(hidden?'••••••':idr(balances[active.name]??0),
                   style:TextStyle(fontSize:wide?26:21,fontWeight:FontWeight.w700,letterSpacing:-.55))),
-              const SizedBox(height:12),
-              if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
+              if(!stacked&&!hidden)TextButton(onPressed:()=>widget.onDetail(active),
                 style:TextButton.styleFrom(padding:EdgeInsets.zero,alignment:Alignment.centerLeft),
                 child:Text(tr(context,'Detail rekening','Account details'))),
             ]);
-            if(!wide||c.maxWidth<260){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            if(stacked){return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:preview)),
-              const SizedBox(height:12),money,
+              const SizedBox(height:12),Row(children:[
+                Expanded(child:money),
+                if(!hidden)TextButton(onPressed:()=>widget.onDetail(active),
+                  child:Text(tr(context,'Detail','Details'))),
+              ]),
             ]);}
             return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
               Expanded(flex:5,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:310),child:preview))),

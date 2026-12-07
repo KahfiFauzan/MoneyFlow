@@ -56,11 +56,12 @@ class FinanceDashboard extends StatelessWidget {
     final spending=_DashboardSurface(child:_SpendingBreakdown(summary:summary,onAnalytics:onAnalytics));
     final trend=_DashboardSurface(child:BalanceTrend(summary:summary,onAnalytics:onAnalytics));
     final accounts=_DashboardSurface(child:_AccountGrid(wallets:wallets,summary:summary,onOpen:onWallets));
-    final recent=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    final recentBody=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _PanelTitle(tr(context,'Aktivitas terbaru','Recent activity'),action:tr(context,'Lihat semua','View all'),onTap:onTransactions),
       const SizedBox(height:4),
       TransactionList(entries:summary.sorted.take(4).toList(),onEdit:onEdit),
-    ]));
+    ]);
+    final recent=_DashboardSurface(child:recentBody);
     final assist=_DashboardSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
         Container(width:36,height:36,decoration:BoxDecoration(color:colors.accent,borderRadius:BorderRadius.circular(10)),
@@ -100,7 +101,7 @@ class FinanceDashboard extends StatelessWidget {
               if(onGuide!=null) IconButton(onPressed:onGuide,tooltip:tr(context,'Panduan pengguna','User guide'),icon:const Icon(Icons.help_outline_rounded,size:20)),
             ]),
             const SizedBox(height:10),
-            hero,const SizedBox(height:12),actions(medium),gap(),
+            hero,const SizedBox(height:8),actions(medium),gap(),
             if(hidden)...[
               ?planning,
               gap(),
@@ -118,8 +119,11 @@ class FinanceDashboard extends StatelessWidget {
                 Expanded(child:group([_DashboardSurface(child:budget),gap(),if(planning!=null)...[planning,gap()],assist])),
               ]),
             ] else ...[
-              _DashboardSurface(child:budget),gap(),
-              recent,gap(),
+              // Mobile ledger: simple sections, one hierarchy, no card within a card.
+              Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:budget)),
+              const SizedBox(height:12),const Divider(height:1),const SizedBox(height:9),
+              Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:recentBody)),
+              gap(),
               accounts,gap(),
               spending,gap(),
               if(planning!=null)...[planning,gap()],
@@ -180,8 +184,8 @@ class _BalanceHero extends StatelessWidget {
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         balance,
         const SizedBox(height:8),
-        _DashboardSurface(padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),child:InkWell(
-          onTap:metrics.last.onTap,borderRadius:BorderRadius.circular(10),child:Row(children:[
+        Material(type:MaterialType.transparency,child:InkWell(
+          onTap:metrics.last.onTap,borderRadius:BorderRadius.circular(10),child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:8),child:Row(children:[
             Icon(Icons.event_outlined,color:scheme.primary,size:20),const SizedBox(width:9),
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(metrics.last.label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)),
@@ -238,7 +242,7 @@ class _PanelTitle extends StatelessWidget {
   final String title,action;
   final VoidCallback onTap;
   @override Widget build(BuildContext context)=>Row(children:[
-    Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700,letterSpacing:-.25))),
+    Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600,letterSpacing:-.25))),
     TextButton(onPressed:onTap,style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6),
       minimumSize:const Size(44,36)),child:Text(action,style:const TextStyle(fontSize:12))),
   ]);

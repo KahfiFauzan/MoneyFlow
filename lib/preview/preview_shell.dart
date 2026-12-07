@@ -266,7 +266,8 @@ class _PreviewShellState extends State<PreviewShell> {
         onBills:()=>select(7),onSimulation:()=>openFinancingEditor(context,onSave:saveFinancing,simulationOnly:true),
         onCalendar:()=>select(5),onAssistant:()=>select(6),onGuide:openGuide,onEdit:(entry)=>record(entry:entry)),
       PageBody(children:[const SectionTitle('Transaksi'),TransactionList(entries:summary.sorted,groupByDate:true,onEdit:(entry)=>record(entry:entry))]),
-      WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
+      WalletShowcase(wallets:wallets,summary:summary,accountName:demoAccountName,
+        showPickerOnStart:Uri.base.queryParameters['page']=='wallet-picker',onAdd:()=>editWallet(), onStyle:(wallet)=>editWallet(wallet),
         onRecord:(wallet)=>record(wallet:wallet),onTransfer:(wallet)=>record(wallet:wallet,transfer:true),
         onRecurring:()=>select(4),onAnalytics:()=>select(3),
         onDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:demoAccountName,onStyle:()=>editWallet(wallet)),onEdit:(entry)=>record(entry:entry)),
@@ -288,7 +289,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 ? 'moneyflow.' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:23,fontWeight:FontWeight.w600,letterSpacing:-.6)),
-            Text('Demo · Ledger & profile',style:Theme.of(context).textTheme.bodySmall),
+            Text('Demo · Ledger v2',style:Theme.of(context).textTheme.bodySmall),
           ])),
           if (page != 6) ShadButton.ghost(height: 42, padding: const EdgeInsets.symmetric(horizontal: 8),
             onPressed: () => select(6), leading: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
