@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/formatters.dart';
 import '../shared/layout.dart';
 import '../shared/brand_lockup.dart';

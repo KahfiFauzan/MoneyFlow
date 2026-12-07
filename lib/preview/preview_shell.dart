@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 import '../features/assistant/presentation/assistant_page.dart';
 import '../shared/mobile_dock.dart';
 import '../shared/explore_sheet.dart';
