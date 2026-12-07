@@ -233,3 +233,56 @@ class GlassPanel extends StatelessWidget {
       child: Padding(padding: padding, child: child)));
   }
 }
+
+
+/// A controlled reflection across actual card artwork, not a whole-screen glow.
+/// Stops when a page is inactive, the app is backgrounded, or motion is disabled.
+class CardLightSweep extends StatefulWidget {
+  const CardLightSweep({super.key});
+  @override State<CardLightSweep> createState()=>_CardLightSweepState();
+}
+class _CardLightSweepState extends State<CardLightSweep> with SingleTickerProviderStateMixin,WidgetsBindingObserver{
+  late final AnimationController phase=AnimationController(vsync:this,duration:const Duration(seconds:7));
+  bool allowed=false,foreground=true;
+  @override void initState(){
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state=WidgetsBinding.instance.lifecycleState;
+    foreground=state==null||state==AppLifecycleState.resumed;
+  }
+  @override void didChangeDependencies(){
+    super.didChangeDependencies();
+    allowed=_AmbientColorScope.enabledOf(context)&&TickerMode.valuesOf(context).enabled&&
+      (ModalRoute.of(context)?.isCurrent??true)&&!MediaQuery.disableAnimationsOf(context)&&!MediaQuery.highContrastOf(context);
+    sync();
+  }
+  void sync(){
+    if(allowed&&foreground){if(!phase.isAnimating)phase.repeat();}
+    else{phase.stop();}
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    foreground=state==AppLifecycleState.resumed;
+    sync();
+  }
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);phase.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>RepaintBoundary(child:CustomPaint(
+    key:const ValueKey('moneyflow-card-light-sweep'),painter:_CardLightPainter(phase)));
+}
+class _CardLightPainter extends CustomPainter{
+  _CardLightPainter(this.phase):super(repaint:phase);
+  final Animation<double> phase;
+  @override void paint(Canvas canvas,Size size){
+    if(size.isEmpty)return;
+    final progress=phase.value;
+    // Leave a natural pause between passes; a steady diagonal specular reflection.
+    if(progress>.72)return;
+    final t=progress/.72;
+    final x=size.width*(-.55+2.1*t);
+    final half=size.width*.23;
+    final paint=Paint()..shader=ui.Gradient.linear(
+      Offset(x-half,size.height*.15),Offset(x+half,size.height*.85),
+      [const Color(0x00FFFFFF),const Color(0x2BFFFFFF),const Color(0x00FFFFFF)],[0,.5,1]);
+    canvas.drawRect(Offset.zero&size,paint);
+  }
+  @override bool shouldRepaint(covariant _CardLightPainter oldDelegate)=>oldDelegate.phase!=phase;
+}

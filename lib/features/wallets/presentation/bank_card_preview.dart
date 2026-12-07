@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters.dart';
+import '../../../shared/fintech_surface.dart';
 import '../domain/card_catalog.dart';
 import 'card_artwork.dart';
 import 'card_finish.dart';
@@ -8,9 +9,9 @@ import 'card_finish.dart';
 class BankCardPreview extends StatelessWidget {
   const BankCardPreview({super.key, required this.name, required this.style,
     this.preset, this.balance, this.type = 'Bank', this.hideBalance = false,
-    this.compactFace = false, this.artOffset = 0, this.accountName});
+    this.compactFace = false, this.artOffset = 0, this.accountName,this.animatedLight=false});
   final String name, style, type;
-  final bool hideBalance, compactFace;
+  final bool hideBalance, compactFace,animatedLight;
   final CardPreset? preset;
   final double? balance;
   final double artOffset;
@@ -43,6 +44,7 @@ class BankCardPreview extends StatelessWidget {
             RepaintBoundary(child: CustomPaint(painter: CardSurface(finish))),
             CustomPaint(painter: CardArtwork(preset: card.id, issuer: card.issuer,
               base: finish.base, light: finish.light, offset: artOffset.clamp(-8.0,8.0).toDouble())),
+            if(animatedLight)const Positioned.fill(child:IgnorePointer(child:CardLightSweep())),
             // The artboard is shared by small thumbnails and full-size cards.
             MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.contain,
               child: SizedBox(width: 320, height: 202,

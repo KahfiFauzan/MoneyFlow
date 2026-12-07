@@ -10,6 +10,7 @@ import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../finance/presentation/transaction_list.dart';
 import '../../financing/domain/financing_plan.dart';
+import '../../subscriptions/domain/subscription.dart';
 import '../../wallets/domain/wallet.dart';
 import 'balance_trend.dart';
 import 'home_wallet_deck.dart';
@@ -22,10 +23,11 @@ class FinanceDashboard extends StatelessWidget {
     required this.budget,required this.onAdd,required this.onWallets,
     required this.onTransactions,required this.onAnalytics,required this.onSubscriptions,
     this.accountName,this.onTransfer,this.onBills,this.onSimulation,this.onCalendar,
-    this.onAssistant,this.onGuide,this.onEdit,this.profilePhoto,this.onProfile,this.onExplore,this.onNfc,this.onWalletDetail});
+    this.onAssistant,this.onGuide,this.onEdit,this.profilePhoto,this.onProfile,this.onExplore,this.onNfc,this.onWalletDetail,this.subscriptions});
   final FinanceSummary summary;
   final List<Wallet> wallets;
   final List<FinancingPlan>? plans;
+  final List<Subscription>? subscriptions;
   final bool hidden;
   final Widget budget;
   final String? accountName;
@@ -51,7 +53,7 @@ class FinanceDashboard extends StatelessWidget {
       (tr(context,'Kalender','Calendar'),Icons.calendar_month_outlined,onCalendar),
     ];
     final overview = _Overview(summary:summary,hidden:hidden,onToggle:onToggle);
-    final accounts = HomeWalletDeck(wallets:wallets,summary:summary,accountName:accountName,
+    HomeWalletDeck accounts({bool compact=false}) => HomeWalletDeck(wallets:wallets,summary:summary,accountName:accountName,compact:compact,
       onOpenAll:onWallets,onOpen:(wallet){if(onWalletDetail!=null){onWalletDetail!(wallet);}else{onWallets();}});
     final chart = BalanceTrend(summary:summary,onAnalytics:onAnalytics);
     final spending = _SpendingBreakdown(summary:summary,onAnalytics:onAnalytics);
@@ -68,12 +70,36 @@ class FinanceDashboard extends StatelessWidget {
       final desktop=bounds.maxWidth>=920;
       final mobile=bounds.maxWidth<660;
       final greeting=AccountGreeting(displayName:accountName,photo:profilePhoto,onProfile:onProfile,
-        showTimestamp:true,showDailyMessage:false);
+        showTimestamp:!mobile,showDailyMessage:false);
       Widget stack(List<Widget> children)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children);
       Widget section(Widget content)=>_Section(child:content);
       final privateNote=Padding(padding:const EdgeInsets.symmetric(vertical:24),
         child:Text(tr(context,'Nominal dan grafik disembunyikan.','Amounts and charts are hidden.'),
           style:TextStyle(color:c.mutedForeground,fontSize:13)));
+      if(mobile) return SingleChildScrollView(
+        key:const ValueKey('moneyflow-dashboard-v5'),
+        padding:EdgeInsets.fromLTRB(16,8,16,86+MediaQuery.paddingOf(context).bottom),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          greeting,const SizedBox(height:12),
+          _CompactBalance(summary:summary,hidden:hidden,onToggle:onToggle,onAnalytics:onAnalytics),
+          if(!hidden)...[const SizedBox(height:10),accounts(compact:true)],
+          const SizedBox(height:8),
+          Row(children:[
+            for(var i=0;i<4;i++) Expanded(child:_Action(label:actions[i].$1,icon:actions[i].$2,
+              onTap:actions[i].$3,primary:i==0,vertical:true)),
+          ]),
+          const SizedBox(height:10),
+          if(!hidden)...[
+            budget,const SizedBox(height:8),
+            _UpcomingRow(summary:summary,plans:plans,subscriptions:subscriptions,onTap:onBills??onSubscriptions),
+            const SizedBox(height:4),
+          ],
+          Row(children:[
+            Expanded(child:_Action(label:tr(context,'Riwayat','History'),icon:Icons.receipt_long_outlined,onTap:onTransactions,secondary:true)),
+            Expanded(child:_Action(label:tr(context,'Semua fitur','All features'),icon:Icons.grid_view_rounded,onTap:onExplore??onWallets,secondary:true)),
+          ]),
+        ]),
+      );
       final quick=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _PanelTitle(tr(context,'Fitur utama','Quick actions'),action:tr(context,'Semua fitur','All features'),
           onTap:onExplore??onWallets),
@@ -117,7 +143,7 @@ class FinanceDashboard extends StatelessWidget {
                 const SizedBox(width:28),
                 Expanded(flex:4,child:stack([
                   if(hidden)privateNote else ...[
-                    section(accounts),gap,section(budget),
+                    section(accounts()),gap,section(budget),
                     if(planning!=null)...[gap,planning],
                     if(assistant!=null)...[gap,assistant],
                   ],
@@ -125,7 +151,7 @@ class FinanceDashboard extends StatelessWidget {
               ]),
             ]else ...[
               overview,gap,
-              if(!hidden)...[accounts,gap],
+              if(!hidden)...[accounts(),gap],
               quick,gap,
               if(hidden)privateNote else ...[
                 section(budget),gap,
@@ -216,11 +242,11 @@ class _Action extends StatelessWidget{
       return PressMotion(enabled:onTap!=null,child:Material(type:MaterialType.transparency,
         child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(8),child:Padding(
           padding:const EdgeInsets.symmetric(vertical:4),child:Column(children:[
-            Container(width:46,height:46,decoration:BoxDecoration(
+            Container(width:42,height:42,decoration:BoxDecoration(
               color:primary?c.primary:c.muted,borderRadius:BorderRadius.circular(12)),
               child:Icon(icon,size:23,color:primary?c.primaryForeground:fg)),
-            const SizedBox(height:8),
-            SizedBox(height:32,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
+            const SizedBox(height:5),
+            SizedBox(height:27,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
               style:TextStyle(fontSize:11,height:1.2,color:fg,fontWeight:FontWeight.w500)))),
           ]),
         ))));
@@ -292,5 +318,81 @@ class _SpendingBreakdown extends StatelessWidget{
           backgroundColor:c.muted,color:c.primary)),
       ])),
     ]);
+  }
+}
+
+
+/// One compact balance group for the phone, with detailed reporting one tap away.
+class _CompactBalance extends StatelessWidget{
+  const _CompactBalance({required this.summary,required this.hidden,required this.onToggle,required this.onAnalytics});
+  final FinanceSummary summary;
+  final bool hidden;
+  final VoidCallback onToggle,onAnalytics;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    String value(double n)=>hidden?'••••••':idr(n);
+    Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Icon(icon,size:14,color:ink),const SizedBox(width:4),
+          Expanded(child:Text(label,style:TextStyle(fontSize:11,color:c.mutedForeground),maxLines:1,overflow:TextOverflow.ellipsis))]),
+        const SizedBox(height:4),
+        FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(n),
+          style:TextStyle(fontSize:16,fontFeatures:_figures,fontWeight:FontWeight.w600,color:c.foreground))),
+      ]));
+    return Container(key:const ValueKey('home-overview-stage'),
+      padding:const EdgeInsets.fromLTRB(14,5,14,12),
+      decoration:BoxDecoration(color:c.card,border:Border.all(color:c.border),borderRadius:BorderRadius.circular(14)),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[
+          Expanded(child:Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(fontSize:12,color:c.mutedForeground))),
+          IconButton(key:const ValueKey('dashboard-balance-privacy'),tooltip:hidden?'Tampilkan nominal ringkasan':'Sembunyikan nominal ringkasan',
+            onPressed:onToggle,icon:Icon(hidden?Icons.visibility_off_outlined:Icons.visibility_outlined,color:c.mutedForeground,size:19),
+            constraints:const BoxConstraints(minWidth:36,minHeight:36),padding:EdgeInsets.zero),
+        ]),
+        FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value(summary.balance),
+          style:TextStyle(fontSize:32,fontWeight:FontWeight.w600,fontFeatures:_figures,color:c.foreground,letterSpacing:-.6))),
+        const SizedBox(height:8),
+        Row(children:[
+          metric(tr(context,'Pemasukan','Income'),summary.monthIncome,Icons.south_west_rounded,AppTheme.incomeColor(context)),
+          metric(tr(context,'Pengeluaran','Expenses'),summary.monthExpense,Icons.north_east_rounded,AppTheme.expenseColor(context)),
+        ]),
+        const SizedBox(height:8),Divider(height:1,color:c.border),
+        InkWell(onTap:onAnalytics,child:Padding(padding:const EdgeInsets.only(top:8,bottom:2),child:Row(children:[
+          Expanded(child:Text(tr(context,'Arus kas bulan ini','Monthly cash flow'),style:TextStyle(fontSize:11,color:c.mutedForeground))),
+          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(value(summary.net),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13,fontFeatures:_figures)))),
+          const SizedBox(width:6),Icon(Icons.chevron_right_rounded,size:17,color:c.primary),
+        ]))),
+      ]),
+    );
+  }
+}
+
+/// A small, truthful upcoming-obligations summary; details stay in their own tab.
+class _UpcomingRow extends StatelessWidget{
+  const _UpcomingRow({required this.summary,required this.plans,required this.subscriptions,required this.onTap});
+  final FinanceSummary summary;
+  final List<FinancingPlan>? plans;
+  final List<Subscription>? subscriptions;
+  final VoidCallback onTap;
+  @override Widget build(BuildContext context){
+    final c=ShadTheme.of(context).colorScheme;
+    final now=summary.now;
+    final end=DateTime(now.year,now.month,now.day+8);
+    final installments=financingBetween(plans??const [],DateTime(2000),end);
+    final recurring=(subscriptions??const <Subscription>[]).where((s)=>s.active&&calendarDay(s.due).isBefore(end)).toList();
+    final total=installments.fold<int>(0,(s,e)=>s+e.installment.amount)+recurring.fold<int>(0,(s,e)=>s+e.amount);
+    final count=installments.length+recurring.length;
+    final complete=plans!=null&&subscriptions!=null;
+    return Material(color:Colors.transparent,child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(10),
+      child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:9),child:Row(children:[
+        Icon(Icons.calendar_month_outlined,color:c.primary,size:22),const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(tr(context,'Tagihan terdekat','Upcoming bills'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+          Text(complete?'$count tagihan · 7 hari + terlambat':'Ringkasan belum lengkap',
+            maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:c.mutedForeground)),
+        ])),
+        if(complete)Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(idr(total),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w600,fontFeatures:_figures)))),
+        const SizedBox(width:5),Icon(Icons.chevron_right_rounded,color:c.mutedForeground,size:19),
+      ]))));
   }
 }

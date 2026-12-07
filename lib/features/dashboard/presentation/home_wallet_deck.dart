@@ -11,12 +11,13 @@ import '../../wallets/presentation/bank_card_preview.dart';
 /// All pointer types can drag the selected card; arrows and tap remain usable.
 class HomeWalletDeck extends StatefulWidget {
   const HomeWalletDeck({super.key,required this.wallets,required this.summary,
-    required this.onOpenAll,required this.onOpen,this.accountName});
+    required this.onOpenAll,required this.onOpen,this.accountName,this.compact=false});
   final List<Wallet> wallets;
   final FinanceSummary summary;
   final VoidCallback onOpenAll;
   final ValueChanged<Wallet> onOpen;
   final String? accountName;
+  final bool compact;
   @override State<HomeWalletDeck> createState()=>_HomeWalletDeckState();
 }
 
@@ -44,7 +45,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
           tr(context,'Belum ada dompet.','No wallets yet.'),style:TextStyle(color:c.mutedForeground)))
       else ...[
         LayoutBuilder(builder:(context,bounds){
-          final width=(bounds.maxWidth-8).clamp(0.0,300.0).toDouble();
+          final width=(bounds.maxWidth-8).clamp(0.0,widget.compact?258.0:300.0).toDouble();
           final wallet=widget.wallets[index];
           final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
           return GestureDetector(
@@ -60,7 +61,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
               if(direction!=0)move(direction<0?1:-1);
             },
             child:Padding(
-              padding:const EdgeInsets.symmetric(vertical:5),
+              padding:EdgeInsets.symmetric(vertical:widget.compact?0:5),
               child:Center(child:Transform.translate(
                 offset:Offset((drag*.15).clamp(-14.0,14.0).toDouble(),0),
                 child:AnimatedSwitcher(
@@ -74,7 +75,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
                         borderRadius:BorderRadius.circular(16),onTap:()=>widget.onOpen(wallet),
                         child:BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
                           style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
-                          balance:widget.summary.walletBalance(wallet.name),accountName:widget.accountName),
+                          balance:widget.summary.walletBalance(wallet.name),accountName:widget.accountName,animatedLight:true),
                       )),
                     ),
                   ),
@@ -95,7 +96,7 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
           IconButton(tooltip:tr(context,'Dompet berikutnya','Next wallet'),
             onPressed:index+1<widget.wallets.length?()=>move(1):null,icon:const Icon(Icons.chevron_right_rounded)),
         ]),
-        if(widget.wallets.length>1)Text(tr(context,'Geser kartu atau gunakan panah','Swipe the card or use the arrows'),
+        if(widget.wallets.length>1&&!widget.compact)Text(tr(context,'Geser kartu atau gunakan panah','Swipe the card or use the arrows'),
           textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:c.mutedForeground)),
       ],
     ]);

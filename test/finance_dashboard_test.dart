@@ -28,12 +28,15 @@ void main(){
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('moneyflow-dashboard-v5')),findsOneWidget);
       if(width<660){
-        expect(find.text('Fitur utama'),findsOneWidget);
+        expect(find.text('Fitur utama'),findsNothing);
+        expect(find.text('Makanan'),findsNothing);
+        expect(find.text('Pergerakan saldo'),findsNothing);
         final all=find.text('Semua fitur');
         await tester.ensureVisible(all);await tester.pumpAndSettle();
         await tester.tap(all.hitTestable());await tester.pumpAndSettle();
         expect(explored,1);
       }
+      if(width>=660){
       final calculate=find.text('Simulasi');
       await tester.ensureVisible(calculate);
       await tester.pumpAndSettle();
@@ -44,6 +47,7 @@ void main(){
       await tester.ensureVisible(find.text('Makanan'));
       await tester.pumpAndSettle();
       expect(find.text('100%'),findsOneWidget);
+      }
       final privacy=find.byKey(const ValueKey('dashboard-balance-privacy'));
       // The list virtualizes its first child when the expanded summary is
        // scrolled down. Scroll back before asserting the actual privacy control.

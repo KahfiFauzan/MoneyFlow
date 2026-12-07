@@ -287,12 +287,12 @@ class _PreviewShellState extends State<PreviewShell> {
     final titles=MoneyFlowLanguage.maybeOf(context)?.english==true?['Overview','Transactions','Wallets','Reports','Subscriptions','Calendar','MoneyFlow AI','Subscriptions & installments','NFC cards']:['Ringkasan','Transaksi','Dompet','Laporan','Langganan','Kalender','MoneyFlow AI','Langganan & cicilan','Kartu NFC'];
     const navPages=[0,1,2,3,7,5,6,8];
     final views=[
-      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,accountName:profileName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
+      FinanceDashboard(summary:summary,wallets:wallets,plans:financing,subscriptions:subscriptions,accountName:profileName,profilePhoto:profilePhoto,onProfile:editProfilePhoto,
         hidden:hidden,onToggle:()=>setState(()=>hidden=!hidden),
-        budget:BudgetProgress(spent:summary.monthExpense,budget:demoBudget,now:summary.now,
+        budget:LayoutBuilder(builder:(context,bounds)=>BudgetProgress(compact:bounds.maxWidth<430,spent:summary.monthExpense,budget:demoBudget,now:summary.now,
           onEdit:()=>openBudgetEditor(context,current:demoBudget,onSave:(amount) async {
             if(mounted){setState(()=>demoBudget=amount==0?null:amount);}
-          })),
+          }))),
         onAdd:()=>record(),onTransfer:()=>record(transfer:true),onWallets:()=>select(2),
         onWalletDetail:(wallet)=>openWalletDetail(context,wallet,summary,accountName:profileName,onStyle:()=>editWallet(wallet)),
         onTransactions:()=>select(1),onAnalytics:()=>select(3),onSubscriptions:()=>select(4),
@@ -333,7 +333,7 @@ class _PreviewShellState extends State<PreviewShell> {
           if (page == 0 && !wide) ...[const MoneyFlowMark(size: 30), const SizedBox(width: 8)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(page == 0 && !wide ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
-            Text('Mode demo · UI r6',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
+            Text('Mode demo · UI r7',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),

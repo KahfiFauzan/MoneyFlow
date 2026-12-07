@@ -57,6 +57,7 @@ class _WorkspaceState extends State<Workspace> {
   late final entries = repository.watchEntries();
   late final wallets = repository.watchWallets();
   late final recurring = subscriptions.watch();
+  late final homeSubscriptions = subscriptions.watch();
   late final obligationSubscriptions = subscriptions.watch();
   late final financing = FinancingRepository(widget.user.uid);
   late final financingStream = financing.watch();
@@ -183,7 +184,7 @@ class _WorkspaceState extends State<Workspace> {
       return StreamBuilder<List<FinancingPlan>>(stream: financingStream, builder: (context, billSnapshot) {
       final bills = billSnapshot.hasError ? null : billSnapshot.data;
       final stack = MotionPageStack(index: selected, children: [
-        DashboardPage(summary: summary, wallets: values, repository: repository, accountName: widget.user.displayName, profilePhoto:profilePhoto,onProfile:editProfilePhoto,onAdd: () => addEntry(values),
+        StreamBuilder(stream:homeSubscriptions,builder:(context,subSnapshot)=>DashboardPage(summary: summary, wallets: values, repository: repository,subscriptions:subSnapshot.hasError?null:subSnapshot.data, accountName: widget.user.displayName, profilePhoto:profilePhoto,onProfile:editProfilePhoto,onAdd: () => addEntry(values),
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
@@ -194,7 +195,7 @@ class _WorkspaceState extends State<Workspace> {
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
           onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,onExplore:openExplore,
           onNfc:()=>openEmoneyCards(context,cards),
-          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
+          onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries))),
         TransactionsPage(entries:summary.sorted,walletNames:values.map((w)=>w.name).toList(),onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),

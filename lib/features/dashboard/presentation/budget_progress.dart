@@ -5,11 +5,12 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 
 class BudgetProgress extends StatelessWidget {
-  const BudgetProgress({super.key, required this.spent, required this.budget, required this.onEdit, this.now});
+  const BudgetProgress({super.key, required this.spent, required this.budget, required this.onEdit, this.now, this.compact=false});
   final double spent;
   final int? budget;
   final VoidCallback onEdit;
   final DateTime? now;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +22,26 @@ class BudgetProgress extends StatelessWidget {
     final ink = exceeded ? AppTheme.expenseColor(context) : colors.primary;
     final today = now ?? DateTime.now();
     final daysLeft = daysRemainingInMonth(today);
+    if(compact) return Material(color:colors.card,borderRadius:BorderRadius.circular(12),
+      child:InkWell(onTap:onEdit,borderRadius:BorderRadius.circular(12),child:Container(
+        decoration:BoxDecoration(border:Border.all(color:colors.border),borderRadius:BorderRadius.circular(12)),
+        padding:const EdgeInsets.fromLTRB(12,10,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Expanded(child:Text('Anggaran bulan ini',style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
+            Text(configured?'${(fraction*100).round()}%':'Atur',style:TextStyle(fontSize:12,color:ink,fontWeight:FontWeight.w600)),
+            const SizedBox(width:5),Icon(Icons.chevron_right_rounded,size:17,color:colors.mutedForeground),
+          ]),
+          if(configured)...[
+            const SizedBox(height:7),ClipRRect(borderRadius:BorderRadius.circular(3),child:LinearProgressIndicator(
+              value:fraction.clamp(0.0,1.0).toDouble(),minHeight:5,color:ink,backgroundColor:colors.muted)),
+            const SizedBox(height:6),Wrap(spacing:8,runSpacing:2,children:[
+              Text('${idr(spent)} / ${idr(limit)}',style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+              Text(exceeded?'Melebihi batas':'Sisa ${idr(limit-spent)}',style:TextStyle(fontSize:11,color:ink)),
+              if(!exceeded)Text('${idr(dailyBudgetRemainder(limit,spent,today))}/hari',style:TextStyle(fontSize:11,color:colors.mutedForeground)),
+            ]),
+          ],
+        ]),
+      )));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         const Expanded(child: Text('Anggaran bulan ini', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),

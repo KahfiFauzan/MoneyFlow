@@ -84,7 +84,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
     final preset=CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset);
     return BankCardPreview(name:wallet.name,type:wallet.type,preset:preset,
       style:CardCatalog.resolveStyle(preset,wallet.cardPreset,wallet.cardStyle),
-      compactFace:true,hideBalance:hidden,accountName:widget.accountName);
+      compactFace:true,hideBalance:hidden,accountName:widget.accountName,animatedLight:true);
   }
 
   IconData iconFor(Wallet wallet)=>switch(wallet.type){
