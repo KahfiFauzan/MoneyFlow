@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/moneyflow_language.dart';
+import '../../../shared/workspace_motion.dart';
 import 'voice_draft.dart';
 import '../../finance/domain/finance_summary.dart';
 import '../../financing/domain/financing_plan.dart';
@@ -185,42 +186,40 @@ class _AssistantPageState extends State<AssistantPage> {
     return LayoutBuilder(builder: (context, bounds) {
       final wide = bounds.maxWidth >= 880;
       final conversation = Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(18, 10, 14, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            if(wide) const Expanded(child:Text('Percakapan',style:TextStyle(fontSize:16,fontWeight:FontWeight.w600))),
-            Expanded(child: Text(widget.previewMode ? 'Demo lokal' : checking
-              ? 'Memeriksa Worker…' : online ? 'Cloud terpilih' : 'Di perangkat',
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.mutedForeground, fontSize: 11))),
-            const SizedBox(width: 5),
-            Tooltip(message: 'Chat baru', child: ShadButton.ghost(width: 36, height: 36,
-              padding: EdgeInsets.zero, enabled: !busy && messages.isNotEmpty,
-              onPressed: clear, child: const Icon(CupertinoIcons.square_pencil, size: 22))),
+      Padding(padding:const EdgeInsets.fromLTRB(14,8,14,6),child:FrostedSurface(
+        radius:19,liquid:true,tintOpacity:.80,padding:const EdgeInsets.fromLTRB(12,7,12,11),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Icon(online?CupertinoIcons.cloud:CupertinoIcons.lock_shield,size:16,color:colors.primary),
+            const SizedBox(width:7),
+            Expanded(child:Text(widget.previewMode?tr(context,'Demo lokal','Local demo'):checking
+              ?tr(context,'Memeriksa Worker…','Checking Worker…'):online?tr(context,'Cloud terpilih','Cloud selected'):tr(context,'Di perangkat','On device'),
+              maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:colors.foreground,fontSize:12,fontWeight:FontWeight.w600))),
+            Tooltip(message:tr(context,'Chat baru','New chat'),child:ShadButton.ghost(width:36,height:36,padding:EdgeInsets.zero,
+              enabled:!busy&&messages.isNotEmpty,onPressed:clear,child:Icon(CupertinoIcons.square_pencil,size:21,color:colors.primary))),
           ]),
-          FrostedSurface(radius: 14, tintOpacity: .88, blurSigma: 12, padding: const EdgeInsets.all(4),
-            child: Row(children: [
-              Expanded(child: _ModeChoice(label: 'Lokal', selected: !online,
-                enabled: !busy && !checking, onTap: chooseLocal)),
-              const SizedBox(width: 5),
-              Expanded(child: _ModeChoice(label: checking ? 'Memeriksa…' : 'Cloudflare AI',
-                selected: online, enabled: !busy && !checking, onTap: chooseCloud)),
+          Container(padding:const EdgeInsets.all(3),decoration:BoxDecoration(
+            color:colors.muted.withValues(alpha:.8),borderRadius:BorderRadius.circular(12)),
+            child:Row(children:[
+              Expanded(child:_ModeChoice(label:tr(context,'Lokal','Local'),selected:!online,enabled:!busy&&!checking,onTap:chooseLocal)),
+              const SizedBox(width:4),
+              Expanded(child:_ModeChoice(label:checking?tr(context,'Memeriksa…','Checking…'):'Cloudflare AI',selected:online,enabled:!busy&&!checking,onTap:chooseCloud)),
             ])),
-          const SizedBox(height: 7),
+          const SizedBox(height:8),
           Text(widget.previewMode
-            ? 'Cloudflare AI memerlukan login di aplikasi asli. Preview tetap menggunakan data contoh.'
-            : online
-              ? 'Cloud dipilih. Pertanyaan umum dikirim ke Worker; perhitungan tertentu tetap lokal.'
-              : 'Pilih Cloudflare AI untuk mengirim pertanyaan, riwayat AI terakhir dan ringkasan nominal ke Worker. Lokal tidak mengirim data tersebut.',
-            style: TextStyle(color: colors.mutedForeground, fontSize: 11, height: 1.35)),
-        ])),
-      const Divider(height: 1),
+            ?tr(context,'Cloudflare AI memerlukan login di aplikasi asli. Preview memakai data contoh.','Cloudflare AI requires sign-in in the full app. Preview uses demo data.')
+            :online
+              ?tr(context,'Pertanyaan umum dikirim ke Worker. Perhitungan tertentu tetap lokal.','General questions go to the Worker. Certain calculations stay local.')
+              :tr(context,'Cloudflare AI mengirim pertanyaan, riwayat AI terakhir dan ringkasan nominal ke Worker. Mode lokal tidak mengirim data tersebut.',
+                'Cloudflare AI sends questions, recent AI history and amount summaries to the Worker. Local mode does not send them.'),
+            style:TextStyle(fontSize:11,color:colors.mutedForeground,height:1.35)),
+        ]))),
       if (connectionError != null)
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(connectionError!, style: TextStyle(color: colors.destructive, fontSize: 12))),
       Expanded(child: ListView(key: const ValueKey('assistant-transcript'), controller: scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(wide?28:18,18,wide?28:18,24),
+        padding: EdgeInsets.fromLTRB(wide?30:17,14,wide?30:17,22),
         children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (messages.isEmpty && pending == null)
@@ -229,28 +228,30 @@ class _AssistantPageState extends State<AssistantPage> {
                 showInsights: !wide, onPrompt: send),
             for (int i = 0; i < messages.length; i++) ...[
               ChatQuestion(text: messages[i].question),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               ChatAnswer(key: ObjectKey(messages[i]), turn: messages[i],
                 onRetry: busy || i != messages.length - 1 ? null : () => send(messages[i].question)),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
             ],
             if (pending != null) ...[
               ChatQuestion(text: pending!),
               const SizedBox(height: 18),
-              Row(children: [
-                SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary)),
-                const SizedBox(width: 10),
-                Text('Menyiapkan jawaban…', style: TextStyle(color: colors.mutedForeground, fontSize: 13)),
-              ]),
+              Align(alignment:Alignment.centerLeft,child:FrostedSurface(radius:17,liquid:true,tintOpacity:.8,
+                padding:const EdgeInsets.symmetric(horizontal:15,vertical:12),child:Row(mainAxisSize:MainAxisSize.min,children:[
+                  SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:colors.primary)),
+                  const SizedBox(width:10),
+                  Flexible(child:Text(tr(context,'Menyiapkan jawaban…','Preparing an answer…'),
+                    style:TextStyle(fontSize:13,color:colors.mutedForeground))),
+                ]))),
             ],
             if (messages.isNotEmpty && !busy)
               Wrap(spacing: 7, runSpacing: 7, children: [
                 ShadButton.outline(height: 34, onPressed: () => send('Bagaimana cara lebih hemat?'),
-                  child: const Text('Saran hemat')),
+                  child: Text(tr(context,'Saran hemat','Saving tips'))),
                 ShadButton.outline(height: 34, onPressed: () => send('Tagihan apa yang jatuh tempo?'),
-                  child: const Text('Cek tagihan')),
+                  child: Text(tr(context,'Cek tagihan','Check bills'))),
                 ShadButton.outline(height: 34, onPressed: () => send('Ringkasan cicilan saya'),
-                  child: const Text('Cek cicilan')),
+                  child: Text(tr(context,'Cek cicilan','Check installments'))),
               ]),
           ]),
         ))],
@@ -261,26 +262,35 @@ class _AssistantPageState extends State<AssistantPage> {
             if (inputError != null) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(liveRegion: true,
                 child: Text(inputError!, style: TextStyle(color: colors.destructive, fontSize: 12)))),
-            FrostedSurface(radius:22,tintOpacity:.97,blurSigma:18,liquid:true,padding:const EdgeInsets.all(6),
-              child: Row(children: [
-                Expanded(child: ShadInput(controller: input, enabled: !busy && !checking && !voiceOpen,
-                  placeholder: Text(online ? 'Tanya Cloudflare AI…' : 'Tanya catatan keuanganmu'),
-                  onChanged: (_) { if (inputError != null) setState(() => inputError = null); },
-                  onSubmitted: (_) => send())),
-                const SizedBox(width: 4),
+            FrostedSurface(radius:24,tintOpacity:.87,liquid:true,padding:const EdgeInsets.fromLTRB(12,7,7,7),
+              child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                Expanded(child:TextField(key:const ValueKey('assistant-message-input'),controller:input,
+                  enabled:!busy&&!checking&&!voiceOpen,minLines:1,maxLines:4,
+                  textInputAction:TextInputAction.send,style:TextStyle(fontSize:14,color:colors.foreground,height:1.4),
+                  decoration:InputDecoration(hintText:online?tr(context,'Tanya Cloudflare AI…','Ask Cloudflare AI…'):
+                    tr(context,'Tanya catatan keuanganmu','Ask about your finances'),
+                    hintStyle:TextStyle(fontSize:13,color:colors.mutedForeground),isDense:true,
+                    filled:false,border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,
+                    disabledBorder:InputBorder.none,contentPadding:const EdgeInsets.symmetric(vertical:13)),
+                  onChanged:(_){if(inputError!=null)setState(()=>inputError=null);},onSubmitted:(_)=>send())),
                 Tooltip(message:tr(context,'Dikte suara','Voice dictation'),child:ShadButton.ghost(
-                  width:40,height:44,padding:EdgeInsets.zero,enabled:!busy&&!checking&&!voiceOpen,
-                  onPressed:dictate,child:Icon(CupertinoIcons.mic,size:23,color:colors.primary))),
-                const SizedBox(width: 4),
-                ValueListenableBuilder<TextEditingValue>(valueListenable: input, builder: (context, value, _) =>
-                  Tooltip(message: 'Kirim pesan', child: ShadButton(width: 44, height: 44, padding: EdgeInsets.zero,
-                    enabled: !busy && !checking && !voiceOpen && value.text.trim().isNotEmpty, onPressed: send,
-                    child: const Icon(CupertinoIcons.arrow_up, size: 22)))),
+                  width:39,height:44,padding:EdgeInsets.zero,enabled:!busy&&!checking&&!voiceOpen,
+                  onPressed:dictate,child:Icon(CupertinoIcons.mic,size:22,color:colors.primary))),
+                const SizedBox(width:4),
+                ValueListenableBuilder<TextEditingValue>(valueListenable:input,builder:(context,value,_){
+                  final enabled=!busy&&!checking&&!voiceOpen&&value.text.trim().isNotEmpty;
+                  return Tooltip(message:tr(context,'Kirim pesan','Send message'),child:PressMotion(enabled:enabled,
+                    child:Material(color:enabled?colors.primary:colors.muted,shape:const CircleBorder(),
+                      child:InkWell(customBorder:const CircleBorder(),onTap:enabled?()=>send():null,
+                        child:SizedBox(width:44,height:44,child:Icon(CupertinoIcons.arrow_up,
+                          size:23,color:enabled?colors.primaryForeground:colors.mutedForeground))))));
+                }),
               ])),
-            const SizedBox(height: 7),
-            Text(widget.previewMode ? 'Demo tanpa login. Cloudflare AI tersedia di aplikasi asli setelah masuk.' :
-              online ? 'AI dapat keliru. Periksa angka penting.' : 'Jawaban dari catatan MoneyFlow, bukan rekening bank.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: colors.mutedForeground)),
+            const SizedBox(height:7),
+            Text(widget.previewMode?tr(context,'Demo tanpa login · data contoh','Demo · sample data'):
+              online?tr(context,'AI dapat keliru. Periksa angka penting.','AI can make mistakes. Check important amounts.'):
+                tr(context,'Dari catatan MoneyFlow, bukan saldo bank.','Based on MoneyFlow records, not bank balances.'),
+              textAlign:TextAlign.center,style:TextStyle(fontSize:10,color:colors.mutedForeground)),
           ]),
         ))),
       ]);
@@ -292,9 +302,9 @@ class _AssistantPageState extends State<AssistantPage> {
           const SizedBox(width: 18),
           SizedBox(width: 290, child: ListView(padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
             children: [
-              const Text('Konteks keuangan', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+              Text(tr(context,'Konteks keuangan','Financial context'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
-              Text('Berdasarkan catatan MoneyFlow', style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
+              Text(tr(context,'Berdasarkan catatan MoneyFlow','Based on MoneyFlow records'), style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
               const SizedBox(height: 14),
               AssistantInsights(summary: widget.summary, budget: widget.budget, onPrompt: send),
             ])),
@@ -316,10 +326,10 @@ class _ModeChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     return Semantics(selected: selected, button: true,
-      child: ShadButton.ghost(height: 38, expands: true,
+      child: ShadButton.ghost(height: 34, expands: true,
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        backgroundColor: selected ? colors.primary : Colors.transparent,
-        foregroundColor: selected ? colors.primaryForeground : colors.foreground,
+        backgroundColor:selected?colors.card:Colors.transparent,
+        foregroundColor:selected?colors.primary:colors.mutedForeground,
         enabled: enabled, onPressed: onTap,
         child: FittedBox(fit: BoxFit.scaleDown,
           child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 13,
