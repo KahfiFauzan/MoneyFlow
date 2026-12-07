@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d chrome -t lib/preview_main.dart --web-port=8084
 ```
 
-The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r10** and **Langganan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
+The default URL http://localhost:8084/ now opens a 393 logical-pixel mobile layout in light mode. The desktop/phone icon switches layouts without restarting the app. Open http://localhost:8084/?page=subscriptions&theme=light&guide=off&layout=mobile in Chrome. The header must show **Mode demo · UI r11** and **Langganan**. If not, check the active checkout, terminate the old server and open a fresh browser window. Do not delete local changes or force reset.
 
 ## Actual interactive screens
 - Home: `?page=home`
@@ -50,3 +50,6 @@ Separate routes: Tagihan `?page=bills`, Langganan `?page=subscriptions`, Cicilan
 
 ## UI r10
 Card Page is a dedicated wallet route: full-size swipeable card first, matching mini-card strip, selected account activity and quick actions. Card selection during transfer reuses saved artwork in two horizontal strips. Source and destination cannot match. The fixed bottom dock has Beranda, Dompet, Catat, Jelajah and Asisten. Tabler thin-outline icons sit on glass surfaces. Superbank retains its original colored SVG symbol. BCA GPN and Mandiri GPN/Visa variants are illustrative MoneyFlow designs based on product names; see https://www.bca.co.id/individu/produk/simpanan/Tahapan/pasporBCAGPN and https://www.bankmandiri.co.id/mandiri-debit. Existing wallet design editing is restricted to its issuer. These are not bank-issued card replicas. Full UI verification requires the latest successful Flutter web and device builds.
+
+## UI r11
+Navigation, four dashboard actions, wallet actions, desktop sidebar and Explore now share Flutter CupertinoIcons. Active home/wallet/navigation states use filled variants. The Apple-inspired icon font is MIT-licensed `cupertino_icons`, not Apple's proprietary SF Symbols font. Glass surfaces, card pages, logos and wallet selectors remain unchanged.

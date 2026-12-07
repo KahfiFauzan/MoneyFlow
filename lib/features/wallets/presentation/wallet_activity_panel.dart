@@ -115,7 +115,7 @@ class WalletQuickAction extends StatelessWidget {
       PressMotion(enabled:onTap!=null,child:Material(type:MaterialType.transparency,child:InkWell(
         onTap:onTap,borderRadius:BorderRadius.circular(14),child:SizedBox(width:48,height:48,
           child:FrostedSurface(radius:14,liquid:true,tintOpacity:.72,blurSigma:9,
-            child:Center(child:FlowGlyph.fromMaterial(icon,size:23,
+            child:Center(child:FlowGlyph.fromMaterial(icon,size:25,
               color:onTap==null?colors.mutedForeground:colors.primary))))))),
       const SizedBox(height: 7),
       Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:FittedBox(fit:BoxFit.scaleDown,

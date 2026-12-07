@@ -98,7 +98,7 @@ class FinanceDashboard extends StatelessWidget {
             const SizedBox(height:4),
           ],
           Row(children:[
-            Expanded(child:_Action(label:tr(context,'Riwayat','History'),icon:Icons.receipt_long_outlined,onTap:onTransactions,secondary:true)),
+            Expanded(child:_Action(label:tr(context,'Riwayat','History'),icon:Icons.history,onTap:onTransactions,secondary:true)),
             Expanded(child:_Action(label:tr(context,'Semua fitur','All features'),icon:Icons.grid_view_rounded,onTap:onExplore??onWallets,secondary:true)),
           ]),
         ]),
@@ -247,7 +247,7 @@ class _Action extends StatelessWidget{
         child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(8),child:Padding(
           padding:const EdgeInsets.symmetric(vertical:4),child:Column(children:[
             SizedBox(width:48,height:48,child:FrostedSurface(radius:14,liquid:true,tintOpacity:.70,blurSigma:9,
-              child:Center(child:FlowGlyph.fromMaterial(icon,size:23,color:onTap==null?fg:c.primary)))),
+              child:Center(child:FlowGlyph.fromMaterial(icon,size:25,color:onTap==null?fg:c.primary)))),
             const SizedBox(height:5),
             SizedBox(height:27,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
               style:TextStyle(fontSize:11,height:1.2,color:fg,fontWeight:FontWeight.w500)))),

@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 
-/// Local thin Tabler interface vectors, with Lucide for secondary tools.
+/// Flutter's MIT-licensed Cupertino icons: one Apple-inspired interface vocabulary across platforms.
 enum FlowGlyphKind { home, wallet, bills, explore, add, record, reports, calendar,
-  repeat, assistant, nfc, phone, card, transfer, arrow, help }
+  repeat, assistant, nfc, phone, card, transfer, arrow, help, calculator, history,
+  shopping, income, expense, more, eye, eyeOff, back, close }
 
 class FlowGlyph extends StatelessWidget {
   const FlowGlyph(this.kind, {super.key, required this.color, this.size = 24, this.selected = false});
@@ -29,6 +30,16 @@ class FlowGlyph extends StatelessWidget {
       Icons.swap_horiz || Icons.swap_horiz_rounded => FlowGlyphKind.transfer,
       Icons.chevron_right_rounded || Icons.chevron_right => FlowGlyphKind.arrow,
       Icons.help_outline => FlowGlyphKind.help,
+      Icons.calculate_outlined => FlowGlyphKind.calculator,
+      Icons.history => FlowGlyphKind.history,
+      Icons.shopping_bag_outlined => FlowGlyphKind.shopping,
+      Icons.south_west_rounded => FlowGlyphKind.income,
+      Icons.north_east_rounded => FlowGlyphKind.expense,
+      Icons.more_horiz_rounded => FlowGlyphKind.more,
+      Icons.visibility_outlined => FlowGlyphKind.eye,
+      Icons.visibility_off_outlined => FlowGlyphKind.eyeOff,
+      Icons.chevron_left_rounded => FlowGlyphKind.back,
+      Icons.close_rounded => FlowGlyphKind.close,
       _ => null,
     };
     return kind == null ? Icon(icon, color: color, size: size)
@@ -36,25 +47,34 @@ class FlowGlyph extends StatelessWidget {
   }
   @override
   Widget build(BuildContext context) {
-    final path=switch(kind){
-      FlowGlyphKind.home => 'tabler-home',
-      FlowGlyphKind.wallet => 'tabler-wallet',
-      FlowGlyphKind.bills => 'tabler-file-invoice',
-      FlowGlyphKind.explore => 'tabler-layout-grid',
-      FlowGlyphKind.add => 'tabler-plus',
-      FlowGlyphKind.record => 'tabler-pencil-plus',
-      FlowGlyphKind.reports => 'chart-no-axes-column',
-      FlowGlyphKind.calendar => 'calendar-days',
-      FlowGlyphKind.repeat => 'repeat',
-      FlowGlyphKind.assistant => 'tabler-sparkles',
-      FlowGlyphKind.nfc => 'tabler-nfc',
-      FlowGlyphKind.phone => 'smartphone',
-      FlowGlyphKind.card => 'credit-card',
-      FlowGlyphKind.transfer => 'tabler-arrows-exchange',
-      FlowGlyphKind.arrow => 'chevron-right',
-      FlowGlyphKind.help => 'info',
+    final symbol=switch(kind){
+      FlowGlyphKind.home => selected?CupertinoIcons.house_fill:CupertinoIcons.house,
+      FlowGlyphKind.wallet => selected?CupertinoIcons.rectangle_stack_fill:CupertinoIcons.rectangle_stack,
+      FlowGlyphKind.bills => selected?CupertinoIcons.doc_text_fill:CupertinoIcons.doc_text,
+      FlowGlyphKind.explore => selected?CupertinoIcons.square_grid_2x2_fill:CupertinoIcons.square_grid_2x2,
+      FlowGlyphKind.add => CupertinoIcons.plus,
+      FlowGlyphKind.record => CupertinoIcons.square_pencil,
+      FlowGlyphKind.reports => selected?CupertinoIcons.chart_bar_fill:CupertinoIcons.chart_bar,
+      FlowGlyphKind.calendar => CupertinoIcons.calendar,
+      FlowGlyphKind.repeat => CupertinoIcons.repeat,
+      FlowGlyphKind.assistant => CupertinoIcons.sparkles,
+      FlowGlyphKind.nfc => CupertinoIcons.dot_radiowaves_right,
+      FlowGlyphKind.phone => CupertinoIcons.device_phone_portrait,
+      FlowGlyphKind.card => selected?CupertinoIcons.creditcard_fill:CupertinoIcons.creditcard,
+      FlowGlyphKind.transfer => CupertinoIcons.arrow_right_arrow_left,
+      FlowGlyphKind.arrow => CupertinoIcons.chevron_right,
+      FlowGlyphKind.help => CupertinoIcons.info_circle,
+      FlowGlyphKind.calculator => CupertinoIcons.number_square,
+      FlowGlyphKind.history => CupertinoIcons.clock,
+      FlowGlyphKind.shopping => CupertinoIcons.bag,
+      FlowGlyphKind.income => CupertinoIcons.arrow_down_left,
+      FlowGlyphKind.expense => CupertinoIcons.arrow_up_right,
+      FlowGlyphKind.more => CupertinoIcons.ellipsis,
+      FlowGlyphKind.eye => CupertinoIcons.eye,
+      FlowGlyphKind.eyeOff => CupertinoIcons.eye_slash,
+      FlowGlyphKind.back => CupertinoIcons.chevron_left,
+      FlowGlyphKind.close => CupertinoIcons.xmark,
     };
-    return SvgPicture.asset('assets/icons/$path.svg',width:size,height:size,
-      colorFilter:ColorFilter.mode(color,BlendMode.srcIn),excludeFromSemantics:true);
+    return Icon(symbol,size:size,color:color);
   }
 }

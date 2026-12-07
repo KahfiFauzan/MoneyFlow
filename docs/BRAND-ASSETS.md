@@ -5,3 +5,5 @@
 All marks belong to their respective owners; no endorsement or affiliation is implied. Review permissions before commercial distribution. MoneyFlow card designs are illustrations, not bank-issued cards.
 
 - Tabler outline icons: [Tabler Icons](https://github.com/tabler/tabler-icons/tree/61253b1946364dd4bb187b423eb43ff5b52ed8fd/icons/outline), MIT license in docs/licenses/tabler-LICENSE.txt. Adapted stroke width to 1.65 and runtime tint. Glass presentation is MoneyFlow's Flutter implementation, not Apple's proprietary SF Symbols or native Liquid Glass API.
+
+- Active interface icon font (UI r11): [cupertino_icons](https://pub.dev/packages/cupertino_icons), MIT. Uses Flutter CupertinoIcons; no proprietary Apple SF Symbols font or Apple logo is bundled. Previously bundled Tabler/Lucide SVGs are retained for compatibility but FlowGlyph now uses Cupertino.
