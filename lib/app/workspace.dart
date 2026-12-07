@@ -169,7 +169,7 @@ class _WorkspaceState extends State<Workspace> {
   }
   Future<void> openSubscriptions(List<Wallet> values, {String? initialWallet}) => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => SubscriptionScreen(repository: subscriptions,
-      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet,onPaid:subscriptionPaid,
+      wallets: values.map((wallet) => wallet.name).toList(),initialWallet:initialWallet,onPaid:subscriptionPaid,ledger:repository.watchEntries(),
       balances:{for(final w in values)w.name:FinanceSummary(recentEntries).walletBalance(w.name)})));
 
   Future<void> openCalendar(List<Wallet> values) => Navigator.of(context).push<void>(

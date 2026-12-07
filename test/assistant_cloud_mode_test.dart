@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moneyflow/core/app_theme.dart';
@@ -23,6 +24,11 @@ Widget _app(_FakeWorker worker, {bool preview = false}) => ShadApp(
   theme: AppTheme.light, materialThemeBuilder: AppTheme.material,
   home: Scaffold(body: AssistantPage(summary: FinanceSummary([]), budget: null,
     client: worker, previewMode: preview)));
+
+class _SlowWorker extends _FakeWorker {
+  final pending=Completer<void>();
+  @override Future<void> checkHealth()=>pending.future;
+}
 
 void main() {
   testWidgets('visible cloud choice activates and routes a real request via client', (tester) async {
@@ -69,5 +75,21 @@ void main() {
     expect(worker.checks, 0);
     expect(worker.requests, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling slow online connection preserves local mode even after late response',(tester)async{
+    final worker=_SlowWorker();
+    await tester.pumpWidget(_app(worker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cloudflare AI'));
+    await tester.pump();
+    expect(find.text('Memeriksa Worker…'),findsOneWidget);
+    await tester.tap(find.text('Batal'));await tester.pumpAndSettle();
+    expect(find.text('Di perangkat'),findsOneWidget);
+    worker.pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Di perangkat'),findsOneWidget);
+    expect(find.text('Cloud terpilih'),findsNothing);
+    expect(tester.takeException(),isNull);
   });
 }

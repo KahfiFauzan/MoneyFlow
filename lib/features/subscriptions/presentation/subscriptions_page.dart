@@ -304,7 +304,7 @@ class _PaidStamp extends StatelessWidget{
       child:Row(mainAxisSize:MainAxisSize.min,children:[
         Icon(CupertinoIcons.checkmark_circle_fill,size:compact?13:18,color:color),
         const SizedBox(width:6),
-        Flexible(child:Text(tr(context,'${compact?'Dibayar':'Pembayaran terakhir tercatat'} $stamp','${compact?'Paid':'Last recorded payment'} $stamp'),
+        Flexible(child:Text(tr(context,'${compact?'Terakhir dibayar':'Pembayaran terakhir tercatat'} $stamp','${compact?'Last paid':'Last recorded payment'} $stamp'),
           style:TextStyle(fontSize:compact?10:12,fontWeight:FontWeight.w600,color:color))),
       ]));
   }

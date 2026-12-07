@@ -34,6 +34,9 @@ void main() {
     for(final digit in ['2','5','0','0','0','+','5','0','0','0']){
       final key=find.byKey(ValueKey('amount-$digit'));
       // Center the key inside the available scroll viewport, above the fixed save bar.
+      if(key.evaluate().isEmpty){
+        await tester.scrollUntilVisible(key,100,scrollable:find.byType(Scrollable).first);
+      }
       await Scrollable.ensureVisible(tester.element(key),alignment:.5);
       await tester.pumpAndSettle();
       expect(key.hitTestable(),findsOneWidget,reason:'Key $digit must be reachable');
@@ -73,7 +76,10 @@ void main() {
           Wallet(id:'a',name:'BCA',type:'Bank',cardPreset:'bca-xpresi'),
           Wallet(id:'b',name:'Mandiri',type:'Bank',cardPreset:'mandiri-gold'),
           Wallet(id:'c',name:'Superbank',type:'Bank',cardPreset:'superbank'),
-        ],initialWallet:'BCA',transfer:true,onSave:(draft)async{saved=draft;}),
+        ],initialWallet:'BCA',transfer:true,recent:[
+          FinanceEntry(id:'balance-a',title:'Saldo awal',amount:100000,wallet:'BCA',category:'Gaji',date:DateTime(2026,12,1)),
+          FinanceEntry(id:'balance-b',title:'Saldo awal',amount:20000,wallet:'Mandiri',category:'Gaji',date:DateTime(2026,12,1)),
+        ],onSave:(draft)async{saved=draft;}),
         child:const Text('Buka transfer')))))));
     await tester.tap(find.text('Buka transfer'));await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('entry-source-BCA')),findsOneWidget);
@@ -83,6 +89,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('entry-target-Mandiri')));await tester.pumpAndSettle();
     for(final digit in ['1','0','0','0']){
       final key=find.byKey(ValueKey('amount-$digit'));
+      if(key.evaluate().isEmpty){await tester.scrollUntilVisible(key,100,scrollable:find.byType(Scrollable).first);}
       await tester.ensureVisible(key);await tester.tap(key);await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Simpan transaksi'));await tester.pumpAndSettle();
