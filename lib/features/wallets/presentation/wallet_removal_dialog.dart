@@ -44,10 +44,12 @@ Future<bool> confirmWalletRemoval(BuildContext context,Wallet wallet,
       ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('OK'))]));
     return false;
   }catch(_){
-    if(context.mounted)await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
+    if(context.mounted){
+      await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
       title:Text(tr(dialog,'Dompet belum dapat dihapus','Unable to remove wallet')),
       content:Text(tr(dialog,'Periksa koneksi dan muat ulang daftar dompet, lalu coba lagi.','Check your connection, reload your wallets and try again.')),
       actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('OK'))]));
+    }
     return false;
   }
 }

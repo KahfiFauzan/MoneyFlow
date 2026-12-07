@@ -130,7 +130,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       Widget manage(Wallet wallet)=>PopupMenuButton<String>(
         key:ValueKey('manage-wallet-${wallet.id}'),tooltip:tr(context,'Kelola dompet','Manage wallet'),
         icon:const Icon(CupertinoIcons.ellipsis,size:23),
-        enabled:!removing,onSelected:(value){
+        enabled:!removing&&(!hidden||widget.onStyle!=null||widget.onArchive!=null),onSelected:(value){
           if(value=='style')widget.onStyle?.call(wallet);
           if(value=='detail')widget.onDetail(wallet);
           if(value=='archive')remove(wallet);
