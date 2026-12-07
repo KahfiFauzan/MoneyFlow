@@ -53,11 +53,11 @@ class _AmbientPainter extends CustomPainter {
     final center=Offset(size.width*(.05+.88*t),size.height*(.06+.12*math.sin(t*math.pi)));
     final radius=math.max(size.width,size.height)*.7;
     final glow=Paint()..shader=RadialGradient(colors:[
-      accent.withValues(alpha:dark?.17:.14),accent.withValues(alpha:0),
+      accent.withValues(alpha:dark ? .17 : .14),accent.withValues(alpha:0),
     ]).createShader(Rect.fromCircle(center:center,radius:radius));
     canvas.drawRect(Offset.zero&size,glow);
     final paint=Paint()..style=PaintingStyle.stroke..strokeWidth=1
-      ..color=accent.withValues(alpha:dark?.12:.10);
+      ..color=accent.withValues(alpha:dark ? .12 : .10);
     for(var i=0;i<3;i++){
       final d=i*24.0;
       canvas.drawPath(Path()..moveTo(size.width*.12+d,0)

@@ -77,7 +77,7 @@ class _NfcIntroState extends State<NfcIntro> {
                         child:GestureDetector(key:ValueKey('nfc-issuer-$index'),onTap:(){
                           if(active && canScan) {widget.onScan!(name);} else {select(index);}
                         },child:TweenAnimationBuilder<double>(
-                          tween:Tween(end:active?0.0:(index<selected?.035:-.035)),
+                          tween:Tween(end:active ? 0.0 : (index < selected ? .035 : -.035)),
                           duration:motionDuration(context,220),curve:Curves.easeOutCubic,
                           builder:(context,value,child)=>Transform.rotate(angle:value,child:child),
                           child:EmoneyCardFace(issuer:name,catalog:true,active:active),

@@ -64,7 +64,7 @@ class EmoneyCardFace extends StatelessWidget {
             ))),
           MediaQuery.withNoTextScaling(child:FittedBox(fit:BoxFit.contain,child:SizedBox(
             width:320,height:202,child:Padding(padding:const EdgeInsets.fromLTRB(18,17,18,16),
-              child:DefaultTextStyle(style:const TextStyle(fontFamily:AppTheme.interfaceFont,color:Colors.white,fontSize:12),
+              child:DefaultTextStyle(style:TextStyle(fontFamily:AppTheme.interfaceFont,color:Colors.white,fontSize:12),
                 child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Row(children:[
                     BrandLogo.wallet(preset:design,label:design.issuer,width:104,height:29,cardInk:Colors.white),
