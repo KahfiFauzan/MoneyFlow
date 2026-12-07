@@ -31,3 +31,6 @@ References:
 - https://developer.android.com/tools/apksigner
 - https://support.google.com/chrome/answer/6261569
 - https://developer.android.com/developer-verification
+
+## r29 combined portfolio release
+The owner-requested push marker `[publish-moneyflow-signed-r29]` or manual dispatch on main runs backend checks, the signed Android build, and the reusable unsigned iPhone IPA build. Publication requires all three successful jobs; the signed release includes both binaries and SHA-256 files, plus public Android signature and permission reports. The tag is still `v<version>-signed.<build>` and existing releases are not overwritten. The iOS file is not App Store signed. The Worker deployment remains separate. The permanent Android key and password are reused from GitHub Actions secrets; never regenerate them for updates.

@@ -1,15 +1,38 @@
 name: MoneyFlow Signed Android Release
 
-# Only a maintainer explicitly dispatches this workflow on main.
+# Explicit owner request: signed Android + unsigned iOS portfolio release.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: moneyflow-owner-release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  backend-tests:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server/assistant
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
   build-signed-apk:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -54,10 +77,21 @@ jobs:
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/moneyflow.apk
           sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$signer"
-          aapt="$(dirname "$signer")/aapt"
-          test -x "$aapt"
+          echo "Locate executable Android build tools (including symlinks)"
+          signer=""
+          aapt=""
+          while IFS= read -r candidate; do
+            if [[ -x "$candidate" && -x "$(dirname "$candidate")/aapt" ]]; then
+              signer="$candidate"
+              aapt="$(dirname "$candidate")/aapt"
+              break
+            fi
+          done < <(find -L "$sdk/build-tools" -name apksigner -print | sort -Vr)
+          if [[ -z "$signer" || -z "$aapt" ]]; then
+            echo "Android SDK build-tools with executable apksigner and aapt were not found."
+            exit 1
+          fi
+          echo "Using build-tools: $(basename "$(dirname "$signer")")"
           echo "Verify signed APK and compare public certificate fingerprints"
           "$signer" verify --verbose --print-certs dist/moneyflow.apk | tee dist/apk-signature.txt
           actual="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2)}' dist/apk-signature.txt | tr -d ':[:space:]')"
@@ -104,9 +138,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  build-iphone-ipa:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
+    uses: ./.github/workflows/ios-device-ipa.yml
+    with:
+      release_build: true
+    permissions:
+      contents: read
+
   publish-signed-apk:
-    needs: build-signed-apk
-    if: github.ref == 'refs/heads/main'
+    needs: [backend-tests, build-signed-apk, build-iphone-ipa]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-moneyflow-signed-r29]'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -115,7 +157,11 @@ jobs:
         with:
           name: MoneyFlow-owner-signed-Android
           path: dist
-      - name: Publish separate owner-signed preview with verification reports
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoneyFlow-iPhone-unsigned-IPA
+          path: dist
+      - name: Publish signed APK and unsigned iPhone IPA together
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,6 +170,9 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c moneyflow.apk.sha256
+          test -s moneyflow-unsigned.ipa
+          unzip -tq moneyflow-unsigned.ipa
+          sha256sum moneyflow-unsigned.ipa > moneyflow-unsigned.ipa.sha256
           version="$(cat version.txt)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
           test "$(cat source-commit.txt)" = "$GITHUB_SHA"
@@ -133,13 +182,15 @@ jobs:
             exit 1
           fi
           cat > notes.md <<'EOF'
-          MoneyFlow owner-signed Android preview.
+          MoneyFlow Android and iOS portfolio preview (r29). Android uses the permanent owner signing certificate; iPhone IPA is unsigned for Sideloadly or valid Apple provisioning.
 
           This APK uses the permanent MoneyFlow signing certificate rather than the CI debug certificate. The build checks the certificate against the configured keystore, verifies APK signatures, checks selected high-risk permissions, and publishes a SHA-256 checksum and the merged permission report. These checks do not constitute a malware scan or guarantee that browsers, messaging apps or Play Protect will not warn.
 
           Existing debug-signed installations cannot be updated in place if their certificates differ. Verify backups and Firebase synchronization before migrating; do not uninstall blindly. Google Sign-In or other Firebase integrations may require registering the new certificate fingerprints.
 
-          NFC balance readers are experimental. Confirm results against the issuer's app. No top-up or physical card writes. iOS uses its separate Apple signing flow.
+          AI: conversational finance assistant, four recent online exchanges, versioned MoneyFlow product knowledge, finance principles, conversational examples and model fallback. The updated Cloudflare Worker must be deployed separately with its existing secrets; CI tests are mocked and do not establish live inference. General online chat goes to external providers; never submit personal data. Account records remain local.
+
+          NFC balance readers are experimental. Confirm results against the issuer's app. No top-up or physical card writes. iOS uses its separate Apple signing flow and NFC requires an authorized entitlement. This is a GitHub prerelease, not a Play Store or App Store publication.
           EOF
-          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 apk-signature.txt apk-permissions.txt apk-metadata.txt source-commit.txt \
-            --target "$GITHUB_SHA" --title "MoneyFlow $version (owner-signed Android preview)" --prerelease --notes-file notes.md
+          gh release create "$tag" moneyflow.apk moneyflow.apk.sha256 moneyflow-unsigned.ipa moneyflow-unsigned.ipa.sha256 apk-signature.txt apk-permissions.txt apk-metadata.txt source-commit.txt \
+            --target "$GITHUB_SHA" --title "MoneyFlow $version (Android signed + iOS preview)" --prerelease --notes-file notes.md
