@@ -330,8 +330,8 @@ class _PreviewShellState extends State<PreviewShell> {
           child:Padding(padding:const EdgeInsets.fromLTRB(20,9,8,8),child:Material(type:MaterialType.transparency,child:Row(children:[
           if (page == 0) ...[const MoneyFlowMark(size: 34), const SizedBox(width: 9)],
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w600,letterSpacing:-.5)),
-            Text('Mode demo',style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:10)),
+            Text(page == 0 ? 'MoneyFlow' : titles[page],maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600,letterSpacing:-.2)),
+            Text('Mode demo · UI r4',key:const ValueKey('preview-revision'),style:Theme.of(context).textTheme.bodySmall?.copyWith(fontSize:11)),
           ])),
            if (!wide && page == 6) IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
              onPressed:()=>setState(()=>page=beforeAssistant),icon:const Icon(Icons.arrow_back_rounded)),

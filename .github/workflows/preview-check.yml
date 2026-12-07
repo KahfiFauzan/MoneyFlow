@@ -27,6 +27,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build web --target=lib/preview_main.dart
+      - name: Record preview revision
+        run: git rev-parse HEAD > build/web/moneyflow-revision.txt
       - uses: actions/upload-artifact@v6
         with:
           name: moneyflow-mobile-preview

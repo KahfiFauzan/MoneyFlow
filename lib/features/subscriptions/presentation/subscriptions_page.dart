@@ -5,6 +5,7 @@ import '../domain/subscription.dart';
 import 'service_mark.dart';
 import 'subscription_editor.dart';
 import '../../../shared/fintech_surface.dart';
+import 'subscription_carousel.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   const SubscriptionsPage({super.key, required this.rows, required this.wallets,
@@ -120,7 +121,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('Langganan', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            Expanded(child: Text('Ringkasan', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               fontSize:21,fontWeight:FontWeight.w600,letterSpacing:-.25))),
             ShadButton.outline(onPressed: busy || widget.wallets.isEmpty ? null : () => edit(),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -152,6 +153,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 Flexible(child:Text(idr(dueAmount),textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w600))),
               ]),
             ])),
+          if(active.isNotEmpty)...[
+            const SizedBox(height:13),
+            SubscriptionCarousel(key:ValueKey('upcoming-${scope??'all'}'),rows:active,
+              onSelect:(row){if(!busy)details(row);}),
+          ],
           const SizedBox(height:18),
           Row(children: [
             _Filter(label: 'Aktif (${active.length})', selected: !showPaused, onTap: () => setState(() => showPaused = false)),

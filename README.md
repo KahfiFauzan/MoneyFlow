@@ -11,9 +11,12 @@ Personal finance tracker for Android, iOS and supported Flutter desktop/web targ
 - Local finance assistant and Cloudflare Workers AI backend (deploy and opt in to use live inference)
 - Responsive navigation, light and dark mode
 
+## Current UI preview (review branch)
+The current UI is on `moneyflow-v3-financing-review`. The older main release does not include this redesign. [Run the interactive preview](docs/PREVIEW.md).
+
 ## Development
 ```bash
-git clone https://github.com/KahfiFauzan/MoneyFlow.git
+git clone --branch moneyflow-v3-financing-review https://github.com/KahfiFauzan/MoneyFlow.git
 cd MoneyFlow
 flutter pub get
 flutter analyze

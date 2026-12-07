@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/fintech_surface.dart';
+import '../../../shared/horizontal_drag_region.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/adaptive_date_picker.dart';
@@ -128,7 +129,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
       Text('Pilih sumber atau penerima dana sebelum mencatat.',style:TextStyle(fontSize:12,color:c.mutedForeground)),
       const SizedBox(height:12),
       if(names.isEmpty)Text('Belum ada dompet. Tambahkan dompet dari halaman Dompet.',style:TextStyle(color:c.mutedForeground))
-      else SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      else HorizontalDragRegion(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
         for(final name in names)Padding(padding:const EdgeInsets.only(right:8),child:Semantics(
           button:true,selected:wallet==name,child:PressMotion(child:Material(
             color:wallet==name?c.primary:c.card,borderRadius:BorderRadius.circular(13),
@@ -150,7 +151,7 @@ class _QuickEntryPageState extends State<QuickEntryPage> {
             ),
           ),
         ))),
-      ])),
+      ]))),
       const SizedBox(height:24),
       Text('Pilih jenis transaksi',style:TextStyle(fontSize:18,fontWeight:FontWeight.w600,color:c.foreground)),
       const SizedBox(height:5),

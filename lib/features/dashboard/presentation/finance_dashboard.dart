@@ -8,6 +8,7 @@ import '../../../shared/brand_lockup.dart';
 import '../../../shared/fintech_surface.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
+import '../../../shared/horizontal_drag_region.dart';
 import '../../profile/data/profile_photo_store.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -241,7 +242,7 @@ class _WalletSummary extends StatelessWidget {
       ]),
       const SizedBox(height:10),
       if(wallets.isEmpty)Text(tr(context,'Belum ada dompet.','No wallets yet.'),style:TextStyle(color:c.mutedForeground,fontSize:12))
-      else SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      else HorizontalDragRegion(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
         for(final wallet in wallets)Padding(padding:const EdgeInsets.only(right:7),child:Material(color:c.muted,borderRadius:BorderRadius.circular(10),
           child:InkWell(onTap:onOpen,borderRadius:BorderRadius.circular(10),child:SizedBox(width:124,child:Padding(padding:const EdgeInsets.all(9),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -253,7 +254,7 @@ class _WalletSummary extends StatelessWidget {
                 child:Text(idr(summary.walletBalance(wallet.name)),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
             ])))))),
         IconButton(tooltip:tr(context,'Buka dompet','Open wallets'),onPressed:onOpen,icon:const Icon(Icons.chevron_right_rounded)),
-      ])),
+      ]))),
     ]);
   }
 }

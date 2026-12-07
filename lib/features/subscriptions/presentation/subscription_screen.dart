@@ -17,7 +17,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   late final stream = widget.repository.watch();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('MoneyFlow')),
+    appBar: AppBar(title: const Text('Langganan')),
     body: SafeArea(top: false, child: StreamBuilder<List<Subscription>>(
       stream: stream,
       builder: (context, snapshot) {
