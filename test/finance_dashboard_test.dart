@@ -50,7 +50,14 @@ void main(){
       await tester.pumpAndSettle();
       expect(find.text('100%'),findsOneWidget);
       final privacy=find.byKey(const ValueKey('dashboard-balance-privacy'));
-      await tester.ensureVisible(privacy);
+      // The list virtualizes its first child when the expanded summary is
+       // scrolled down. Scroll back before asserting the actual privacy control.
+       if(width<660){
+         await tester.scrollUntilVisible(privacy,-280,
+           scrollable:find.byType(Scrollable).first,maxScrolls:40);
+       }else{
+         await tester.ensureVisible(privacy);
+       }
       await tester.pumpAndSettle();
       expect(privacy.hitTestable(),findsOneWidget);
       await tester.tap(privacy.hitTestable());
