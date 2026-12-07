@@ -61,14 +61,16 @@ abstract final class CardCatalog {
     CardPreset('emoney-other','E-money','Kartu uang elektronik','Teal',walletType:'E-money'),
     CardPreset('cash','Tunai','Uang tunai','Emerald',walletType:'Tunai'),
     CardPreset('cash-cream','Tunai','Uang tunai · krem','Cream',walletType:'Tunai'),
-    CardPreset('custom','Dompet','Pencatatan manual','Navy',walletType:'Lainnya'),
+    CardPreset('custom','Dompet','Pencatatan manual','Silver',walletType:'Lainnya'),
   ];
 
   static CardPreset? byId(String? id) => presets.where((p) => p.id == id).firstOrNull;
   static List<CardPreset> forType(String type) => presets.where((p) => p.walletType == type).toList();
   static List<CardPreset> forIssuer(String type,String issuer)=>forType(type).where((p)=>p.issuer==issuer).toList();
   static bool sameIssuer(CardPreset a,CardPreset b)=>a.walletType==b.walletType&&a.issuer==b.issuer;
-  static List<String> issuerFinishes(CardPreset preset)=>forIssuer(preset.walletType,preset.issuer).map((p)=>p.finish).toSet().toList();
+  static List<String> issuerFinishes(CardPreset preset)=>preset.id=='custom'
+    ? const ['Silver','Titanium','Navy','Green','Cream','Indigo']
+    : forIssuer(preset.walletType,preset.issuer).map((p)=>p.finish).toSet().toList();
 
   static CardPreset resolve(String type, String name, String? preset) {
     final stored = byId(preset);

@@ -29,7 +29,15 @@ class CardFinish {
       'ovo' => const Color(0xFF48268B),
       _ => null,
     };
-    final base = (finish == preset.finish ? defaultBase : null) ??
+    // The manual wallet is not bank artwork. Give its existing Navy choice
+    // more separation from the midnight app canvas without rewriting saved data.
+    final manualBase=preset.id=='custom'?switch(finish){
+      'Silver'=>const Color(0xFFD4D8DC),
+      'Navy'=>const Color(0xFF486989),
+      'Titanium'=>const Color(0xFF626D79),
+      _=>null,
+    }:null;
+    final base = manualBase ?? (finish == preset.finish ? defaultBase : null) ??
       colors[finish] ?? colors['Navy']!;
     const dark = Color(0xFF172033);
     final lum = base.computeLuminance();

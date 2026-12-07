@@ -56,8 +56,11 @@ class BankCardPreview extends StatelessWidget {
                 child: DefaultTextStyle(style: TextStyle(fontFamily:AppTheme.interfaceFont,color: ink, fontSize: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Align(alignment:Alignment.centerLeft,child:BrandLogo.wallet(
-                        preset:card,label:card.issuer,width:108,height:30,cardInk:ink,fallbackSize:titleSize))),
+                      Expanded(child: Align(alignment:Alignment.centerLeft,child:card.id=='custom'
+                        ? Text(name.trim().isEmpty?tr(context,'Dompet','Wallet'):name,
+                          maxLines:1,overflow:TextOverflow.ellipsis,
+                          style:TextStyle(fontSize:22,fontWeight:FontWeight.w600,color:ink,letterSpacing:-.45))
+                        : BrandLogo.wallet(preset:card,label:card.issuer,width:108,height:30,cardInk:ink,fallbackSize:titleSize))),
                       const SizedBox(width: 8),
                       Text(kind, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                         letterSpacing: 1.1, color: ink)),
@@ -92,7 +95,7 @@ class BankCardPreview extends StatelessWidget {
             ))),
             IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: ink.withValues(alpha: .16))))),
+              border: Border.all(color: ink.withValues(alpha: card.id=='custom' ? .27 : .16))))),
           ]),
         ),
       )),

@@ -132,6 +132,15 @@ class CardArtwork extends CustomPainter {
         _mosaic(canvas,const Color(0xFF8AD9F0),silver);
       case 'tapcash':
         _mosaic(canvas,const Color(0xFFFFD392),const Color(0xFF68D0BD));
+      case 'custom':
+        // A restrained engraved wallet motif, separate from issuer artwork.
+        final accent=light?const Color(0xFF586875):const Color(0xFFDCEBFA);
+        for(var i=0;i<3;i++){
+          final shift=i*19.0;
+          final curve=Path()..moveTo(310+shift,-18)
+            ..cubicTo(230+shift,42,326+shift,114,220+shift,220);
+          stroke(canvas,curve,accent,width:i==1?17:1.2,opacity:i==1 ? .13 : .34);
+        }
       case 'cash':
       case 'cash-cream':
         _cash(canvas);
