@@ -100,3 +100,9 @@ npm run eval:live -- openrouter --run context
 ```
 
 Omit the case ID only when intentionally running all eight cases. The evaluation makes live provider calls and consumes quota; charges may depend on provider account configuration. It checks simple expected answer markers and scope and prints the actual response for manual review. These are not fine-tuning, a model accuracy guarantee, or external fact-checking. No live evaluations run automatically in CI. Deploy the Worker to apply the prompt updates; no app rebuild is required for this server-only change.
+
+## Expanded learning examples (r29.3)
+
+The new finance_guidance.js provides ten general educational principles and twelve additional conversational demonstrations. Both providers use these in the same system prompt. These are public or fictional examples, not user data, model fine-tuning, current market quotes or investment guarantees. The prompt emphasizes assumptions, financial arithmetic, correcting mistakes, uncertainty, informal/English language switching, direct answers and app limitations rather than rote replies.
+
+There are now 24 synthetic evaluation cases, including deliberately different wording/numbers for flat interest, correcting previous arithmetic, zero-denominator growth, realistic budgeting, debt strategies, subjective vs public ratings, scope changes and NFC failures. The optional live runner now validates each case through the same server conversation/privacy path and reports which simple rubric checks fail. It never stores keys or user data. List cases offline using `npm run eval:live -- --list`; run one case with `npm run eval:live -- gemini --run math-correction` only with the corresponding local key and intentional quota use. All-case evaluation consumes provider requests; quality still requires human review. CI runs deterministic regression checks, not live inference.
