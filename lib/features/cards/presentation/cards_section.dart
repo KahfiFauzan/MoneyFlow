@@ -8,6 +8,7 @@ import '../../../shared/action_feedback.dart';
 import 'nfc_balance_preview.dart';
 import '../../../shared/moneyflow_language.dart';
 import 'nfc_intro.dart';
+import 'emoney_card_face.dart';
 import '../data/card_repository.dart';
 import '../data/nfc_service.dart';
 import '../domain/emoney_card.dart';
@@ -26,9 +27,9 @@ class CardsSection extends StatefulWidget {
 }
 class _CardsSectionState extends State<CardsSection> {
   late final stream = widget.repository.watchCards();
-  Future<void> edit([EmoneyCard? card, bool startScan = false]) async {
+  Future<void> edit([EmoneyCard? card, bool startScan = false, String? selectedIssuer]) async {
     final saved = await showDialog<bool>(context: context, barrierDismissible: false,
-      builder: (_) => _CardEditor(repository: widget.repository, card: card, startScan: startScan));
+      builder: (_) => _CardEditor(repository: widget.repository, card: card, startScan: startScan, selectedIssuer: selectedIssuer));
     if (saved == true && mounted) {
       showActionFeedback(context, startScan
         ? tr(context,'Saldo kartu diperbarui di MoneyFlow.','Card balance saved in MoneyFlow.')
@@ -46,7 +47,7 @@ class _CardsSectionState extends State<CardsSection> {
   }
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    NfcIntro(onScan: const NfcService().supportedPlatform ? () => edit(null, true) : null, onAdd: () => edit()),
+    NfcIntro(onScan: const NfcService().supportedPlatform ? (issuer) => edit(null, true, issuer) : null, onAdd: (issuer) => edit(null, false, issuer)),
     SectionTitle(tr(context,'Kartu tersimpan','Saved cards'), action: ShadButton.outline(onPressed: () => edit(), child: Text(tr(context,'Tambah','Add')))),
     const SizedBox(height: 8),
     Text(tr(context,'Saldo kartu dicatat terpisah agar tidak dihitung dua kali.','Card balances are recorded separately to avoid double counting.')),
@@ -56,46 +57,58 @@ class _CardsSectionState extends State<CardsSection> {
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final cards = snapshot.data!;
       if (cards.isEmpty) return const EmptyState('Belum ada kartu tersimpan.');
-      return Column(children: [
-        for (final card in cards) ...[
-          Surface(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-            const Icon(Icons.credit_card, size: 28), const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(card.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(card.issuer + (card.fingerprint == null ? '' : ' · Tag tertaut')),
-              Text(card.observedAt == null ? 'Belum ada catatan saldo' : 'Diperbarui ${dateLabel(card.observedAt!)}'),
-              const SizedBox(height: 8),
-              Text(card.balance == null ? 'Saldo belum diketahui' : idr(card.balance!), style: Theme.of(context).textTheme.titleMedium),
-              Text(tr(context,'Saldo tercatat','Recorded balance'),style:Theme.of(context).textTheme.bodySmall),
-            ])),
-            PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') { edit(card); } else { remove(card); } },
-              itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Ubah / catat saldo')), PopupMenuItem(value: 'delete', child: Text('Hapus'))]),
-            ]),
-            if (const NfcService().supportsBalance(card.issuer)) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(onPressed: () => edit(card, true),
-                icon: const Icon(Icons.contactless_outlined,size:19),
-                label: Text(tr(context,'Cek & perbarui saldo','Check & refresh balance'),textAlign:TextAlign.center)),
-            ],
-          ])), const SizedBox(height: 10),
-        ]
-      ]);
+      return LayoutBuilder(builder:(context,bounds){
+        final columns=bounds.maxWidth>=620?2:1;
+        final width=(bounds.maxWidth-(columns-1)*12)/columns;
+        return Wrap(spacing:12,runSpacing:14,children:[
+          for(final card in cards)
+            SizedBox(width:width,child:Surface(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Row(children:[
+                Expanded(child:Text(card.name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600),maxLines:1,overflow:TextOverflow.ellipsis)),
+                PopupMenuButton<String>(onSelected:(v){if(v=='edit'){edit(card);}else{remove(card);}},
+                  itemBuilder:(_)=>[
+                    PopupMenuItem(value:'edit',child:Text(tr(context,'Ubah / catat saldo','Edit / record balance'))),
+                    PopupMenuItem(value:'delete',child:Text(tr(context,'Hapus','Delete'))),
+                  ]),
+              ]),
+              Center(child:EmoneyCardFace(key:ValueKey('saved-nfc-card-${card.id}'),issuer:card.issuer,name:card.name,balance:card.balance)),
+              const SizedBox(height:12),
+              Row(children:[
+                Icon(card.fingerprint==null?Icons.edit_outlined:Icons.link,size:17,color:Theme.of(context).colorScheme.primary),
+                const SizedBox(width:6),
+                Expanded(child:Text(card.fingerprint==null?tr(context,'Catatan manual','Manual record'):tr(context,'Tag tertaut','Linked tag'),
+                  style:Theme.of(context).textTheme.bodySmall)),
+                Flexible(child:Text(card.observedAt==null?tr(context,'Belum diperbarui','Not updated'):dateLabel(card.observedAt!),
+                  textAlign:TextAlign.end,style:Theme.of(context).textTheme.bodySmall)),
+              ]),
+              if(card.balance==null) Padding(padding:const EdgeInsets.only(top:8),
+                child:Text(tr(context,'Saldo belum diketahui','Balance unknown'))),
+              const SizedBox(height:10),
+              if(const NfcService().supportsBalance(card.issuer))
+                OutlinedButton.icon(onPressed:()=>edit(card,true),
+                  icon:const Icon(Icons.contactless_outlined,size:19),
+                  label:Text(tr(context,'Cek & perbarui saldo','Check & refresh balance'),textAlign:TextAlign.center))
+              else
+                OutlinedButton(onPressed:()=>edit(card),child:Text(tr(context,'Catat saldo manual','Record balance manually'))),
+            ]))),
+        ]);
+      });
     }),
   ]);
 }
 class _CardEditor extends StatefulWidget {
-  const _CardEditor({required this.repository, this.card, this.startScan = false});
+  const _CardEditor({required this.repository, this.card, this.startScan = false, this.selectedIssuer});
   final CardRepository repository;
   final EmoneyCard? card;
   final bool startScan;
+  final String? selectedIssuer;
   @override
   State<_CardEditor> createState() => _CardEditorState();
 }
 class _CardEditorState extends State<_CardEditor> {
   late final name = TextEditingController(text: widget.card?.name ?? '');
   late final amount = TextEditingController(text: widget.card?.balance?.toString() ?? '');
-  late String issuer = widget.card?.issuer ?? 'Mandiri e-money';
+  late String issuer = widget.card?.issuer ?? widget.selectedIssuer ?? 'Mandiri e-money';
   late String? fingerprint = widget.card?.fingerprint;
   final nfc = NfcService();
   bool busy = false, scanning = false, cancelling = false, nfcDisabled = false;
@@ -105,6 +118,19 @@ class _CardEditorState extends State<_CardEditor> {
   EmoneyCard? get updateTarget => matched ?? widget.card;
   int scanGeneration = 0;
   String? error;
+  @override
+  void initState() {
+    super.initState();
+    if(widget.startScan) {
+      // The user already requested a scan on the card page. Start the native
+      // session as soon as the dialog is mounted, with no second tap or delay.
+      WidgetsBinding.instance.addPostFrameCallback((_){
+        if(mounted && (ModalRoute.of(context)?.isCurrent ?? false) && nfc.supportsBalance(issuer)) {
+          scan(checkBalance:true);
+        }
+      });
+    }
+  }
   @override
   void dispose() {
     if (scanning && !cancelling) { nfc.cancel().catchError((Object _) {}); }
@@ -175,7 +201,7 @@ class _CardEditorState extends State<_CardEditor> {
           nfcDisabled = e.code == 'NFC_DISABLED';
           error = switch (e.code) {
             'TIMEOUT' => tr(context,'Belum ada kartu terbaca. Lepas casing tebal, tempelkan satu kartu, lalu coba lagi.','No card detected. Remove thick cases, hold one card near the reader and retry.'),
-            'TAG_LOST' => tr(context,'Kartu terlepas saat dibaca. Tahan kartu di area NFC sampai selesai, lalu coba lagi.','Card connection lost. Hold the card still against the reader and retry.'),
+            'TAG_LOST' => tr(context,'Kartu terlepas sebelum saldo terbaca. Dekatkan lagi ke sensor hingga muncul hasil atau getaran.','Card connection lost. Hold the card still against the reader and retry.'),
             'NFC_IO' => tr(context,'Koneksi ke kartu terganggu. Jauhkan kartu lain dan coba lagi.','Card communication failed. Remove other cards and try again.'),
             'BUSY' => tr(context,'Sesi NFC sebelumnya belum selesai. Coba lagi.','The previous NFC session is still closing. Try again.'),
             'NFC_DISABLED' => tr(context,'Aktifkan NFC di pengaturan Android, lalu coba lagi.','Enable NFC in Android settings, then retry.'),
@@ -259,7 +285,7 @@ class _CardEditorState extends State<_CardEditor> {
     final check = widget.startScan;
     final target = updateTarget;
     final result = reading;
-    final disabled = busy || scanning || lookingUp;
+    final disabled = busy || scanning || cancelling || lookingUp;
     return PopScope(canPop: !busy, child: AlertDialog(
       title: Text(check
         ? tr(context,'Cek saldo kartu NFC','Check NFC card balance')
@@ -267,8 +293,13 @@ class _CardEditorState extends State<_CardEditor> {
       content: SizedBox(width: 380, child: SingleChildScrollView(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (check) ...[
-          Text(tr(context,'Cek saja atau simpan saldo terbaru ke catatan MoneyFlow. Saldo fisik kartu tidak berubah.','View only or save the latest balance to MoneyFlow. The physical card balance does not change.')),
-          const SizedBox(height: 12),
+          if(result==null) ...[
+            Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:250),
+              child:EmoneyCardFace(issuer:issuer,catalog:true))),
+            const SizedBox(height:12),
+          ],
+          Text(tr(context,'Cek saja atau simpan saldo terbaru ke MoneyFlow. Saldo fisik tidak berubah.','View only or save the latest balance to MoneyFlow. The physical balance does not change.')),
+          const SizedBox(height: 10),
           if (widget.card != null) ...[
             Text(widget.card!.name,style:const TextStyle(fontWeight:FontWeight.w600)),
             const SizedBox(height: 8),
@@ -279,7 +310,7 @@ class _CardEditorState extends State<_CardEditor> {
         ],
         DropdownButtonFormField<String>(initialValue:issuer,isExpanded:true,
           decoration:InputDecoration(labelText:tr(context,'Penerbit','Issuer')),
-          items:{...['Mandiri e-money','BCA Flazz','BNI TapCash','BRI Brizzi','JakCard','Lainnya'],issuer}
+          items:{...EmoneyCardDesign.issuers,issuer}
             .map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),
           onChanged:disabled || fingerprint!=null || (check && widget.card!=null) ? null : (v){
             setState(() { issuer=v??issuer; reading=null; matched=null; lookupComplete=false; error=null; });
@@ -308,13 +339,19 @@ class _CardEditorState extends State<_CardEditor> {
             Text(tr(context,'Pembacaan saldo otomatis belum tersedia untuk penerbit ini. Gunakan tambah kartu manual.','Automatic balance reading is unavailable for this issuer. Add the card manually.')),
         ] else Text(tr(context,'NFC belum didukung pada platform ini. Gunakan pencatatan manual.','NFC is unavailable on this platform. Use manual recording.')),
         if (scanning) ...[
-          const SizedBox(height:10),const LinearProgressIndicator(),
+          const SizedBox(height:12),
+          const LinearProgressIndicator(),
+          const SizedBox(height:8),
+          Text(tr(context,'Siap membaca kartu','Ready to read'),style:const TextStyle(fontWeight:FontWeight.w600)),
           Text(defaultTargetPlatform==TargetPlatform.iOS
-            ? tr(context,'Dekatkan kartu ke bagian atas iPhone dan tahan hingga selesai.','Hold the card near the top of your iPhone until finished.')
-            : tr(context,'Tempelkan satu kartu di belakang ponsel. Tahan hingga selesai.','Hold one card against the back of the phone until finished.')),
+            ? tr(context,'Dekatkan satu kartu ke bagian atas iPhone. Angkat saat saldo muncul atau ada getaran.','Bring one card near the top of your iPhone. Remove it when the balance appears or the phone vibrates.')
+            : tr(context,'Dekatkan satu kartu ke belakang ponsel. Angkat saat saldo muncul atau ada getaran.','Bring one card behind your phone. Remove it when the balance appears or the phone vibrates.')),
         ],
         if (check && result!=null) ...[
           const SizedBox(height:16),
+          Row(children:[Icon(Icons.check_circle_outline,color:Theme.of(context).colorScheme.primary,size:20),const SizedBox(width:7),
+            Expanded(child:Text(tr(context,'Saldo terbaca · kartu boleh diangkat','Balance read · remove the card'),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:13)))]),
+          const SizedBox(height:10),
           NfcBalancePreview(issuer:result.issuer,balance:result.balance,previousBalance:target?.balance),
           if (lookingUp) ...[
             const SizedBox(height:12),const LinearProgressIndicator(),

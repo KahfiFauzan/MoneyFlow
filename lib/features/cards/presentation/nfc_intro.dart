@@ -1,109 +1,132 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/fintech_surface.dart';
-import '../../../shared/flow_glyph.dart';
+import '../../../shared/horizontal_drag_region.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../data/nfc_service.dart';
+import 'emoney_card_face.dart';
 
-/// Shared by real card management and the isolated preview. No simulated
-/// NFC readings or fake balances.
-class NfcIntro extends StatelessWidget {
-  const NfcIntro({super.key, required this.onScan, required this.onAdd, this.preview = false});
-  final VoidCallback? onScan, onAdd;
+/// Shared by the real NFC page and the isolated preview. Catalog cards never
+/// show invented balances or invoke a native scan in preview mode.
+class NfcIntro extends StatefulWidget {
+  const NfcIntro({super.key,required this.onScan,required this.onAdd,this.preview=false});
+  final ValueChanged<String>? onScan,onAdd;
   final bool preview;
-  @override
-  Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      GlassHero(radius:20,child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        const Center(child:_NfcEmblem()),
-        const SizedBox(height: 16),
-        Text(tr(context,'Tempelkan kartu di belakang ponsel','Hold your card behind the phone'),textAlign:TextAlign.center,
-          style: const TextStyle(color: Color(0xFFF1F5FF), fontSize:21,fontWeight:FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text(tr(context,'Lihat saldo kartu yang kompatibel atau simpan saldo terbaru ke MoneyFlow. Tidak mengisi ulang kartu.','View a compatible card balance or save it to MoneyFlow. No card top-ups.'),textAlign:TextAlign.center,
-          style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 13, height: 1.45)),
-        const SizedBox(height: 16),
-        ShadButton(expands: true, height: 45, onPressed: onScan,
-          leading: const FlowGlyph(FlowGlyphKind.nfc, color: Color(0xFF142B50), size: 22),
-          child: Text(tr(context,'Cek saldo NFC','Check NFC balance'))),
-        if (onScan == null) Padding(padding: const EdgeInsets.only(top: 10),
-          child: Text(preview
-            ? tr(context,'Preview Chrome · membutuhkan HP fisik','Chrome preview · physical phone required')
-            : tr(context,'NFC tidak tersedia di platform ini.','NFC is unavailable on this platform.'),
-            style: const TextStyle(color: Color(0xFFCAD7ED), fontSize: 12))),
-      ])),
-      const SizedBox(height: 16),
-      FrostedSurface(radius:15,tintOpacity:.96,blurSigma:12,
-        padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr(context,'Kompatibilitas kartu','Card compatibility'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
-        const SizedBox(height:9),
-        for(final name in NfcService.balanceIssuers)
-          _compatibilityRow(context,name,const NfcService().supportsBalance(name)),
-        const SizedBox(height:12),const Divider(),const SizedBox(height:10),
-        Text(tr(context,'Cara menggunakan NFC','How to use NFC'),
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-        for (final item in [
-          (Icons.phone_android, tr(context,'Siapkan perangkat','Prepare your phone'),
-            tr(context,'Aktifkan NFC di Samsung. Gunakan iPhone dengan Core NFC dan izin yang sesuai.','Enable NFC on Samsung. Use an iPhone with Core NFC and appropriate entitlements.')),
-          (Icons.contactless_outlined, tr(context,'Tempelkan kartu','Hold the card nearby'),
-            tr(context,'Tempelkan satu kartu yang kompatibel dan tunggu tag dikenali.','Hold one compatible card near the reader and wait for identification.')),
-          (Icons.credit_card, tr(context,'Konfirmasi catatan','Confirm the record'),
-            tr(context,'Bandingkan saldo sebelumnya, lalu pilih cek saja atau perbarui catatan. Kartu lain dapat dicatat manual.','Compare the previous balance, then view only or update the record. Other cards can be recorded manually.')),
-        ]) ...[
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: colors.primary.withValues(alpha: .22))),
-              child: Center(child: FlowGlyph.fromMaterial(item.$1, size: 23, color: colors.primary))),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.$2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 3),
-              Text(item.$3, style: TextStyle(color: colors.mutedForeground, fontSize: 12, height: 1.4)),
-            ])),
-          ]),
-          const SizedBox(height: 13),
-        ],
-        if(onAdd != null) ShadButton.outline(expands: true, onPressed: onAdd,
-          child: Text(tr(context,'Tambah kartu manual','Add card manually'))),
-      ])),
-      const SizedBox(height: 12),
-      Text(tr(context,'Pembacaan saldo eksperimental: Android mendukung percobaan baca Mandiri, Flazz, BRIZZI, dan TapCash. iOS masih Mandiri dengan izin NFC. Kartu terenkripsi atau generasi lain mungkin belum terbaca. Tidak ada top-up atau perubahan saldo fisik.','Experimental balance reading: Android attempts Mandiri, Flazz, BRIZZI and TapCash. iOS remains Mandiri with NFC permission. Encrypted or other generations may not be readable. No top-ups or physical balance changes.'),
-        style: TextStyle(color: colors.mutedForeground, fontSize: 12, height: 1.45)),
-      const SizedBox(height: 16),
-    ]);
-  }
 
-  Widget _compatibilityRow(BuildContext context,String name,bool supported) {
-    final colors=ShadTheme.of(context).colorScheme;
-    return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
-      Icon(supported?Icons.check_circle_outline:Icons.info_outline,size:18,color:supported?colors.primary:colors.mutedForeground),
-      const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontSize:13))),
-      Text(supported?tr(context,'Eksperimental','Experimental'):tr(context,'Catat manual','Manual record'),
-        style:TextStyle(fontSize:11,color:colors.mutedForeground)),
-    ]));
-  }
+  @override
+  State<NfcIntro> createState()=>_NfcIntroState();
 }
 
-class _NfcEmblem extends StatelessWidget {
-  const _NfcEmblem();
-  @override Widget build(BuildContext context)=>SizedBox(
-    height:158,width:230,
-    child:Center(
-      child:Stack(alignment:Alignment.center,children:[
-        for(final size in [148.0,120.0,92.0])Container(width:size,height:size,
-          decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0xFF8AB4E3).withValues(alpha:.22)))),
-        TweenAnimationBuilder<double>(
-          tween:Tween(begin:0.0,end:1.0),duration:motionDuration(context,500),curve:Curves.easeOutCubic,
-          builder:(context,value,child)=>Transform.rotate(angle:-.12*value,
-            child:Transform.translate(offset:Offset(0,9*(1-value)),child:child)),
-          child:FrostedSurface(navy:true,radius:16,tintOpacity:.76,blurSigma:10,liquid:true,
-            child:const SizedBox(width:126,height:78,child:Center(child:Icon(Icons.contactless_outlined,color:Color(0xFFE2F0FF),size:42)))),
-        ),
-      ]),
-    ),
-  );
+class _NfcIntroState extends State<NfcIntro> {
+  static const issuers=EmoneyCardDesign.issuers;
+  final controller=PageController(viewportFraction:.88);
+  int selected=0;
+
+  @override
+  void dispose() { controller.dispose(); super.dispose(); }
+
+  void select(int index) {
+    if(index<0 || index>=issuers.length || !controller.hasClients) return;
+    controller.animateToPage(index,duration:motionDuration(context,260),curve:Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors=ShadTheme.of(context).colorScheme;
+    final issuer=issuers[selected];
+    final supported=const NfcService().supportsBalance(issuer);
+    final canScan=widget.onScan!=null && supported && !widget.preview;
+    final supportedOnDevice=const NfcService().supportedPlatform;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      FrostedSurface(radius:20,tintOpacity:.96,blurSigma:12,padding:const EdgeInsets.fromLTRB(14,18,14,16),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Container(width:42,height:42,decoration:BoxDecoration(
+              color:colors.primary.withValues(alpha:.10),borderRadius:BorderRadius.circular(13)),
+              child:Icon(Icons.contactless_outlined,color:colors.primary,size:25)),
+            const SizedBox(width:12),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(tr(context,'Pindai kartu','Scan a card'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w700,letterSpacing:-.5)),
+              const SizedBox(height:3),
+              Text(tr(context,'Pilih jenis kartu e-money','Choose a stored-value card'),style:TextStyle(fontSize:12,color:colors.mutedForeground)),
+            ])),
+          ]),
+          const SizedBox(height:16),
+          Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
+            child:LayoutBuilder(builder:(context,bounds){
+              final height=(bounds.maxWidth*.88-14)*202/320+14;
+              return SizedBox(height:height,child:HorizontalDragRegion(child:PageView.builder(
+                key:const ValueKey('nfc-card-carousel'),
+                controller:controller,
+                itemCount:issuers.length,
+                onPageChanged:(index)=>setState(()=>selected=index),
+                itemBuilder:(context,index){
+                  final active=index==selected;
+                  final name=issuers[index];
+                  return Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:7),
+                    child:AnimatedScale(scale:active?1:.91,duration:motionDuration(context,220),
+                      curve:Curves.easeOutCubic,child:Semantics(button:true,selected:active,
+                        label:tr(context,'Pilih $name','Select $name'),
+                        child:GestureDetector(key:ValueKey('nfc-issuer-$index'),onTap:(){
+                          if(active && canScan) {widget.onScan!(name);} else {select(index);}
+                        },child:EmoneyCardFace(issuer:name,catalog:true)))));
+                },
+              )));
+            }))),
+          Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+            IconButton(tooltip:tr(context,'Kartu sebelumnya','Previous card'),onPressed:selected>0?()=>select(selected-1):null,
+              icon:const Icon(Icons.chevron_left)),
+            for(var index=0;index<issuers.length;index++)
+              GestureDetector(onTap:()=>select(index),child:Padding(padding:const EdgeInsets.symmetric(horizontal:3,vertical:12),
+                child:AnimatedContainer(duration:motionDuration(context,180),width:index==selected?19:6,height:6,
+                  decoration:BoxDecoration(color:index==selected?colors.primary:colors.mutedForeground.withValues(alpha:.28),
+                    borderRadius:BorderRadius.circular(6))))),
+            IconButton(tooltip:tr(context,'Kartu berikutnya','Next card'),onPressed:selected<issuers.length-1?()=>select(selected+1):null,
+              icon:const Icon(Icons.chevron_right)),
+          ]),
+          Row(children:[
+            Expanded(child:Text(issuer,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:16))),
+            Flexible(child:Text(widget.preview || !supportedOnDevice
+              ? tr(context,'Perangkat fisik','Physical device')
+              : supported ? tr(context,'NFC · eksperimental','NFC · experimental') : tr(context,'Manual','Manual'),
+              textAlign:TextAlign.end,style:TextStyle(color:colors.mutedForeground,fontSize:11))),
+          ]),
+          const SizedBox(height:7),
+          Text(tr(context,'Geser kartu untuk memilih. Ketuk kartu atau tombol scan, lalu dekatkan satu kartu fisik ke NFC.','Swipe to choose. Tap the card or scan button, then bring one physical card near NFC.'),
+            style:TextStyle(color:colors.mutedForeground,fontSize:12,height:1.45)),
+          const SizedBox(height:14),
+          ShadButton(expands:true,height:46,onPressed:canScan?()=>widget.onScan!(issuer):null,
+            leading:const Icon(Icons.contactless_outlined,size:20),child:Text(tr(context,'Cek saldo NFC','Check NFC balance'))),
+          if(!canScan) Padding(padding:const EdgeInsets.only(top:9),
+            child:Text(widget.preview
+              ? tr(context,'Preview Chrome · scan memerlukan HP fisik.','Chrome preview · scanning requires a physical phone.')
+              : !supportedOnDevice
+                ? tr(context,'NFC tidak tersedia di platform ini.','NFC is unavailable on this platform.')
+                : tr(context,'Penerbit ini belum mendukung pembacaan saldo di perangkat ini. Catat manual.','Balance reading for this issuer is unavailable on this device. Record manually.'),
+              style:TextStyle(color:colors.mutedForeground,fontSize:12,height:1.4))),
+          if(widget.onAdd!=null)...[
+            const SizedBox(height:8),
+            ShadButton.outline(expands:true,onPressed:()=>widget.onAdd!(issuer),
+              child:Text(tr(context,'Tambah kartu manual','Add card manually'))),
+          ],
+        ])),
+      const SizedBox(height:12),
+      FrostedSurface(radius:14,tintOpacity:.96,blurSigma:8,padding:const EdgeInsets.all(13),child:Row(
+        crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Icon(Icons.info_outline,color:colors.mutedForeground,size:19),
+          const SizedBox(width:10),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(tr(context,'Sentuh, baca, selesai','Tap, read, done'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+            const SizedBox(height:4),
+            Text(tr(context,'Baca saldo segera saat kartu terdeteksi. Angkat setelah saldo muncul atau ponsel bergetar. Beberapa kartu perlu tetap berada dekat sensor sedikit lebih lama.','Reading starts when the card is detected. Remove it when the balance appears or the phone vibrates. Some cards need a little longer near the reader.'),
+              style:TextStyle(fontSize:12,height:1.45,color:colors.mutedForeground)),
+            const SizedBox(height:5),
+            Text(tr(context,'Hanya baca saldo, bukan top-up. Android: empat penerbit kompatibel; iOS: Mandiri dengan izin NFC.','Read-only, no top-up. Android: four compatible issuers; iOS: Mandiri with NFC permission.'),
+              style:TextStyle(fontSize:11,height:1.4,color:colors.mutedForeground)),
+          ])),
+        ])),
+      const SizedBox(height:18),
+    ]);
+  }
 }

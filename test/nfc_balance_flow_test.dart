@@ -8,6 +8,7 @@ import 'package:moneyflow/features/cards/data/nfc_service.dart';
 import 'package:moneyflow/features/cards/domain/emoney_card.dart';
 import 'package:moneyflow/features/cards/presentation/cards_section.dart';
 import 'package:moneyflow/features/cards/presentation/nfc_balance_preview.dart';
+import 'package:moneyflow/features/cards/presentation/emoney_card_face.dart';
 
 class _Cards extends Fake implements CardRepository {
   _Cards(this.card);
@@ -52,10 +53,14 @@ void main(){
     final token=List.filled(64,'a').join();
     final cards=_Cards(EmoneyCard(id:'card-1',name:'Kartu tol',issuer:'Mandiri e-money',
       balance:150000,fingerprint:token));
-    messenger.setMockMethodCallHandler(NfcService.channel,(call)async=>switch(call.method){
-      'status'=>'available',
-      'readBalance'=>{'issuer':'Mandiri e-money','fingerprint':token,'balance':125000},
-      _=>null,
+    int readCalls=0;
+    messenger.setMockMethodCallHandler(NfcService.channel,(call)async{
+      if(call.method=='readBalance'){
+        expect(call.arguments['issuer'],'Mandiri e-money');
+        readCalls++;
+        return {'issuer':'Mandiri e-money','fingerprint':token,'balance':125000};
+      }
+      return call.method=='status'?'available':null;
     });
     addTearDown((){
       tester.view.resetPhysicalSize();
@@ -70,13 +75,13 @@ void main(){
       await tester.ensureVisible(open);
       await tester.tap(open);
       await tester.pumpAndSettle();
-      final button=find.text('Cek saldo via NFC');
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
+      // Opening the selected issuer starts reading without a second tap.
       expect(find.text('Rp 125.000'),findsOneWidget);
+      expect(find.text('Saldo terbaca · kartu boleh diangkat'),findsOneWidget);
     }
+    expect(find.byKey(const ValueKey('saved-nfc-card-card-1')),findsOneWidget);
     await scan();
+    expect(readCalls,1);
     expect(cards.refreshes,0);
     expect(cards.adds,0);
     await tester.tap(find.text('Tutup tanpa menyimpan'));
@@ -86,9 +91,51 @@ void main(){
     await scan();
     await tester.tap(find.text('Perbarui saldo'));
     await tester.pumpAndSettle();
+    expect(readCalls,2);
     expect(cards.refreshes,1);
     expect(cards.adds,0);
     expect(cards.savedBalance,125000);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('issuer carousel selects Flazz and begins the matching NFC session in one tap',(tester)async{
+    tester.view.physicalSize=const Size(390,844);
+    tester.view.devicePixelRatio=1;
+    debugDefaultTargetPlatformOverride=TargetPlatform.android;
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final token=List.filled(64,'b').join();
+    final cards=_Cards(EmoneyCard(id:'flazz-1',name:'Kartu harian',issuer:'BCA Flazz',balance:90000,fingerprint:token));
+    final calls=<String>[];
+    messenger.setMockMethodCallHandler(NfcService.channel,(call)async{
+      if(call.method=='status') return 'available';
+      if(call.method=='readBalance'){
+        calls.add(call.arguments['issuer'] as String);
+        return {'issuer':'BCA Flazz','fingerprint':token,'balance':123000};
+      }
+      return null;
+    });
+    addTearDown((){
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      debugDefaultTargetPlatformOverride=null;
+      messenger.setMockMethodCallHandler(NfcService.channel,null);
+    });
+    await tester.pumpWidget(_app(CardsSection(repository:cards)));
+    await tester.pumpAndSettle();
+    expect(EmoneyCardDesign.preset('BCA Flazz').id,'flazz');
+    await tester.tap(find.byTooltip('Kartu berikutnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('BCA Flazz'),findsWidgets);
+    expect(calls,isEmpty);
+    await tester.tap(find.text('Cek saldo NFC'));
+    await tester.pumpAndSettle();
+    expect(calls,['BCA Flazz']);
+    expect(find.text('Rp 123.000'),findsOneWidget);
+    expect(cards.refreshes,0);
+    expect(cards.adds,0);
+    await tester.ensureVisible(find.text('Tutup tanpa menyimpan'));
+    await tester.tap(find.text('Tutup tanpa menyimpan'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
   });
 }
