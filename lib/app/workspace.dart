@@ -234,12 +234,11 @@ class _WorkspaceState extends State<Workspace> {
         child:FinancingNotificationSync(service:reminders,plans:bills,child:child));
       if (MediaQuery.sizeOf(context).width >= 820) return sync(stack);
       final showDock=MediaQuery.viewInsetsOf(context).bottom==0;
-      final reserve=81.0+MediaQuery.paddingOf(context).bottom;
-      return sync(Stack(children:[
-        Positioned.fill(bottom:showDock&&selected!=0?reserve:0,child:stack),
-        if(showDock)Positioned(left:0,right:0,bottom:0,child:MobileDock(
+      return sync(Column(children:[
+        Expanded(child:stack),
+        if(showDock)MobileDock(
           selected:selected,assistantIndex:4,onSelect:(value){if(value==4){openAssistant();}else{setState(()=>selected=value);}},
-          onAdd:()=>addEntry(values),onExplore:openExplore)),
+          onAdd:()=>addEntry(values),onExplore:openExplore),
       ]));
       });
       });

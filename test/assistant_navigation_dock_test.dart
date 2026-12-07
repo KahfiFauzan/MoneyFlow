@@ -17,7 +17,7 @@ void main(){
     await tester.tap(find.text('Beranda'));await tester.pumpAndSettle();
     expect(page,0);
     expect(tester.widget<AnimatedOpacity>(opacity).opacity,1);
-    await tester.tap(find.text('AI'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Asisten'));await tester.pumpAndSettle();
     expect(page,6);expect(tester.widget<AnimatedOpacity>(opacity).opacity,1);
     expect(tester.takeException(),isNull);
   });

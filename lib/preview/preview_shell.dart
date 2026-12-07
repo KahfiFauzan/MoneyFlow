@@ -360,10 +360,10 @@ class _PreviewShellState extends State<PreviewShell> {
               selected:navPages.indexOf(page),onSelect:(i)=>select(navPages[i])),
             const VerticalDivider(width:1),
           ],
-          Expanded(child:Stack(children:[
-            Positioned.fill(bottom:!wide&&page!=0&&MediaQuery.viewInsetsOf(context).bottom==0?81:0,child:MotionPageStack(index:page,children:views)),
-            if(!wide&&MediaQuery.viewInsetsOf(context).bottom==0)Positioned(left:0,right:0,bottom:0,
-              child:MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),onExplore:openExplore)),
+          Expanded(child:Column(children:[
+            Expanded(child:MotionPageStack(index:page,children:views)),
+            if(!wide&&MediaQuery.viewInsetsOf(context).bottom==0)
+              MobileDock(selected:page,assistantIndex:6,onSelect:select,onAdd:()=>record(),onExplore:openExplore),
           ])),
         ])),
       ])),

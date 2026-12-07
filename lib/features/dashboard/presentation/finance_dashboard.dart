@@ -6,6 +6,7 @@ import '../../../shared/app_identity.dart';
 import '../../../shared/moneyflow_language.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../shared/flow_glyph.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../profile/data/profile_photo_store.dart';
 import '../../finance/domain/finance_entry.dart';
 import '../../finance/domain/finance_summary.dart';
@@ -44,7 +45,7 @@ class FinanceDashboard extends StatelessWidget {
     final c = ShadTheme.of(context).colorScheme;
     const gap = SizedBox(height: 20);
     final actions = [
-      (tr(context,'Catat transaksi','Record'),Icons.add_rounded,onAdd),
+      (tr(context,'Catat transaksi','Record'),Icons.edit_note_rounded,onAdd),
       (tr(context,'Transfer','Transfer'),Icons.swap_horiz_rounded,onTransfer),
       (tr(context,'Tagihan','Bills'),Icons.receipt_long_outlined,onBills??onSubscriptions),
       (tr(context,'Cek saldo NFC','NFC balance'),Icons.contactless_outlined,onNfc),
@@ -80,7 +81,7 @@ class FinanceDashboard extends StatelessWidget {
       if(mobile) {
         return SingleChildScrollView(
         key:const ValueKey('moneyflow-dashboard-v5'),
-        padding:EdgeInsets.fromLTRB(16,8,16,86+MediaQuery.paddingOf(context).bottom),
+        padding:const EdgeInsets.fromLTRB(16,8,16,12),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           greeting,const SizedBox(height:12),
           _CompactBalance(summary:summary,hidden:hidden,onToggle:onToggle,onAnalytics:onAnalytics),
@@ -133,7 +134,7 @@ class FinanceDashboard extends StatelessWidget {
       ]);
       return SingleChildScrollView(
         key:const ValueKey('moneyflow-dashboard-v5'),
-        padding:EdgeInsets.fromLTRB(mobile?18:30,mobile?14:24,mobile?18:30,mobile?110:30),
+        padding:EdgeInsets.fromLTRB(mobile?18:30,mobile?14:24,mobile?18:30,24),
         child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1280),
           child:stack([
             greeting,const SizedBox(height:20),
@@ -245,9 +246,8 @@ class _Action extends StatelessWidget{
       return PressMotion(enabled:onTap!=null,child:Material(type:MaterialType.transparency,
         child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(8),child:Padding(
           padding:const EdgeInsets.symmetric(vertical:4),child:Column(children:[
-            Container(width:42,height:42,decoration:BoxDecoration(
-              color:primary?c.primary:c.muted,borderRadius:BorderRadius.circular(12)),
-              child:FlowGlyph.fromMaterial(icon,size:22,color:primary?c.primaryForeground:fg)),
+            SizedBox(width:48,height:48,child:FrostedSurface(radius:14,liquid:true,tintOpacity:.70,blurSigma:9,
+              child:Center(child:FlowGlyph.fromMaterial(icon,size:23,color:onTap==null?fg:c.primary)))),
             const SizedBox(height:5),
             SizedBox(height:27,child:Center(child:Text(label,textAlign:TextAlign.center,maxLines:2,
               style:TextStyle(fontSize:11,height:1.2,color:fg,fontWeight:FontWeight.w500)))),

@@ -42,7 +42,7 @@ class MobileDock extends StatelessWidget {
                 Expanded(child:Center(child:_RecordAction(onTap:onAdd))),
                 Expanded(child:_DockItem(label:tr(context,'Jelajah','Explore'),
                   glyph:FlowGlyphKind.explore,selected:false,onTap:onExplore)),
-                Expanded(child:_DockItem(label:'AI',glyph:FlowGlyphKind.assistant,
+                Expanded(child:_DockItem(label:tr(context,'Asisten','Assistant'),glyph:FlowGlyphKind.assistant,
                   selected:active==4,onTap:()=>onSelect(assistantIndex))),
               ]))),
             ]);
@@ -66,7 +66,7 @@ class _DockItem extends StatelessWidget {
       child: PressMotion(child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           AnimatedScale(scale: selected ? 1.11 : 1.0, duration: motionDuration(context, 190),
-            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 22, color: ink, selected: selected)),
+            curve: Curves.easeOutCubic, child: FlowGlyph(glyph, size: 21, color: ink, selected: selected)),
           const SizedBox(height: 3),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown,
             child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, height: 1.05, color: ink,
@@ -94,7 +94,7 @@ class _RecordAction extends StatelessWidget {
             boxShadow: contrast ? null : [BoxShadow(color: Colors.black.withValues(alpha: .14),
               blurRadius: 8, offset: const Offset(0,3))]),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            FlowGlyph(FlowGlyphKind.add, size: 22, color: ink),
+            FlowGlyph(FlowGlyphKind.record, size: 22, color: ink),
             const SizedBox(height: 2),
             Text(tr(context,'Catat','Record'), style: TextStyle(color: ink,
               fontWeight: FontWeight.w600, fontSize: 10, height: 1.05)),

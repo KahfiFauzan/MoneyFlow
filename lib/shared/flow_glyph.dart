@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Locally bundled Lucide outline vectors, with the same navigation API.
-enum FlowGlyphKind { home, wallet, bills, explore, add, reports, calendar,
+/// Local thin Tabler interface vectors, with Lucide for secondary tools.
+enum FlowGlyphKind { home, wallet, bills, explore, add, record, reports, calendar,
   repeat, assistant, nfc, phone, card, transfer, arrow, help }
 
 class FlowGlyph extends StatelessWidget {
@@ -18,6 +18,7 @@ class FlowGlyph extends StatelessWidget {
       Icons.receipt_long_outlined => FlowGlyphKind.bills,
       Icons.grid_view_rounded => FlowGlyphKind.explore,
       Icons.add_rounded || Icons.add_circle_outline => FlowGlyphKind.add,
+      Icons.edit_note_rounded => FlowGlyphKind.record,
       Icons.pie_chart_outline || Icons.bar_chart_outlined => FlowGlyphKind.reports,
       Icons.calendar_month_outlined => FlowGlyphKind.calendar,
       Icons.repeat_rounded => FlowGlyphKind.repeat,
@@ -36,19 +37,20 @@ class FlowGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path=switch(kind){
-      FlowGlyphKind.home => 'house',
-      FlowGlyphKind.wallet => 'wallet',
-      FlowGlyphKind.bills => 'receipt',
-      FlowGlyphKind.explore => 'layout-grid',
-      FlowGlyphKind.add => 'plus',
+      FlowGlyphKind.home => 'tabler-home',
+      FlowGlyphKind.wallet => 'tabler-wallet',
+      FlowGlyphKind.bills => 'tabler-file-invoice',
+      FlowGlyphKind.explore => 'tabler-layout-grid',
+      FlowGlyphKind.add => 'tabler-plus',
+      FlowGlyphKind.record => 'tabler-pencil-plus',
       FlowGlyphKind.reports => 'chart-no-axes-column',
       FlowGlyphKind.calendar => 'calendar-days',
       FlowGlyphKind.repeat => 'repeat',
-      FlowGlyphKind.assistant => 'message-circle',
-      FlowGlyphKind.nfc => 'nfc',
+      FlowGlyphKind.assistant => 'tabler-sparkles',
+      FlowGlyphKind.nfc => 'tabler-nfc',
       FlowGlyphKind.phone => 'smartphone',
       FlowGlyphKind.card => 'credit-card',
-      FlowGlyphKind.transfer => 'arrow-left-right',
+      FlowGlyphKind.transfer => 'tabler-arrows-exchange',
       FlowGlyphKind.arrow => 'chevron-right',
       FlowGlyphKind.help => 'info',
     };
