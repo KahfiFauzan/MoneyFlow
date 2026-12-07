@@ -4,7 +4,7 @@ import '../../../core/formatters.dart';
 import '../domain/subscription.dart';
 import 'service_mark.dart';
 import 'subscription_editor.dart';
-import 'subscription_carousel.dart';
+import '../../../shared/fintech_surface.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   const SubscriptionsPage({super.key, required this.rows, required this.wallets,
@@ -121,7 +121,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text('Langganan', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -1.2))),
+              fontSize:21,fontWeight:FontWeight.w600,letterSpacing:-.25))),
             ShadButton.outline(onPressed: busy || widget.wallets.isEmpty ? null : () => edit(),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.add, size: 18), SizedBox(width: 4), Text('Tambah'),
@@ -133,35 +133,26 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
             items:[const DropdownMenuItem(value:'',child:Text('Semua dompet')),
               for(final name in names)DropdownMenuItem(value:name,child:Text(name,overflow:TextOverflow.ellipsis))],
             onChanged:busy?null:(v)=>setState(()=>walletFilter=v==''?null:v)),
-          const SizedBox(height: 24),
-          Text('Estimasi biaya per bulan', style: TextStyle(color: scheme.mutedForeground, fontSize: 13)),
-          const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-            child: Text(idr(monthly), style: const TextStyle(fontSize: 39, fontWeight: FontWeight.w600, letterSpacing: -1.4))),
-          const SizedBox(height: 8),
-          Text('${active.length} aktif  ·  ${idr(monthly * 12)} / tahun',
-            style: TextStyle(color: scheme.mutedForeground, fontSize: 13)),
-          const SizedBox(height: 24),
-          Container(padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: scheme.muted, borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              Icon(Icons.calendar_today_outlined, size: 22, color: scheme.foreground),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Jatuh tempo hingga 7 hari ke depan', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
-                const SizedBox(height: 3),
-                Text('${upcoming.length} tagihan, termasuk yang lewat jatuh tempo', style: TextStyle(fontSize: 11, color: scheme.mutedForeground)),
-              ])),
-              const SizedBox(width: 8),
-              Flexible(child: Text(idr(dueAmount), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
+          const SizedBox(height:16),
+          FrostedSurface(radius:15,tintOpacity:.97,blurSigma:10,liquid:true,padding:const EdgeInsets.all(14),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Text('Estimasi biaya per bulan',style:TextStyle(color:scheme.mutedForeground,fontSize:12)),
+              const SizedBox(height:5),
+              FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(idr(monthly),
+                style:const TextStyle(fontSize:28,fontWeight:FontWeight.w600,letterSpacing:-.45))),
+              const SizedBox(height:5),
+              Text('${active.length} aktif · ${idr(monthly*12)} / tahun',style:TextStyle(color:scheme.mutedForeground,fontSize:12)),
+              const SizedBox(height:12),Divider(height:1,color:scheme.border),const SizedBox(height:12),
+              Row(children:[
+                Icon(Icons.calendar_today_outlined,size:20,color:scheme.primary),const SizedBox(width:9),
+                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  const Text('Jatuh tempo 7 hari',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+                  Text('${upcoming.length} tagihan termasuk terlambat',style:TextStyle(fontSize:11,color:scheme.mutedForeground)),
+                ])),
+                Flexible(child:Text(idr(dueAmount),textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.w600))),
+              ]),
             ])),
-          if (active.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            const Text('Tagihan berikutnya', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
-            SubscriptionCarousel(rows: active, onSelect: (row) { if (!busy) details(row); }),
-          ],
-          const SizedBox(height: 26),
+          const SizedBox(height:18),
           Row(children: [
             _Filter(label: 'Aktif (${active.length})', selected: !showPaused, onTap: () => setState(() => showPaused = false)),
             const SizedBox(width: 20),
@@ -175,10 +166,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 ? 'Buat dompet terlebih dahulu untuk menambahkan langganan.'
                 : 'Belum ada langganan. Tambahkan layanan yang ingin kamu catat.',
               style: TextStyle(color: scheme.mutedForeground))),
-          for (final row in visible) ...[
-            _SubscriptionRow(row: row, now: now, onTap: busy ? null : () => details(row)),
-            const Divider(height: 1),
-          ],
+          for(final row in visible)
+            Padding(padding:const EdgeInsets.only(top:8),child:Material(color:scheme.card,borderRadius:BorderRadius.circular(12),
+              child:Container(decoration:BoxDecoration(border:Border.all(color:scheme.border),borderRadius:BorderRadius.circular(12)),
+                padding:const EdgeInsets.symmetric(horizontal:11),child:_SubscriptionRow(row:row,now:now,onTap:busy?null:()=>details(row))))),
           const SizedBox(height: 18),
           Text('Perkiraan bulanan menyetarakan biaya mingguan dan tahunan. Tidak ada tagihan atau debit otomatis.',
             style: TextStyle(fontSize: 11, color: scheme.mutedForeground, height: 1.5)),

@@ -9,8 +9,9 @@ import 'transaction_list.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key, required this.entries, required this.onAdd,
-    required this.onEdit, required this.onDelete});
+    required this.onEdit, required this.onDelete,this.walletNames=const []});
   final List<FinanceEntry> entries;
+  final List<String> walletNames;
   final VoidCallback onAdd;
   final ValueChanged<FinanceEntry> onEdit, onDelete;
   @override
@@ -29,7 +30,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final wallets = widget.entries.map((e) => e.wallet).where((s) => s.isNotEmpty).toSet().toList()..sort();
+    final wallets = {...widget.walletNames,...widget.entries.map((e)=>e.wallet)}.where((s)=>s.isNotEmpty).toList()..sort();
     final selectedWallet = wallets.contains(wallet) ? wallet : null;
     final rows = TransactionFilters(query:search.text,kind:kind,period:period,wallet:selectedWallet).apply(widget.entries, now);
     final summary = FinanceSummary(rows,now:now);

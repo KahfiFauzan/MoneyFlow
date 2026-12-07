@@ -29,6 +29,8 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/financing/data/financing_repository.dart';
 import '../features/financing/domain/financing_plan.dart';
 import '../features/financing/presentation/financing_page.dart';
+import '../features/financing/presentation/obligations_workspace.dart';
+import '../features/subscriptions/presentation/subscriptions_page.dart';
 import '../features/financing/data/financing_notifications.dart';
 import '../shared/moneyflow_language.dart';
 import '../shared/fintech_surface.dart';
@@ -54,6 +56,7 @@ class _WorkspaceState extends State<Workspace> {
   late final entries = repository.watchEntries();
   late final wallets = repository.watchWallets();
   late final recurring = subscriptions.watch();
+  late final obligationSubscriptions = subscriptions.watch();
   late final financing = FinancingRepository(widget.user.uid);
   late final financingStream = financing.watch();
   late final reminders=FinancingNotifications(widget.user.uid);
@@ -63,6 +66,9 @@ class _WorkspaceState extends State<Workspace> {
   late String budgetMonth = monthKey(DateTime.now());
   late Stream<int?> budgetStream = repository.watchBudget(DateTime.now());
   int selected = 0;
+  int obligationTab=1;
+  String? obligationWallet;
+  void showObligations({int tab=1,String? wallet})=>setState((){obligationTab=tab;obligationWallet=wallet;selected=5;});
   int beforeAssistant = 0;
   void openAssistant(){if(selected!=4){setState((){beforeAssistant=selected;selected=4;});}}
   void closeAssistant()=>setState(()=>selected=beforeAssistant);
@@ -103,7 +109,7 @@ class _WorkspaceState extends State<Workspace> {
       case GuideDestination.home: setState(()=>selected=0);
       case GuideDestination.wallets: setState(()=>selected=2);
       case GuideDestination.record: addEntry(guideWallets);
-      case GuideDestination.bills: setState(()=>selected=5);
+      case GuideDestination.bills: showObligations();
       case GuideDestination.simulation: openFinancingEditor(context,onSave:financing.save,simulationOnly:true);
       case GuideDestination.calendar: openCalendar(guideWallets);
       case GuideDestination.assistant: openAssistant();
@@ -111,7 +117,7 @@ class _WorkspaceState extends State<Workspace> {
   }
   void openGuide()=>showMoneyFlowGuide(context,navigateGuide);
   List<FinanceEntry> recentEntries = const [];
-  List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Bills & installments'] : const ['Ringkasan','Transaksi','Dompet','Analitik','Asisten','Tagihan & cicilan'];
+  List<String> get labels => MoneyFlowLanguage.maybeOf(context)?.english == true ? const ['Overview','Transactions','Wallets','Analytics','Assistant','Subscriptions & installments'] : const ['Ringkasan','Transaksi','Dompet','Laporan','Asisten','Langganan & cicilan'];
   static const icons = [Icons.home_outlined, Icons.receipt_long_outlined,
     Icons.account_balance_wallet_outlined, Icons.bar_chart_outlined, Icons.chat_bubble_outline, Icons.receipt_long_outlined];
   Future<void> addEntry(List<Wallet> values, {FinanceEntry? entry, String? initialWallet, DateTime? initialDate}) async {
@@ -121,7 +127,7 @@ class _WorkspaceState extends State<Workspace> {
       return;
     }
     await openTransactionEditor(context, repository, values, entry: entry, initialWallet: initialWallet, initialDate: initialDate, recent: recentEntries,
-      onSubscription:(wallet)=>openSubscriptions(values,initialWallet:wallet),
+      onSubscription:(wallet)=>showObligations(tab:0,wallet:wallet),
       onInstallment:()=>openFinancingEditor(context,onSave:financing.save));
   }
   Future<void> deleteEntry(FinanceEntry entry) async {
@@ -143,17 +149,17 @@ class _WorkspaceState extends State<Workspace> {
     MaterialPageRoute(builder: (_) => CalendarScreen(finance: repository, subscriptions: subscriptions,
       onRecord: (date) => addEntry(values, initialDate: date),
       onRecurring: () => openSubscriptions(values), financing:financing.watch(),
-      onBills:(){Navigator.of(context).pop();setState(()=>selected=5);})));
+      onBills:(){Navigator.of(context).pop();showObligations();})));
 
   void openExplore()=>openExploreSheet(context, [
-            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>setState(()=>selected=5)),
+            ExploreAction(tr(context,'Tagihan & cicilan','Bills & installments'),Icons.receipt_long_outlined,()=>showObligations()),
             ExploreAction('Transaksi', Icons.receipt_long_outlined, () => setState(() => selected = 1)),
             ExploreAction('Simulasi cicilan',Icons.calculate_outlined,()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true)),
             ExploreAction('Laporan',Icons.pie_chart_outline,()=>setState(()=>selected=3)),
             ExploreAction(tr(context,'Evaluasi pengeluaran','Spending review'),Icons.insights_rounded,openReview),
             ExploreAction('Panduan pengguna',Icons.help_outline,openGuide,group:ExploreGroup.settings),
             ExploreAction('Bahasa / Language',Icons.language,()=>openLanguageMenu(context),group:ExploreGroup.settings),
-            ExploreAction('Langganan', Icons.repeat_rounded, () => openSubscriptions(guideWallets)),
+            ExploreAction('Langganan', Icons.repeat_rounded, () => showObligations(tab:0)),
             ExploreAction('Kalender', Icons.calendar_month_outlined, () => openCalendar(guideWallets)),
             ExploreAction('NFC & kartu e-money', Icons.nfc, () => openEmoneyCards(context, cards)),
             ExploreAction(tr(context,'Profil','Profile'),Icons.person_outline,editProfilePhoto,group:ExploreGroup.settings),
@@ -180,18 +186,18 @@ class _WorkspaceState extends State<Workspace> {
           onTransactions: () => setState(() => selected = 1),
           onAnalytics: () => setState(() => selected = 3),
           onWallets: () => setState(() => selected = 2),
-          onSubscriptions: () => openSubscriptions(values),
-          onBills: () => setState(() => selected = 5), financing: bills,
+          onSubscriptions: () => showObligations(tab:0),
+          onBills: () => showObligations(), financing: bills,
           onSimulation:()=>openFinancingEditor(context,onSave:financing.save,simulationOnly:true),
           onCalendar:()=>openCalendar(values),onGuide:openGuide,onAssistant:openAssistant,onExplore:openExplore,
           onNfc:()=>openEmoneyCards(context,cards),
           onTransfer: values.length < 2 ? null : () => openTransactionEditor(context, repository, values, transfer: true, recent: recentEntries)),
-        TransactionsPage(entries: summary.sorted, onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
+        TransactionsPage(entries:summary.sorted,walletNames:values.map((w)=>w.name).toList(),onAdd: () => addEntry(values), onEdit: (e) => addEntry(values, entry: e), onDelete: deleteEntry),
         WalletsPage(wallets: values, summary: summary, accountName: widget.user.displayName, onAdd: () => addWalletDialog(context, repository, accountName: widget.user.displayName),
           onRecord: (wallet) => addEntry(values, initialWallet: wallet.name),
           onTransfer: values.length < 2 ? null : (wallet) => openTransactionEditor(context, repository, values, transfer: true, initialWallet: wallet.name, recent: recentEntries),
-          onRecurring: () => openSubscriptions(values), onAnalytics: () => setState(() => selected = 3),
-          onRecurringFor:(wallet)=>openSubscriptions(values,initialWallet:wallet.name),
+          onRecurring: () => showObligations(tab:0), onAnalytics: () => setState(() => selected = 3),
+          onRecurringFor:(wallet)=>showObligations(tab:0,wallet:wallet.name),
           onAnalyticsFor:(wallet)=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>Scaffold(
             appBar:AppBar(title:Text(wallet.name)),body:SafeArea(top:false,child:AnalyticsPage(
               summary:summary,initialWallet:wallet.name,wallets:values.map((w)=>w.name).toList()))))),
@@ -201,13 +207,20 @@ class _WorkspaceState extends State<Workspace> {
         StreamBuilder(stream: recurring, builder: (context, subscriptionSnapshot) =>
             AssistantPage(summary: summary, accountName: widget.user.displayName, budget: activeBudget,
               wallets: values, subscriptions: subscriptionSnapshot.hasError ? null : subscriptionSnapshot.data, financing: bills)),
-        if (billSnapshot.hasError) const Center(child: Padding(padding: EdgeInsets.all(24),
-          child: Text('Tagihan tidak dapat dimuat. Periksa koneksi dan akses Firestore untuk koleksi financing.')))
-        else if (bills == null) const Center(child: CircularProgressIndicator())
-        else FinancingPage(plans: bills, onSave: financing.save, onPaid: financing.confirmPaid,
-          onRemove: financing.remove, onRecurring: () => openSubscriptions(values),
-          onAssistant: openAssistant,
-          reminderSettings: ReminderSettings(service:reminders)),
+        ObligationsWorkspace(selected:obligationTab,onChanged:(value)=>setState(()=>obligationTab=value),
+          subscriptions:StreamBuilder(stream:obligationSubscriptions,builder:(context,snapshot){
+            if(snapshot.hasError)return const Center(child:Text('Langganan tidak dapat dimuat.'));
+            if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+            return SubscriptionsPage(key:ValueKey('scope-$obligationWallet'),rows:snapshot.data!,
+              wallets:values.map((w)=>w.name).toList(),initialWallet:obligationWallet,
+              onSave:subscriptions.save,onActive:subscriptions.setActive,onDelete:subscriptions.delete,
+              onPaid:subscriptions.confirmPayment);
+          }),
+          installments:billSnapshot.hasError
+            ? const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Tagihan tidak dapat dimuat. Periksa koneksi dan izin Firestore.')))
+            : bills==null ? const Center(child:CircularProgressIndicator())
+            : FinancingPage(plans:bills,onSave:financing.save,onPaid:financing.confirmPaid,
+              onRemove:financing.remove,onAssistant:openAssistant,reminderSettings:ReminderSettings(service:reminders),embedded:true)),
       ]);
       Widget sync(Widget child)=>SpendingNotificationSync(service:spending,entries:recentEntries,budget:activeBudget,
         child:FinancingNotificationSync(service:reminders,plans:bills,child:child));
@@ -234,7 +247,7 @@ class _WorkspaceState extends State<Workspace> {
         backgroundColor:!wide&&selected==0?(widget.dark?const Color(0xFF1B2D40):const Color(0xFFE5EFF8)):null,
         title: wide ? Text(labels[selected], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))
           : selected == 4 ? const Text('MoneyFlow AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600))
-          : selected == 2 ? const Text('Dompet', style: TextStyle(fontWeight: FontWeight.w600)) : const BrandLockup(),
+          : selected == 0 ? const BrandLockup() : Text(labels[selected],maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w600)),
         actions: [
          if (!wide && selected == 4)
            IconButton(tooltip:tr(context,'Kembali ke halaman sebelumnya','Return to previous page'),
@@ -275,7 +288,7 @@ class _WorkspaceState extends State<Workspace> {
         Expanded(child: Row(children: [
           if (wide) ...[
             DesktopNavigation(labels: labels, icons: icons, selected: selected, compact: MediaQuery.sizeOf(context).width < 1100,
-              onSelect: (i) {if(i==4){openAssistant();}else{setState(()=>selected=i);}}),
+              onSelect: (i) {if(i==4){openAssistant();}else if(i==5){showObligations();}else{setState(()=>selected=i);}}),
             const VerticalDivider(width: 1),
           ],
           Expanded(child: pages()),

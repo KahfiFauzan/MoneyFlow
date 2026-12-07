@@ -11,11 +11,11 @@ import '../../../shared/workspace_motion.dart';
 class FinancingPage extends StatefulWidget {
   const FinancingPage({super.key, required this.plans, required this.onSave,
     required this.onPaid, required this.onRemove, this.onRecurring, this.onAssistant,
-    this.preview = false, this.reminderSettings});
+    this.preview = false, this.reminderSettings,this.embedded=false});
   final List<FinancingPlan> plans;
   final Future<void> Function(FinancingPlan) onSave,onPaid,onRemove;
   final VoidCallback? onRecurring,onAssistant;
-  final bool preview;
+  final bool preview,embedded;
   final Widget? reminderSettings;
   @override
   State<FinancingPage> createState() => _FinancingPageState();
@@ -65,20 +65,20 @@ class _FinancingPageState extends State<FinancingPage> {
       _Filter.active => !p.complete, _Filter.overdue => p.overdue(now),
       _Filter.complete => p.complete, _Filter.all => true,
     }).toList();
-    final summary = GlassHero(radius: 18, padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr(context,'Sisa angsuran tercatat','Outstanding payments'), style: TextStyle(color: Color(0xFFB9C8DC), fontSize: 12)),
+    final summary = FrostedSurface(radius:16,tintOpacity:.97,blurSigma:12,liquid:true,padding:const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr(context,'Sisa angsuran tercatat','Outstanding payments'), style: TextStyle(color: colors.mutedForeground, fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-          child: Text(idr(total), style: const TextStyle(fontSize: 32, color: Color(0xFFF5F7FC),
+          child: Text(idr(total), style: TextStyle(fontSize: 30, color: colors.foreground,
             fontWeight: FontWeight.w600, letterSpacing: -.7))),
         const SizedBox(height: 12),
-        const Divider(height: 1,color: Color(0xFF3D506B)),
+        Divider(height:1,color:colors.border),
         const SizedBox(height: 9),
-        Text(tr(context,'Jatuh tempo 30 hari + lewat tempo','Due in 30 days + overdue'), style: TextStyle(fontSize: 12,color: Color(0xFFB9C8DC))),
+        Text(tr(context,'Jatuh tempo 30 hari + lewat tempo','Due in 30 days + overdue'), style: TextStyle(fontSize: 12,color: colors.mutedForeground)),
         const SizedBox(height: 5),
-        Text(idr(due), style: const TextStyle(fontSize: 22,color: Color(0xFFF5F7FC),fontWeight: FontWeight.w600)),
+        Text(idr(due), style: TextStyle(fontSize: 22,color: colors.foreground,fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
-        Text('${active.length} aktif · $overdue terlambat', style: const TextStyle(color: Color(0xFFB9C8DC),fontSize: 12)),
+        Text('${active.length} aktif · $overdue terlambat', style: TextStyle(color: colors.mutedForeground,fontSize: 12)),
       ]));
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       summary,
@@ -109,6 +109,11 @@ class _FinancingPageState extends State<FinancingPage> {
         'Pencatatan manual. Tidak terhubung ke akun PayLater, Pegadaian, atau bank.',
         style: TextStyle(fontSize: 12, color: colors.mutedForeground, height: 1.4)),
     ]);
+    String group(FinancingPlan plan){
+      if(plan.provider=='Cicil Emas Pegadaian')return 'Cicilan emas Pegadaian';
+      if(plan.provider.toLowerCase().contains('paylater')||const ['Kredivo','Akulaku'].contains(plan.provider))return 'PayLater';
+      return 'Cicilan lainnya';
+    }
     final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionTitle('Rencana pembayaran'),
       const SizedBox(height: 9),
@@ -120,17 +125,22 @@ class _FinancingPageState extends State<FinancingPage> {
       ]),
       const SizedBox(height: 12),
       if (visible.isEmpty) const EmptyState('Belum ada catatan dalam pilihan ini.'),
-      for (final plan in visible)
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: _PlanTile(plan:plan,now:now,
-          busy:busy,onPaid:()=>confirm(plan,false),onRemove:()=>confirm(plan,true),
-          onEdit:plan.paid == 0 ? () => openFinancingEditor(context,onSave:widget.onSave,existing:plan) : null)),
+      for(final label in ['PayLater','Cicilan emas Pegadaian','Cicilan lainnya'])
+        if(visible.any((p)=>group(p)==label))...[
+          Padding(padding:const EdgeInsets.fromLTRB(2,8,2,10),child:Text('$label (${visible.where((p)=>group(p)==label).length})',
+            style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600))),
+          for(final plan in visible.where((p)=>group(p)==label))
+            Padding(padding:const EdgeInsets.only(bottom:10),child:_PlanTile(plan:plan,now:now,
+              busy:busy,onPaid:()=>confirm(plan,false),onRemove:()=>confirm(plan,true),
+              onEdit:plan.paid==0?()=>openFinancingEditor(context,onSave:widget.onSave,existing:plan):null)),
+        ],
     ]);
     return LayoutBuilder(builder: (context,bounds) => ListView(
       padding: EdgeInsets.fromLTRB(bounds.maxWidth >= 720 ? 24 : 16,20,
         bounds.maxWidth >= 720 ? 24 : 16,32),
       children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1200),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr(context,'Tagihan & cicilan','Bills & installments'), style: TextStyle(fontSize: 27,fontWeight: FontWeight.w600,letterSpacing: -.6)),
+          Text(widget.embedded?tr(context,'Cicilan','Installments'):tr(context,'Tagihan & cicilan','Bills & installments'),style:const TextStyle(fontSize:21,fontWeight:FontWeight.w600)),
           const SizedBox(height: 5),
           Text(tr(context,'Kelola kewajiban dan rencanakan pembayaran.','Manage obligations and plan payments.'),style: TextStyle(color: colors.mutedForeground,fontSize: 13)),
           const SizedBox(height: 18),
