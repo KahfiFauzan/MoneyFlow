@@ -135,12 +135,19 @@ class _WalletShowcaseState extends State<WalletShowcase> {
         ],
         Material(type:MaterialType.transparency,child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(tr(context,'Total saldo tercatat','Total recorded balance'),
-              style:TextStyle(color:colors.mutedForeground,fontSize:12)),
-            const SizedBox(height:5),
+            if(!wide) ...[
+              Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w600,letterSpacing:-.45)),
+              const SizedBox(height:6),
+              Text(tr(context,'Total saldo tercatat','Total recorded balance'),style:TextStyle(color:colors.mutedForeground,fontSize:11)),
+              const SizedBox(height:3),
+            ] else ...[
+              Text(tr(context,'Total saldo tercatat','Total recorded balance'),
+                style:TextStyle(color:colors.mutedForeground,fontSize:12)),
+              const SizedBox(height:5),
+            ],
             FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
               child:Text(hidden?'••••••••':idr(total),
-                style:const TextStyle(fontSize:30,fontWeight:FontWeight.w700,letterSpacing:-.8))),
+                style:TextStyle(fontSize:wide?30:17,fontWeight:FontWeight.w600,letterSpacing:-.35))),
           ])),
           IconButton(tooltip:hidden?'Tampilkan nominal':'Sembunyikan nominal',
             onPressed:()=>setState(()=>hidden=!hidden),
@@ -222,17 +229,22 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               borderRadius:BorderRadius.circular(16),child:EntranceMotion(key:ValueKey(active.id),child:card(active,compact:wide))));
             final preview=wide ? face : GestureDetector(
               key: const ValueKey('wallet-swipe-area'),
-              onHorizontalDragStart: (_)=>swipeDistance=0,
-              onHorizontalDragUpdate: (d)=>swipeDistance+=d.delta.dx,
+              onHorizontalDragStart: (_)=>setState(()=>swipeDistance=0),
+              onHorizontalDragUpdate: (d)=>setState(()=>swipeDistance+=d.delta.dx),
               onHorizontalDragEnd: (d){
                 final v=d.primaryVelocity??0;
-                if(swipeDistance.abs()>36 || v.abs()>250) {
-                  moveCard((swipeDistance.abs()>36?swipeDistance:v)<0?1:-1);
+                final distance=swipeDistance;
+                setState(()=>swipeDistance=0);
+                if(distance.abs()>36 || v.abs()>250) {
+                  moveCard((distance.abs()>36?distance:v)<0?1:-1);
                 }
-                swipeDistance=0;
               },
-              onHorizontalDragCancel: ()=>swipeDistance=0,
-              child: face);
+              onHorizontalDragCancel: ()=>setState(()=>swipeDistance=0),
+              child:TweenAnimationBuilder<double>(
+                tween:Tween<double>(end:(swipeDistance*.22).clamp(-24.0,24.0).toDouble()),
+                duration:motionDuration(context,swipeDistance==0?220:0),
+                curve:Curves.easeOutCubic,child:face,
+                builder:(context,x,child)=>Transform.translate(offset:Offset(x,0),transformHitTests:false,child:child)));
             final stacked=!wide||c.maxWidth<260;
             final money=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(tr(context,'Saldo tersedia (catatan)','Recorded balance'),

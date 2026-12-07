@@ -38,8 +38,8 @@ class _HomeWalletDeckState extends State<HomeWalletDeck>{
     final c=ShadTheme.of(context).colorScheme;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600))),
-        TextButton(onPressed:widget.onOpenAll,child:Text(tr(context,'Lihat semua','View all'))),
+        Expanded(child:Text(tr(context,'Dompet saya','My wallets'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w600))),
+        TextButton(onPressed:widget.onOpenAll,child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Lihat semua','View all')),const SizedBox(width:4),const Icon(CupertinoIcons.chevron_right,size:14)])),
       ]),
       if(widget.wallets.isEmpty)
         Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(

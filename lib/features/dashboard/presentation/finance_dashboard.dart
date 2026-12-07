@@ -338,7 +338,7 @@ class _CompactBalance extends StatelessWidget{
     String value(double n)=>hidden?'••••••':idr(n);
     Widget metric(String label,double n,IconData icon,Color ink)=>Expanded(child:Row(children:[
       Container(width:29,height:29,decoration:BoxDecoration(
-        borderRadius:BorderRadius.circular(9),color:ink.withValues(alpha:dark?.13:.10),
+        borderRadius:BorderRadius.circular(9),color:ink.withValues(alpha:dark ? .13 : .10),
         border:Border.all(color:ink.withValues(alpha:.24))),
         child:Center(child:FlowGlyph.fromMaterial(icon,size:19,color:ink))),
       const SizedBox(width:7),
