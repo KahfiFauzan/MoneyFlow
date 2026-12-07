@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../shared/flow_glyph.dart';
+import '../../../shared/fintech_surface.dart';
 import '../../../shared/workspace_motion.dart';
 import '../../../core/formatters.dart';
 import '../../finance/domain/finance_entry.dart';
@@ -111,11 +112,11 @@ class WalletQuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
     return Expanded(child: Column(children: [
-      PressMotion(enabled:onTap!=null,child:ShadButton.ghost(width: 46, height: 46, padding: EdgeInsets.zero,
-        enabled: onTap != null, onPressed: onTap,
-        backgroundColor: primary ? colors.primary : colors.muted,
-        foregroundColor: primary ? colors.primaryForeground : colors.foreground,
-        child: FlowGlyph.fromMaterial(icon, size: 23, color: primary ? colors.primaryForeground : colors.foreground))),
+      PressMotion(enabled:onTap!=null,child:Material(type:MaterialType.transparency,child:InkWell(
+        onTap:onTap,borderRadius:BorderRadius.circular(14),child:SizedBox(width:48,height:48,
+          child:FrostedSurface(radius:14,liquid:true,tintOpacity:.72,blurSigma:9,
+            child:Center(child:FlowGlyph.fromMaterial(icon,size:23,
+              color:onTap==null?colors.mutedForeground:colors.primary))))))),
       const SizedBox(height: 7),
       Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:FittedBox(fit:BoxFit.scaleDown,
         child:Text(label,maxLines:1,style:TextStyle(fontSize:12,color:colors.foreground,fontWeight:FontWeight.w500)))),

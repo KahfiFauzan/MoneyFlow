@@ -149,6 +149,45 @@ class _WalletShowcaseState extends State<WalletShowcase> {
             child:const Icon(Icons.add_rounded,size:25))),
         ]))),
       ]);
+      Widget title()=>Row(children:[
+        Expanded(child:Text(tr(context,'Kartu saya','My cards'),
+          style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
+        TextButton(onPressed:widget.wallets.isEmpty?null:pick,
+          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(Icons.chevron_right_rounded,size:17)])),
+      ]);
+      Widget cardStrip()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        title(),
+        SizedBox(height:103,child:HorizontalDragRegion(child:ListView.separated(
+          scrollDirection:Axis.horizontal,itemCount:widget.wallets.length,
+          separatorBuilder:(_,_)=>const SizedBox(width:8),
+          itemBuilder:(context,i){
+            final wallet=widget.wallets[i];
+            final chosen=wallet.id==active?.id;
+            return Semantics(selected:chosen,button:true,label:wallet.name,child:Material(
+              type:MaterialType.transparency,child:InkWell(
+                key:ValueKey('mobile-wallet-${wallet.id}'),onTap:()=>select(wallet),
+                borderRadius:BorderRadius.circular(12),child:SizedBox(width:115,child:Column(
+                  crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                    AnimatedContainer(duration:motionDuration(context,180),padding:const EdgeInsets.all(3),
+                      decoration:BoxDecoration(borderRadius:BorderRadius.circular(12),
+                        border:Border.all(color:chosen?colors.primary:colors.border,width:chosen?2:1)),
+                      child:Stack(children:[
+                        card(wallet,compact:true),
+                        if(chosen)Positioned(top:3,right:3,child:Container(width:18,height:18,
+                          decoration:BoxDecoration(color:colors.primary,shape:BoxShape.circle),
+                          child:Icon(Icons.check_rounded,size:12,color:colors.primaryForeground))),
+                      ])),
+                    const SizedBox(height:5),
+                    Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
+                      style:TextStyle(fontSize:11,fontWeight:chosen?FontWeight.w600:FontWeight.w400,
+                        color:chosen?colors.primary:colors.foreground)),
+                  ],
+                )),
+              ),
+            ));
+          },
+        ))),
+      ]);
       final detail=active==null?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         _WalletSurface(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Icon(Icons.account_balance_wallet_outlined,size:28,color:colors.primary),
@@ -232,7 +271,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           }),
           const SizedBox(height:16),
           Row(children:[
-            WalletQuickAction(tr(context,'Catat','Record'),Icons.add_rounded,()=>widget.onRecord(active),primary:true),
+            WalletQuickAction(tr(context,'Catat','Record'),Icons.edit_note_rounded,()=>widget.onRecord(active),primary:true),
             WalletQuickAction(tr(context,'Transfer','Transfer'),Icons.swap_horiz,
               widget.onTransfer==null?null:()=>widget.onTransfer!(active)),
             WalletQuickAction(tr(context,'Langganan','Recurring'),Icons.repeat_rounded,
@@ -241,6 +280,7 @@ class _WalletShowcaseState extends State<WalletShowcase> {
               widget.onAnalyticsFor==null?widget.onAnalytics:()=>widget.onAnalyticsFor!(active)),
           ]),
         ])),
+        if(!wide)...[const SizedBox(height:12),cardStrip()],
         const SizedBox(height:14),
         _WalletSurface(child:WalletActivityPanel(controller:desktopScroll,embedded:true,
           title:tr(context,'Aktivitas ${active.name}','${active.name} activity'),
@@ -250,12 +290,6 @@ class _WalletShowcaseState extends State<WalletShowcase> {
           actions:const [],showFlow:wide,onExpand:null,previewLimit:wide?8:3,
           onDetail:hidden?null:()=>widget.onDetail(active),onEdit:widget.onEdit,onDelete:widget.onDelete)),
         if(!hidden&&widget.extra!=null)...[const SizedBox(height:14),_WalletSurface(child:widget.extra!)],
-      ]);
-      Widget title()=>Row(children:[
-        Expanded(child:Text(tr(context,'Rekening saya','My accounts'),
-          style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),
-        TextButton(onPressed:widget.wallets.isEmpty?null:pick,
-          child:Row(mainAxisSize:MainAxisSize.min,children:[Text(tr(context,'Daftar dompet','All wallets')),const SizedBox(width:4),const Icon(Icons.expand_more,size:17)])),
       ]);
       if(wide){
         final filtered=widget.wallets.where((w)=>'${w.name} ${w.type}'.toLowerCase().contains(query.trim().toLowerCase())).toList();
@@ -297,34 +331,6 @@ class _WalletShowcaseState extends State<WalletShowcase> {
       }
       return ListView(key:const ValueKey('wallet-workspace-v4'),padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
         header,const SizedBox(height:8),
-        if(widget.wallets.isNotEmpty)...[
-          title(),
-          SizedBox(height:86,child:HorizontalDragRegion(child:ListView.separated(
-            scrollDirection:Axis.horizontal,itemCount:widget.wallets.length,
-            separatorBuilder:(_,_)=>const SizedBox(width:8),
-            itemBuilder:(context,i){
-              final wallet=widget.wallets[i];
-              final chosen=wallet.id==active?.id;
-              return Semantics(selected:chosen,button:true,child:Material(
-                color:chosen?colors.accent:colors.card,borderRadius:BorderRadius.circular(10),
-                child:InkWell(key:ValueKey('mobile-wallet-${wallet.id}'),onTap:()=>select(wallet),
-                  borderRadius:BorderRadius.circular(10),child:Container(width:108,padding:const EdgeInsets.all(7),
-                    decoration:BoxDecoration(borderRadius:BorderRadius.circular(10),
-                      border:Border.all(color:chosen?colors.primary:colors.border,width:chosen?1.4:1)),
-                    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-                      BrandLogo.wallet(preset:CardCatalog.resolve(wallet.type,wallet.name,wallet.cardPreset),
-                        label:wallet.name,width:74,height:30,fallbackIcon:iconFor(wallet)),
-                      const SizedBox(height:7),
-                      Text(wallet.name,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(
-                        fontSize:12,fontWeight:chosen?FontWeight.w600:FontWeight.w400,color:colors.foreground)),
-                    ]),
-                  ),
-                ),
-              ));
-            },
-          ))),
-          const SizedBox(height:10),
-        ],
         detail,
       ]);
     });

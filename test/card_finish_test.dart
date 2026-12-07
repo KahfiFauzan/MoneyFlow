@@ -48,6 +48,10 @@ void main() {
           expect(find.byType(SvgPicture),findsOneWidget,reason:id);
           expect(find.byKey(ValueKey('brand-logo-${mark.asset}')),findsOneWidget);
           expect(find.text(preset.issuer),findsNothing,reason:'Use vector artwork, not text');
+          if(id=='superbank'){
+            expect(find.text('superbank'),findsOneWidget);
+            expect(tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,isNull);
+          }
         }
         expect(find.text('••••••••'), findsOneWidget);
         expect(find.textContaining('123.456.789'), findsNothing);
